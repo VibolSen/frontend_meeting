@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import {
   api,
+  formatLocalDateTime,
   RoomDisplayStatus,
   RoomIssueCategory,
   IssuePriority,
@@ -156,8 +157,8 @@ export default function RoomDisplayPage({
         purpose: "Instant ad-hoc booking created directly from door tablet display",
         roomId: data.room.roomId,
         organizerId: organizerId,
-        startTime: start.toISOString(),
-        endTime: end.toISOString(),
+        startTime: formatLocalDateTime(start),
+        endTime: formatLocalDateTime(end),
       });
 
       toast.success("Room Booked", `Reserved for ${quickBookMinutes} minutes.`);

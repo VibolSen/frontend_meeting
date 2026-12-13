@@ -12,6 +12,8 @@ import {
   ClipboardList,
   MessageSquareCode,
   ShieldCheck,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import {
   AppSettings,
@@ -30,6 +32,7 @@ import { SystemPoliciesTab } from "./SystemPoliciesTab";
 import { SecuritySettingsTab } from "./SecuritySettingsTab";
 import { RolePermissionsTab } from "./RolePermissionsTab";
 import { AlertTemplateEditor } from "./AlertTemplateEditor";
+import { DeveloperIntegrationsTab } from "./DeveloperIntegrationsTab";
 import { AuditLogView } from "@/components/audit/AuditLogView";
 
 interface SettingsViewProps {
@@ -43,6 +46,7 @@ type TabKey =
   | "permissions"
   | "policies"
   | "security"
+  | "integrations"
   | "audit"
   | "templates";
 
@@ -51,6 +55,29 @@ export function SettingsView({ role }: SettingsViewProps) {
   const searchParams = useSearchParams();
   const [mounted, setMounted] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>("general");
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const asideRef = React.useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const scrollParent = asideRef.current?.closest("main");
+    if (scrollParent) {
+      scrollParent.scrollTo({ top: 0 });
+    } else if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0 });
+    }
+  }, [activeTab]);
+
+  const toggleSidebar = () => {
+    setSidebarOpen((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("mms_settings_sidebar_open", String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
 
   // Local storage display preferences
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
@@ -87,6 +114,14 @@ export function SettingsView({ role }: SettingsViewProps) {
     const loaded = getStoredSettings();
     setSettings(loaded);
     setSavedSettings(loaded);
+    try {
+      const storedSidebar = localStorage.getItem("mms_settings_sidebar_open");
+      if (storedSidebar !== null) {
+        setSidebarOpen(storedSidebar === "true");
+      }
+    } catch {
+      // Ignore storage errors
+    }
     fetchBackendSettings().finally(() => setMounted(true));
 
     const tabParam = searchParams.get("tab") as TabKey | null;
@@ -259,6 +294,13 @@ export function SettingsView({ role }: SettingsViewProps) {
         icon: ClipboardList,
         badge: "Admin",
       });
+      list.push({
+        key: "integrations",
+        label: "API Keys & Webhooks",
+        description: "Public developer keys & event subscriptions",
+        icon: Sparkles,
+        badge: "Admin",
+      });
     }
 
     list.push({
@@ -284,22 +326,64 @@ export function SettingsView({ role }: SettingsViewProps) {
   }
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Header with Save / Reset Controls */}
-      <SettingsHeader
-        role={role}
-        isDirty={isDirty}
-        isSaving={isSaving}
-        onSave={handleSave}
-        onReset={handleReset}
-        showActions={activeTab !== "audit" && activeTab !== "templates"}
-      />
+    <div className="flex flex-col gap-5 max-w-7xl mx-auto">
+      {/* Header with Save / Reset Controls (Sticky at top of scroll viewport) */}
+      <div className="md:sticky md:-top-5 md:z-20 md:pt-5 md:-mt-5 bg-slate-50/95 dark:bg-[#0b0f19]/95 backdrop-blur-md">
+        <SettingsHeader
+          role={role}
+          isDirty={isDirty}
+          isSaving={isSaving}
+          onSave={handleSave}
+          onReset={handleReset}
+          showActions={activeTab !== "audit" && activeTab !== "templates" && activeTab !== "integrations"}
+        />
+      </div>
 
-      {/* Main Settings Body */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-        {/* Navigation Sidebar / Tabs */}
-        <aside className="md:col-span-4 lg:col-span-3">
-          <nav className="flex md:flex-col gap-1.5 overflow-x-auto pb-2 md:pb-0 scrollbar-none">
+      {/* Main Settings Body (Sticky Sub-Sidebar + Scrolling Content Pane) */}
+      <div className="flex flex-col md:flex-row gap-6 items-start">
+        {/* Collapsible Navigation Sub-Sidebar (Pinned via sticky + self-start) */}
+        <aside
+          ref={asideRef}
+          className={`w-full shrink-0 transition-all duration-300 ease-in-out md:sticky md:top-[5.25rem] md:self-start md:max-h-[calc(100vh-11rem)] md:overflow-y-auto md:pr-1 ${
+            sidebarOpen ? "md:w-72 lg:w-80" : "md:w-[68px]"
+          }`}
+        >
+          {/* Sub-sidebar Toggle Header */}
+          <div
+            className={`flex items-center mb-2.5 ${
+              sidebarOpen ? "justify-between px-1" : "justify-between md:justify-center"
+            }`}
+          >
+            {sidebarOpen ? (
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                Categories
+              </span>
+            ) : (
+              <span className="text-xs font-bold text-slate-700 dark:text-slate-200 md:hidden">
+                {tabs.find((t) => t.key === activeTab)?.label ?? "Settings Menu"}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              title={sidebarOpen ? "Close settings menu" : "Open settings menu"}
+              aria-label={sidebarOpen ? "Close settings menu" : "Open settings menu"}
+              aria-expanded={sidebarOpen}
+              className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-200 dark:hover:border-indigo-700 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/40 transition-all shadow-2xs cursor-pointer"
+            >
+              {sidebarOpen ? (
+                <PanelLeftClose className="w-4 h-4" />
+              ) : (
+                <PanelLeftOpen className="w-4 h-4" />
+              )}
+            </button>
+          </div>
+
+          <nav
+            className={`${
+              sidebarOpen ? "flex" : "hidden md:flex"
+            } md:flex-col gap-1.5 overflow-x-auto pb-2 md:pb-0 scrollbar-none`}
+          >
             {tabs.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.key;
@@ -308,57 +392,66 @@ export function SettingsView({ role }: SettingsViewProps) {
                   key={tab.key}
                   type="button"
                   onClick={() => setActiveTab(tab.key)}
-                  className={`flex items-start gap-3 p-3 rounded-2xl text-left transition-all shrink-0 cursor-pointer ${
+                  title={!sidebarOpen ? tab.label : undefined}
+                  className={`flex items-start rounded-2xl text-left transition-all shrink-0 cursor-pointer ${
+                    sidebarOpen
+                      ? "gap-2.5 px-3 py-2"
+                      : "md:justify-center md:p-2 gap-2.5 p-2.5"
+                  } ${
                     isActive
-                      ? "bg-indigo-50 border border-indigo-200/80 text-indigo-900 shadow-2xs"
-                      : "border border-transparent hover:bg-slate-100/70 text-slate-600 hover:text-slate-900"
+                      ? "bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/80 dark:border-indigo-800/70 text-indigo-900 dark:text-indigo-100 shadow-2xs"
+                      : "border border-transparent hover:bg-slate-100/70 dark:hover:bg-slate-800/60 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
                   }`}
                 >
                   <div
                     className={`p-2 rounded-xl shrink-0 transition-colors ${
                       isActive
                         ? "bg-indigo-600 text-white shadow-2xs"
-                        : "bg-slate-100 text-slate-500"
+                        : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
                     }`}
                   >
                     <Icon className="w-4 h-4" />
                   </div>
-                  <div className="min-w-0 pr-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-bold truncate">
-                        {tab.label}
-                      </span>
-                      {tab.badge && (
-                        <span className="text-[10px] px-1.5 py-0.2 rounded-md font-bold bg-indigo-600 text-white">
-                          {tab.badge}
+                  {sidebarOpen && (
+                    <div className="min-w-0 pr-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-bold truncate">
+                          {tab.label}
                         </span>
-                      )}
+                        {tab.badge && (
+                          <span className="text-[10px] px-1.5 py-0.2 rounded-md font-bold bg-indigo-600 text-white">
+                            {tab.badge}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate hidden md:block mt-0.5">
+                        {tab.description}
+                      </p>
                     </div>
-                    <p className="text-[11px] text-slate-500 truncate hidden md:block mt-0.5">
-                      {tab.description}
-                    </p>
-                  </div>
+                  )}
                 </button>
               );
             })}
           </nav>
 
           {/* Productivity Tip Box */}
-          <div className="hidden md:flex mt-6 p-4 rounded-2xl border border-indigo-100 dark:border-indigo-900/40 bg-linear-to-br from-indigo-50/60 to-purple-50/40 dark:from-indigo-950/40 dark:to-purple-950/30 items-start gap-3">
-            <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
-            <div className="space-y-1">
-              <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                Live Dynamic Governance
-              </span>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                Settings update directly in MySQL and enforce real-time business logic across all calendars, bookings, and alerts.
-              </p>
+          {sidebarOpen && (
+            <div className="hidden md:flex mt-3 p-3 rounded-2xl border border-indigo-100 dark:border-indigo-900/40 bg-linear-to-br from-indigo-50/60 to-purple-50/40 dark:from-indigo-950/40 dark:to-purple-950/30 items-start gap-2.5">
+              <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                  Live Dynamic Governance
+                </span>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                  Settings update directly in MySQL and enforce real-time business logic across all calendars, bookings, and alerts.
+                </p>
+              </div>
             </div>
-          </div>
+          )}
         </aside>
 
         {/* Content Pane */}
-        <main className="md:col-span-8 lg:col-span-9 bg-white/50 rounded-2xl">
+        <div className="flex-1 min-w-0 w-full pb-8 rounded-2xl">
           {activeTab === "general" && (
             <GeneralSettingsTab
               settings={settings}
@@ -385,6 +478,7 @@ export function SettingsView({ role }: SettingsViewProps) {
               onChange={handleSettingChange}
               systemSettings={systemSettings}
               onSystemSettingChange={handleSystemSettingChange}
+              isAdmin={role === "ADMIN"}
             />
           )}
 
@@ -412,13 +506,18 @@ export function SettingsView({ role }: SettingsViewProps) {
             <SecuritySettingsTab
               settings={settings}
               onChange={handleSettingChange}
+              isAdmin={role === "ADMIN"}
             />
+          )}
+
+          {activeTab === "integrations" && role === "ADMIN" && (
+            <DeveloperIntegrationsTab />
           )}
 
           {activeTab === "audit" && role === "ADMIN" && (
             <AuditLogView embedded={true} />
           )}
-        </main>
+        </div>
       </div>
     </div>
   );

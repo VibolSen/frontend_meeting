@@ -11,7 +11,12 @@ export interface StaffFormData {
   name: string;
   role: StaffRole;
   skill: string;
+  certifications?: string;
+  certificationExpiry?: string;
+  maxWeeklyHours?: number;
+  shiftPattern?: string;
   availabilityStatus: StaffAvailability;
+  userId?: number;
 }
 
 export interface StaffStats {

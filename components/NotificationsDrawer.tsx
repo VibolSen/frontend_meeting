@@ -243,6 +243,11 @@ export function NotificationsDrawer({ isOpen, onClose, userId }: NotificationsDr
                             >
                               {item.type}
                             </span>
+                            {item.channel && (
+                              <span className="text-[9px] font-semibold px-1.5 py-0.2 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/70 uppercase">
+                                {item.channel}
+                              </span>
+                            )}
                             {isUnread && (
                               <span className="w-2 h-2 rounded-full bg-indigo-600 animate-pulse" />
                             )}

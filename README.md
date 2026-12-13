@@ -4,6 +4,23 @@ A modern, high-performance enterprise web application engineered with **Next.js 
 
 ---
 
+## 🔗 Backend Companion Repository
+
+This frontend web application communicates with the companion Spring Boot REST API service located in:
+👉 **[`backend_meeting/`](file:///d:/Project/Meeting%20Managements/backend_meeting/README.md)**
+
+- **Framework**: Spring Boot 4.1.1 (Java 25), Spring Data JPA / Hibernate, Spring Security (JWT)
+- **Database**: MySQL 8.0+ running on `localhost:3306` (`meetingmanagements` schema)
+- **API Base URL**: `http://localhost:8080` (configured via `NEXT_PUBLIC_API_URL` in `.env.local`)
+- **Key Backend Engines**: Zero-conflict room reservation interval validator, automated boardroom approval queue, real-time inventory allocation, and background room auto-release schedulers.
+- **Quick Start**:
+  ```powershell
+  cd ../backend_meeting
+  .\mvnw.cmd spring-boot:run
+  ```
+
+---
+
 ## 🌟 Key Application Highlights
 
 - **Tailored Role Workspaces**: Role-governed dashboards and navigation specifically customized for **Admins**, **Organizers**, and **Employees**.
@@ -140,7 +157,7 @@ meeting-managements/
 Clone the repository and install dependencies:
 
 ```bash
-cd meeting-managements
+cd frontend_meeting
 npm install
 ```
 

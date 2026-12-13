@@ -29,13 +29,13 @@ export function SettingsHeader({
   const badge = roleBadgeMap[role] || roleBadgeMap.EMPLOYEE;
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
       <div className="space-y-1">
         <div className="flex items-center gap-2.5">
           <div className="p-2 rounded-xl bg-indigo-600 text-white shadow-xs">
             <Settings className="w-5 h-5" />
           </div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
             Settings & Preferences
           </h1>
           <span
@@ -44,7 +44,7 @@ export function SettingsHeader({
             {badge.label}
           </span>
         </div>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-slate-500 dark:text-slate-400">
           Manage your regional timezones, notification channels, scheduling presets, and account security.
         </p>
       </div>

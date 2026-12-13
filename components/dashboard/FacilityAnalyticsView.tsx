@@ -17,12 +17,13 @@ import {
   ShieldAlert,
   ArrowUpRight,
 } from "lucide-react";
-import { api, AnalyticsSummary, RoomUtilization, DepartmentUsage, HeatmapCell } from "@/lib/api";
+import { api, AnalyticsSummary, RoomUtilization, DepartmentUsage, HeatmapCell, formatLocalDateTime } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/Toast";
 import * as XLSX from "xlsx";
+import { EnterpriseCostAndLoadPanel } from "@/components/dashboard/EnterpriseCostAndLoadPanel";
 
 export function FacilityAnalyticsView() {
   const toast = useToast();
@@ -38,7 +39,7 @@ export function FacilityAnalyticsView() {
       const past = new Date();
       past.setDate(past.getDate() - timeRangeDays);
 
-      const res = await api.analytics.getSummary(past.toISOString(), now.toISOString());
+      const res = await api.analytics.getSummary(formatLocalDateTime(past), formatLocalDateTime(now));
       setData(res);
     } catch {
       toast.error("Analytics Load Error", "Could not retrieve facility utilization data.");
@@ -245,7 +246,7 @@ export function FacilityAnalyticsView() {
                   {data.completedBookings}
                 </span>
                 <span className="text-xs text-slate-500 dark:text-slate-400">
-                  ({Math.round(((data.completedBookings || 1) / (data.totalBookings || 1)) * 100)}%)
+                  ({data.totalBookings > 0 ? Math.round((data.completedBookings / data.totalBookings) * 100) : 0}%)
                 </span>
               </div>
               <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mt-3 pt-2 border-t border-slate-100 dark:border-slate-800">
@@ -449,6 +450,7 @@ export function FacilityAnalyticsView() {
               </div>
             </Card>
           </div>
+          <EnterpriseCostAndLoadPanel timeRangeDays={timeRangeDays} />
         </>
       ) : null}
     </div>

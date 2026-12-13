@@ -10,12 +10,17 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 
-export function OrganizerQuickActions() {
+interface OrganizerQuickActionsProps {
+  onOpenBooking?: () => void;
+}
+
+export function OrganizerQuickActions({ onOpenBooking }: OrganizerQuickActionsProps) {
   const actions = [
     {
       title: "Book Meeting",
       description: "Reserve room, equipment & staff with live conflict check",
       href: "/organizer/book-meeting",
+      isBookingAction: true,
       icon: <CalendarPlus className="w-5 h-5 text-indigo-600" />,
       bg: "bg-indigo-50 text-indigo-700 border-indigo-100",
       accent: "hover:border-indigo-300",
@@ -56,31 +61,52 @@ export function OrganizerQuickActions() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        {actions.map((act, idx) => (
-          <Link
-            key={idx}
-            href={act.href}
-            className={`p-3.5 rounded-xl border border-slate-200/90 transition-all duration-200 hover:shadow-xs group flex flex-col justify-between ${act.accent}`}
-          >
-            <div className="flex items-start justify-between">
-              <div
-                className={`w-9 h-9 rounded-xl flex items-center justify-center border ${act.bg}`}
-              >
-                {act.icon}
+        {actions.map((act, idx) => {
+          const content = (
+            <>
+              <div className="flex items-start justify-between w-full">
+                <div
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center border ${act.bg}`}
+                >
+                  {act.icon}
+                </div>
+                <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-slate-700 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
               </div>
-              <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-slate-700 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-            </div>
 
-            <div className="mt-3">
-              <h4 className="text-xs font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">
-                {act.title}
-              </h4>
-              <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed font-normal line-clamp-2">
-                {act.description}
-              </p>
-            </div>
-          </Link>
-        ))}
+              <div className="mt-3 text-left">
+                <h4 className="text-xs font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">
+                  {act.title}
+                </h4>
+                <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed font-normal line-clamp-2">
+                  {act.description}
+                </p>
+              </div>
+            </>
+          );
+
+          if ((act as any).isBookingAction && onOpenBooking) {
+            return (
+              <button
+                key={idx}
+                type="button"
+                onClick={onOpenBooking}
+                className={`p-3.5 rounded-xl border border-slate-200/90 transition-all duration-200 hover:shadow-xs group flex flex-col justify-between cursor-pointer text-left ${act.accent}`}
+              >
+                {content}
+              </button>
+            );
+          }
+
+          return (
+            <Link
+              key={idx}
+              href={act.href}
+              className={`p-3.5 rounded-xl border border-slate-200/90 transition-all duration-200 hover:shadow-xs group flex flex-col justify-between ${act.accent}`}
+            >
+              {content}
+            </Link>
+          );
+        })}
       </div>
     </div>
   );

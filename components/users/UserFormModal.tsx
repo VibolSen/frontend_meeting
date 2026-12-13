@@ -230,6 +230,7 @@ export function UserFormModal({
               onChange={(e) => setUserForm({ ...userForm, role: e.target.value as UserRole })}
             >
               <option value="EMPLOYEE">EMPLOYEE</option>
+              <option value="SUPPORT_STAFF">SUPPORT STAFF</option>
               <option value="ORGANIZER">ORGANIZER</option>
               <option value="ADMIN">ADMIN</option>
             </Select>

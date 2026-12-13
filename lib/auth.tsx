@@ -24,6 +24,7 @@ export {
 export const ROLE_DEFAULT_CREDENTIALS: Record<UserRole, { email: string; pass: string }> = {
   ADMIN: { email: "vibolsen2002@gmail.com", pass: "Vibol@2020" },
   ORGANIZER: { email: "organizer@meeting.com", pass: "Organizer@2020" },
+  SUPPORT_STAFF: { email: "support@meeting.com", pass: "Support@2020" },
   EMPLOYEE: { email: "alice@meeting.com", pass: "Alice@2020" },
 };
 
@@ -31,6 +32,7 @@ interface AuthContextType {
   user: User | null;
   token: string | null;
   loading: boolean;
+  initialized: boolean;
   login: (data: LoginRequest) => Promise<User>;
   register: (data: RegisterRequest) => Promise<User>;
   logout: () => void;
@@ -45,6 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUserState] = useState<User | null>(null);
   const [token, setTokenState] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [initialized, setInitialized] = useState(false);
 
   // Sync session on mount (client-side only, after hydration)
   useEffect(() => {
@@ -71,6 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(null);
       setToken(null);
       setLoading(false);
+      setInitialized(true);
       return null;
     }
 
@@ -86,6 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return null;
     } finally {
       setLoading(false);
+      setInitialized(true);
     }
   };
 
@@ -133,6 +138,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return existingUser;
     }
 
+    if (process.env.NODE_ENV !== "development") {
+      throw new Error("Authentication required. Please sign in.");
+    }
+
     const creds = ROLE_DEFAULT_CREDENTIALS[preferredRole] || ROLE_DEFAULT_CREDENTIALS.ADMIN;
     return login({ email: creds.email, password: creds.pass });
   };
@@ -143,6 +152,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         token,
         loading,
+        initialized,
         login,
         register,
         logout,

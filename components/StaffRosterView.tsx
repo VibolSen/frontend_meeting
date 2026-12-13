@@ -26,6 +26,7 @@ import {
 } from "@/components/resources/staff";
 
 import { ResourcePagination } from "@/components/resources/shared/ResourcePagination";
+import { StaffShiftsAndWorkloadPanel } from "@/components/resources/staff/StaffShiftsAndWorkloadPanel";
 
 interface StaffRosterViewProps {
   currentUser?: User | null;
@@ -157,6 +158,10 @@ export function StaffRosterView({
       name: "",
       role: "TECHNICIAN",
       skill: "",
+      certifications: "",
+      certificationExpiry: "",
+      maxWeeklyHours: 40,
+      shiftPattern: "08:00-17:00 Mon-Fri",
       availabilityStatus: "AVAILABLE",
     });
     setFormModalOpen(true);
@@ -169,7 +174,12 @@ export function StaffRosterView({
       name: staff.name,
       role: staff.role,
       skill: staff.skill || "",
+      certifications: staff.certifications || "",
+      certificationExpiry: staff.certificationExpiry || "",
+      maxWeeklyHours: staff.maxWeeklyHours ?? 40,
+      shiftPattern: staff.shiftPattern || "08:00-17:00 Mon-Fri",
       availabilityStatus: staff.availabilityStatus,
+      userId: staff.userId,
     });
     setFormModalOpen(true);
   };
@@ -193,7 +203,12 @@ export function StaffRosterView({
           name: formData.name,
           role: formData.role,
           skill: formData.skill,
+          certifications: formData.certifications,
+          certificationExpiry: formData.certificationExpiry || undefined,
+          maxWeeklyHours: formData.maxWeeklyHours,
+          shiftPattern: formData.shiftPattern,
           availabilityStatus: formData.availabilityStatus,
+          userId: formData.userId,
         });
         toast.success("Profile Updated", `${formData.name} saved.`);
       } else {
@@ -201,7 +216,12 @@ export function StaffRosterView({
           name: formData.name,
           role: formData.role,
           skill: formData.skill,
+          certifications: formData.certifications,
+          certificationExpiry: formData.certificationExpiry || undefined,
+          maxWeeklyHours: formData.maxWeeklyHours,
+          shiftPattern: formData.shiftPattern,
           availabilityStatus: formData.availabilityStatus,
+          userId: formData.userId,
         });
         toast.success("Staff Enrolled", `${formData.name} added to roster.`);
       }
@@ -386,6 +406,8 @@ export function StaffRosterView({
       />
 
       <StaffStatsCards stats={stats} />
+
+      <StaffShiftsAndWorkloadPanel staffList={staffList} isAdmin={isAdmin} />
 
       {/* Filter Bar and Data Presentation with tight spacing */}
       <div className="space-y-1.5">

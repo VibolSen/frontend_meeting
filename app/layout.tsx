@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ToastProvider } from "@/components/Toast";
 import { AuthProvider } from "@/lib/auth";
+import { LanguageProvider } from "@/lib/i18n";
 import { TourProvider } from "@/components/tour/TourContext";
 import { InteractiveTour } from "@/components/tour/InteractiveTour";
 import { UserGuidelinesModal } from "@/components/tour/UserGuidelinesModal";
@@ -35,8 +36,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} h-full`}>
-      <head>
+      <head suppressHydrationWarning>
         <script
+          id="mms-theme-script"
+          suppressHydrationWarning
           dangerouslySetInnerHTML={{
             __html: `
               (function() {
@@ -66,11 +69,13 @@ export default function RootLayout({
 
         <ToastProvider>
           <AuthProvider>
-            <TourProvider>
-              <div className="relative z-10 flex-1 flex flex-col">{children}</div>
-              <InteractiveTour />
-              <UserGuidelinesModal />
-            </TourProvider>
+            <LanguageProvider>
+              <TourProvider>
+                <div className="relative z-10 flex-1 flex flex-col">{children}</div>
+                <InteractiveTour />
+                <UserGuidelinesModal />
+              </TourProvider>
+            </LanguageProvider>
           </AuthProvider>
         </ToastProvider>
       </body>

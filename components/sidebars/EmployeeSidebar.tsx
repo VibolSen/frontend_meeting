@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { api, SystemInfo } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n";
 
 export type EmployeeTab =
   | "dashboard"
@@ -44,6 +45,7 @@ export function EmployeeSidebar({
   const [loadingSystem, setLoadingSystem] = useState(true);
   const [pendingPath, setPendingPath] = useState<string | null>(null);
   const pathname = usePathname();
+  const { t } = useLanguage();
 
   useEffect(() => {
     setPendingPath(null);
@@ -89,31 +91,31 @@ export function EmployeeSidebar({
   }[] = [
     {
       id: "dashboard",
-      label: "Dashboard Overview",
+      label: t("nav.dashboard"),
       icon: <LayoutDashboard className="w-4.5 h-4.5" />,
       href: "/employee/dashboard",
     },
     {
       id: "my-schedule",
-      label: "My Schedule & Agenda",
+      label: t("nav.mySchedule"),
       icon: <Calendar className="w-4.5 h-4.5" />,
       href: "/employee/my-schedule",
     },
     {
       id: "my-invitations",
-      label: "Invitations & RSVPs",
+      label: t("nav.invitationsRsvps"),
       icon: <MailCheck className="w-4.5 h-4.5" />,
       href: "/employee/my-invitations",
     },
     {
       id: "room-schedule",
-      label: "Room Schedule",
+      label: t("nav.roomSchedule"),
       icon: <CalendarDays className="w-4.5 h-4.5" />,
       href: "/employee/room-schedule",
     },
     {
       id: "notifications",
-      label: "Notifications",
+      label: t("nav.notifications"),
       icon: <Bell className="w-4.5 h-4.5" />,
       href: "/employee/notifications",
     },

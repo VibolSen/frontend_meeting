@@ -140,10 +140,10 @@ export function UserImportModal({
       }
 
       let role: UserRole = "EMPLOYEE";
-      if (rawRole === "ADMIN" || rawRole === "ORGANIZER" || rawRole === "EMPLOYEE") {
+      if (rawRole === "ADMIN" || rawRole === "ORGANIZER" || rawRole === "SUPPORT_STAFF" || rawRole === "EMPLOYEE") {
         role = rawRole as UserRole;
       } else if (rawRole !== "") {
-        errors.push(`Invalid role '${rawRole}' (must be EMPLOYEE, ORGANIZER, or ADMIN)`);
+        errors.push(`Invalid role '${rawRole}' (must be EMPLOYEE, SUPPORT_STAFF, ORGANIZER, or ADMIN)`);
       }
 
       let status: UserStatus = "ACTIVE";

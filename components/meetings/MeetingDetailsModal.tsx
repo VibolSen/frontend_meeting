@@ -27,6 +27,14 @@ import {
   Edit3,
   CalendarCheck,
   ArrowRight,
+  ShieldCheck,
+  Repeat,
+  AlertCircle,
+  ListChecks,
+  BarChart2,
+  Star,
+  Video,
+  MessageCircle,
 } from "lucide-react";
 import {
   Meeting,
@@ -37,7 +45,14 @@ import {
   ActionItem,
   MeetingAttachment,
   ActionItemStatus,
+  TaskType,
+  ApprovalRecord,
+  AgendaItem,
+  MeetingPoll,
+  MeetingFeedbackSummary,
+  MeetingChatMessage,
   api,
+  downloadAuthenticatedFile,
 } from "@/lib/api";
 import { Modal } from "@/components/ui/modal";
 import { Badge } from "@/components/ui/badge";
@@ -45,7 +60,7 @@ import { Button } from "@/components/ui/button";
 import { CalendarSyncDropdown } from "@/components/meetings/CalendarSyncDropdown";
 import { useToast } from "@/components/Toast";
 
-type MeetingTab = "overview" | "minutes" | "actions" | "attachments";
+type MeetingTab = "overview" | "agenda" | "minutes" | "actions" | "polls" | "feedback" | "chat" | "attachments";
 
 interface MeetingDetailsModalProps {
   isOpen: boolean;
@@ -54,7 +69,8 @@ interface MeetingDetailsModalProps {
   isAdmin?: boolean;
   currentUser?: User | null;
   actionLoading?: boolean;
-  onApprove?: (meetingId: number) => void;
+  onApprove?: (meetingId: number, comments?: string) => void;
+  onReject?: (meetingId: number, comments?: string) => void;
   onRequestCancel?: (meeting: Meeting) => void;
   onRSVP?: (meetingId: number, status: AttendeeResponseStatus) => void;
   onCheckIn?: (meetingId: number) => void;
@@ -68,6 +84,7 @@ export function MeetingDetailsModal({
   currentUser,
   actionLoading = false,
   onApprove,
+  onReject,
   onRequestCancel,
   onRSVP,
   onCheckIn,
@@ -75,6 +92,35 @@ export function MeetingDetailsModal({
   const toast = useToast();
   const [activeTab, setActiveTab] = useState<MeetingTab>("overview");
   const [checkingIn, setCheckingIn] = useState(false);
+  const [localCheckedIn, setLocalCheckedIn] = useState(false);
+  const [approvals, setApprovals] = useState<ApprovalRecord[]>([]);
+  const [approvalComment, setApprovalComment] = useState("");
+  const [carryingOver, setCarryingOver] = useState(false);
+
+  // Collaboration Suite State (Agenda, Polls, Feedback)
+  const [agendaItems, setAgendaItems] = useState<AgendaItem[]>([]);
+  const [newAgendaTitle, setNewAgendaTitle] = useState("");
+  const [newAgendaMinutes, setNewAgendaMinutes] = useState(10);
+  const [newAgendaPresenter, setNewAgendaPresenter] = useState("");
+  const [savingAgenda, setSavingAgenda] = useState(false);
+
+  const [polls, setPolls] = useState<MeetingPoll[]>([]);
+  const [newPollQuestion, setNewPollQuestion] = useState("");
+  const [newPollOptionsText, setNewPollOptionsText] = useState("Approve\nNeeds Revision");
+  const [savingPoll, setSavingPoll] = useState(false);
+
+  const [feedbackSummary, setFeedbackSummary] = useState<MeetingFeedbackSummary | null>(null);
+  const [myRating, setMyRating] = useState(5);
+  const [myFeedbackComment, setMyFeedbackComment] = useState("");
+  const [savingFeedback, setSavingFeedback] = useState(false);
+
+  const [chatMessages, setChatMessages] = useState<MeetingChatMessage[]>([]);
+  const [newChatText, setNewChatText] = useState("");
+  const [sendingChat, setSendingChat] = useState(false);
+
+  useEffect(() => {
+    setLocalCheckedIn(Boolean(meeting?.isCheckedIn));
+  }, [meeting?.meetingId, meeting?.isCheckedIn]);
 
   // Lifecycle Productivity Data
   const [minutes, setMinutes] = useState<MeetingMinutes | null>(null);
@@ -92,7 +138,9 @@ export function MeetingDetailsModal({
   // Action Items Form State
   const [showAddAction, setShowAddAction] = useState(false);
   const [taskDescription, setTaskDescription] = useState("");
+  const [taskType, setTaskType] = useState<TaskType>("ACTION_ITEM");
   const [assigneeId, setAssigneeId] = useState<number | undefined>(undefined);
+  const [staffId, setStaffId] = useState<number | undefined>(undefined);
   const [dueDate, setDueDate] = useState("");
   const [savingAction, setSavingAction] = useState(false);
 
@@ -115,8 +163,13 @@ export function MeetingDetailsModal({
         api.meetings.getMinutes(meeting.meetingId).catch(() => null),
         api.meetings.getActionItems(meeting.meetingId).catch(() => []),
         api.meetings.getAttachments(meeting.meetingId).catch(() => []),
+        api.meetings.getApprovals(meeting.meetingId).catch(() => []),
+        api.meetings.getAgenda(meeting.meetingId).catch(() => []),
+        api.meetings.getPolls(meeting.meetingId).catch(() => []),
+        api.meetings.getFeedback(meeting.meetingId).catch(() => null),
+        api.meetings.getChat(meeting.meetingId).catch(() => []),
       ])
-        .then(([minutesData, actionsData, attachmentsData]) => {
+        .then(([minutesData, actionsData, attachmentsData, approvalsData, agendaData, pollsData, feedbackData, chatData]) => {
           if (!isMounted) return;
           setMinutes(minutesData);
           if (minutesData) {
@@ -130,6 +183,11 @@ export function MeetingDetailsModal({
           }
           setActionItems(actionsData || []);
           setAttachments(attachmentsData || []);
+          setApprovals(approvalsData || []);
+          setAgendaItems(agendaData || []);
+          setPolls(pollsData || []);
+          setFeedbackSummary(feedbackData);
+          setChatMessages(chatData || []);
         })
         .finally(() => {
           if (isMounted) setLoadingExtras(false);
@@ -218,15 +276,19 @@ export function MeetingDetailsModal({
     try {
       const newItem = await api.meetings.createActionItem(meeting.meetingId, {
         taskDescription,
+        taskType,
         assigneeId,
+        staffId,
         dueDate: dueDate || undefined,
       });
       setActionItems((prev) => [...prev, newItem]);
       setTaskDescription("");
+      setTaskType("ACTION_ITEM");
       setAssigneeId(undefined);
+      setStaffId(undefined);
       setDueDate("");
       setShowAddAction(false);
-      toast.success("Action Item Added", "Task assigned and recorded.");
+      toast.success("Task Added", "Task assigned and recorded.");
     } catch (err: unknown) {
       const errorObj = err as { message?: string };
       toast.error("Failed to add task", errorObj?.message || "Could not save action item.");
@@ -261,6 +323,135 @@ export function MeetingDetailsModal({
       toast.success("Task Removed", "Action item deleted.");
     } catch {
       toast.error("Delete Failed", "Could not delete action item.");
+    }
+  };
+
+  const handleCarryOverTasks = async () => {
+    setCarryingOver(true);
+    try {
+      const carried = await api.meetings.carryOverActionItems(meeting.meetingId);
+      if (carried && carried.length > 0) {
+        setActionItems((prev) => [...prev, ...carried]);
+        toast.success("Tasks Carried Over", `Copied ${carried.length} open task(s) from the previous session.`);
+      } else {
+        toast.info("Nothing to Carry Over", "No unfinished tasks found in the previous occurrence.");
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Could not carry over tasks.";
+      toast.error("Carry Over Failed", msg);
+    } finally {
+      setCarryingOver(false);
+    }
+  };
+
+  const handleAddAgendaItem = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newAgendaTitle.trim()) return;
+    setSavingAgenda(true);
+    try {
+      const created = await api.meetings.addAgendaItem(meeting.meetingId, {
+        title: newAgendaTitle.trim(),
+        durationMinutes: newAgendaMinutes,
+        presenterName: newAgendaPresenter.trim() || undefined,
+      });
+      setAgendaItems((prev) => [...prev, created]);
+      setNewAgendaTitle("");
+      setNewAgendaPresenter("");
+      toast.success("Agenda Item Added");
+    } catch {
+      toast.error("Failed", "Could not add agenda item.");
+    } finally {
+      setSavingAgenda(false);
+    }
+  };
+
+  const handleDeleteAgendaItem = async (agendaItemId: number) => {
+    try {
+      await api.meetings.deleteAgendaItem(agendaItemId);
+      setAgendaItems((prev) => prev.filter((a) => a.agendaItemId !== agendaItemId));
+    } catch {
+      toast.error("Failed", "Could not remove agenda item.");
+    }
+  };
+
+  const handleCreatePoll = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const options = newPollOptionsText.split("\n").map((s) => s.trim()).filter(Boolean);
+    if (!newPollQuestion.trim() || options.length < 2) {
+      toast.warning("Poll Incomplete", "Provide a question and at least 2 options.");
+      return;
+    }
+    setSavingPoll(true);
+    try {
+      const created = await api.meetings.createPoll(meeting.meetingId, {
+        question: newPollQuestion.trim(),
+        options,
+      });
+      setPolls((prev) => [created, ...prev]);
+      setNewPollQuestion("");
+      toast.success("Poll Created", "Attendees can now vote.");
+    } catch {
+      toast.error("Poll Failed", "Could not create poll.");
+    } finally {
+      setSavingPoll(false);
+    }
+  };
+
+  const handleVotePoll = async (pollId: number, optionId: number) => {
+    try {
+      const updated = await api.meetings.votePoll(pollId, optionId);
+      setPolls((prev) => prev.map((p) => (p.pollId === pollId ? updated : p)));
+    } catch (err: unknown) {
+      toast.error("Vote Failed", err instanceof Error ? err.message : "Could not record vote.");
+    }
+  };
+
+  const handleClosePoll = async (pollId: number) => {
+    try {
+      const updated = await api.meetings.closePoll(pollId);
+      setPolls((prev) => prev.map((p) => (p.pollId === pollId ? updated : p)));
+      toast.success("Poll Closed");
+    } catch {
+      toast.error("Failed", "Could not close poll.");
+    }
+  };
+
+  const handleSubmitFeedback = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingFeedback(true);
+    try {
+      const summary = await api.meetings.submitFeedback(meeting.meetingId, {
+        rating: myRating,
+        comments: myFeedbackComment.trim() || undefined,
+      });
+      setFeedbackSummary(summary);
+      toast.success("Feedback Submitted", "Thank you for rating this session.");
+    } catch {
+      toast.error("Feedback Failed", "Could not save your rating.");
+    } finally {
+      setSavingFeedback(false);
+    }
+  };
+
+  const handleUploadFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setSavingAttachment(true);
+    try {
+      const uploaded = await api.meetings.uploadAttachment(
+        meeting.meetingId,
+        file,
+        currentUser?.userId
+      );
+      setAttachments((prev) => [...prev, uploaded]);
+      setShowAddAttachment(false);
+      toast.success("File Uploaded", `"${file.name}" attached to meeting.`);
+    } catch (err: unknown) {
+      const errorObj = err as { message?: string };
+      toast.error("Upload Failed", errorObj?.message || "Could not upload file.");
+    } finally {
+      setSavingAttachment(false);
+      e.target.value = "";
     }
   };
 
@@ -302,9 +493,8 @@ export function MeetingDetailsModal({
     if (!meeting) return;
     setCheckingIn(true);
     try {
-      const updated = await api.meetings.checkIn(meeting.meetingId);
-      meeting.isCheckedIn = true;
-      meeting.checkedInAt = updated.checkedInAt;
+      await api.meetings.checkIn(meeting.meetingId);
+      setLocalCheckedIn(true);
       toast.success("Check-In Confirmed", "Meeting room presence has been verified.");
       if (onCheckIn) onCheckIn(meeting.meetingId);
     } catch (err: unknown) {
@@ -312,6 +502,19 @@ export function MeetingDetailsModal({
       toast.error("Check-In Error", errorMsg);
     } finally {
       setCheckingIn(false);
+    }
+  };
+
+  const handleOpenAttachment = async (att: MeetingAttachment) => {
+    if (att.fileUrl.startsWith("/api/")) {
+      try {
+        await downloadAuthenticatedFile(att.fileUrl, att.fileName || "attachment");
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : "Failed to download attachment.";
+        toast.error("Download Failed", msg);
+      }
+    } else {
+      window.open(att.fileUrl, "_blank", "noopener,noreferrer");
     }
   };
 
@@ -325,7 +528,7 @@ export function MeetingDetailsModal({
             {meeting.title}
           </span>
           {getStatusBadge(meeting.status)}
-          {meeting.isCheckedIn ? (
+          {localCheckedIn ? (
             <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
               <CheckCircle2 className="w-3 h-3 text-emerald-600" />
               Checked In
@@ -348,31 +551,44 @@ export function MeetingDetailsModal({
     >
       <div className="space-y-4 text-xs">
         {/* Navigation Tabs Bar */}
-        <div className="flex items-center gap-1 border-b border-slate-200 pb-2">
+        <div className="flex items-center gap-1 border-b border-slate-200 pb-2 overflow-x-auto">
           <button
             type="button"
             onClick={() => setActiveTab("overview")}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
               activeTab === "overview"
                 ? "bg-indigo-600 text-white shadow-xs"
                 : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
             }`}
           >
             <Clock className="w-3.5 h-3.5" />
-            <span>Overview & Room</span>
+            <span>Overview</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("agenda")}
+            className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
+              activeTab === "agenda"
+                ? "bg-indigo-600 text-white shadow-xs"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+            }`}
+          >
+            <ListChecks className="w-3.5 h-3.5" />
+            <span>Agenda ({agendaItems.length})</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("minutes")}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
               activeTab === "minutes"
                 ? "bg-indigo-600 text-white shadow-xs"
                 : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
             }`}
           >
             <FileText className="w-3.5 h-3.5" />
-            <span>Minutes (MOM)</span>
+            <span>Minutes</span>
             {minutes && (
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
             )}
@@ -381,27 +597,66 @@ export function MeetingDetailsModal({
           <button
             type="button"
             onClick={() => setActiveTab("actions")}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
               activeTab === "actions"
                 ? "bg-indigo-600 text-white shadow-xs"
                 : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
             }`}
           >
             <CheckSquare className="w-3.5 h-3.5" />
-            <span>Action Items ({actionItems.length})</span>
+            <span>Tasks ({actionItems.length})</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("polls")}
+            className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
+              activeTab === "polls"
+                ? "bg-indigo-600 text-white shadow-xs"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+            }`}
+          >
+            <BarChart2 className="w-3.5 h-3.5" />
+            <span>Polls ({polls.length})</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("feedback")}
+            className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
+              activeTab === "feedback"
+                ? "bg-indigo-600 text-white shadow-xs"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+            }`}
+          >
+            <Star className="w-3.5 h-3.5" />
+            <span>Feedback ({feedbackSummary?.totalResponses || 0})</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("chat")}
+            className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
+              activeTab === "chat"
+                ? "bg-indigo-600 text-white shadow-xs"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+            }`}
+          >
+            <MessageCircle className="w-3.5 h-3.5" />
+            <span>Chat ({chatMessages.length})</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("attachments")}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
               activeTab === "attachments"
                 ? "bg-indigo-600 text-white shadow-xs"
                 : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
             }`}
           >
             <Paperclip className="w-3.5 h-3.5" />
-            <span>Attachments ({attachments.length})</span>
+            <span>Files ({attachments.length})</span>
           </button>
         </div>
 
@@ -452,6 +707,24 @@ export function MeetingDetailsModal({
                   </span>
                 )}
               </div>
+
+              {meeting.isHybrid && meeting.meetingLink && (
+                <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-sky-700 font-semibold">
+                    <Video className="w-3.5 h-3.5" />
+                    <span>Hybrid Video ({meeting.videoProvider || "VIDEO"}):</span>
+                  </div>
+                  <a
+                    href={meeting.meetingLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-sky-700 hover:bg-sky-100 text-[11px] font-semibold"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                    <span>Join Online</span>
+                  </a>
+                </div>
+              )}
             </div>
 
             {/* Meeting Agenda / Purpose */}
@@ -583,6 +856,44 @@ export function MeetingDetailsModal({
                 </div>
               </div>
             </div>
+
+            {/* Approval Audit History */}
+            {approvals.length > 0 && (
+              <div className="space-y-1.5 pt-1">
+                <h4 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                  Approval Decision History ({approvals.length})
+                </h4>
+                <div className="rounded-xl border border-slate-200 bg-white divide-y divide-slate-100">
+                  {approvals.map((ap) => (
+                    <div key={ap.approvalId} className="p-2.5 px-3 flex items-start justify-between gap-3">
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full border uppercase ${
+                              ap.decision === "APPROVED"
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                : ap.decision === "AUTO_CONFIRMED"
+                                ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                                : "bg-rose-50 text-rose-700 border-rose-200"
+                            }`}
+                          >
+                            {ap.decision}
+                          </span>
+                          <span className="font-semibold text-slate-800">
+                            {ap.approverName || "System"}
+                          </span>
+                        </div>
+                        {ap.comments && <p className="text-[11px] text-slate-500">{ap.comments}</p>}
+                      </div>
+                      <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                        {ap.decidedAt ? String(ap.decidedAt).replace("T", " ").slice(0, 16) : ""}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -750,15 +1061,29 @@ export function MeetingDetailsModal({
               </div>
 
               {canManageProductivity && !showAddAction && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setShowAddAction(true)}
-                  leftIcon={<Plus className="w-3.5 h-3.5" />}
-                  className="h-7 text-xs"
-                >
-                  Add Task
-                </Button>
+                <div className="flex items-center gap-2">
+                  {meeting.seriesId && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={handleCarryOverTasks}
+                      isLoading={carryingOver}
+                      leftIcon={<Repeat className="w-3.5 h-3.5" />}
+                      className="h-7 text-xs"
+                    >
+                      Carry Over Previous
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setShowAddAction(true)}
+                    leftIcon={<Plus className="w-3.5 h-3.5" />}
+                    className="h-7 text-xs"
+                  >
+                    Add Task
+                  </Button>
+                </div>
               )}
             </div>
 
@@ -782,10 +1107,26 @@ export function MeetingDetailsModal({
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div>
                     <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                      Assignee
+                      Task Type
+                    </label>
+                    <select
+                      value={taskType}
+                      onChange={(e) => setTaskType(e.target.value as TaskType)}
+                      className="w-full text-xs rounded-lg border border-slate-200 p-2 text-slate-800 bg-white"
+                    >
+                      <option value="ACTION_ITEM">Action Item</option>
+                      <option value="SETUP">Setup Checklist</option>
+                      <option value="TEARDOWN">Teardown Checklist</option>
+                      <option value="SUPPORT">Support Task</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                      User Assignee
                     </label>
                     <select
                       value={assigneeId || ""}
@@ -796,6 +1137,24 @@ export function MeetingDetailsModal({
                       {meeting.attendees?.map((a) => (
                         <option key={a.userId} value={a.userId}>
                           {a.name} ({a.email})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                      Support Staff (Optional)
+                    </label>
+                    <select
+                      value={staffId || ""}
+                      onChange={(e) => setStaffId(e.target.value ? Number(e.target.value) : undefined)}
+                      className="w-full text-xs rounded-lg border border-slate-200 p-2 text-slate-800 bg-white"
+                    >
+                      <option value="">None</option>
+                      {meeting.staffAssignments?.map((s) => (
+                        <option key={s.staffId} value={s.staffId}>
+                          {s.name} ({s.assignedRole || s.role})
                         </option>
                       ))}
                     </select>
@@ -869,19 +1228,39 @@ export function MeetingDetailsModal({
                       </button>
 
                       <div className="min-w-0">
-                        <p
-                          className={`font-semibold text-slate-800 ${
-                            item.status === "COMPLETED" ? "line-through text-slate-400" : ""
-                          }`}
-                        >
-                          {item.taskDescription}
-                        </p>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 uppercase">
+                            {item.taskType || "ACTION_ITEM"}
+                          </span>
+                          {item.dueDate &&
+                            item.status !== "COMPLETED" &&
+                            item.status !== "SKIPPED" &&
+                            item.dueDate < new Date().toISOString().slice(0, 10) && (
+                              <span className="inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                                <AlertCircle className="w-2.5 h-2.5" />
+                                Overdue
+                              </span>
+                            )}
+                          <p
+                            className={`font-semibold text-slate-800 ${
+                              item.status === "COMPLETED" ? "line-through text-slate-400" : ""
+                            }`}
+                          >
+                            {item.taskDescription}
+                          </p>
+                        </div>
 
                         <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-400 flex-wrap">
                           {item.assignee && (
                             <span className="flex items-center gap-1 font-medium text-slate-600">
                               <UserIcon className="w-3 h-3 text-slate-400" />
                               {item.assignee.name}
+                            </span>
+                          )}
+                          {item.staffName && (
+                            <span className="flex items-center gap-1 font-medium text-violet-700">
+                              <UserCheck className="w-3 h-3 text-violet-500" />
+                              {item.staffName}
                             </span>
                           )}
                           {item.dueDate && (
@@ -959,6 +1338,29 @@ export function MeetingDetailsModal({
                 onSubmit={handleCreateAttachment}
                 className="p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/30 space-y-3"
               >
+                {/* Direct File Upload */}
+                <div className="p-3 rounded-xl border border-dashed border-indigo-300 bg-white/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] font-bold text-slate-800">Upload File Directly</p>
+                    <p className="text-[10px] text-slate-500">
+                      PDF, DOCX, PPTX, XLSX, CSV, TXT, PNG, JPG (max 10MB)
+                    </p>
+                  </div>
+                  <label className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold cursor-pointer text-center shrink-0">
+                    {savingAttachment ? "Uploading..." : "Choose File"}
+                    <input
+                      type="file"
+                      accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.png,.jpg,.jpeg,.webp"
+                      onChange={handleUploadFile}
+                      disabled={savingAttachment}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                <div className="text-center text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  — or attach an external URL —
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-[11px] font-bold text-slate-700 block mb-1">
@@ -1055,15 +1457,18 @@ export function MeetingDetailsModal({
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
-                      <a
-                        href={att.fileUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold transition-colors"
+                      <button
+                        type="button"
+                        onClick={() => handleOpenAttachment(att)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold transition-colors cursor-pointer"
                       >
-                        <ExternalLink className="w-3 h-3" />
-                        <span>Open</span>
-                      </a>
+                        {att.fileUrl.startsWith("/api/") ? (
+                          <Download className="w-3 h-3" />
+                        ) : (
+                          <ExternalLink className="w-3 h-3" />
+                        )}
+                        <span>{att.fileUrl.startsWith("/api/") ? "Download" : "Open"}</span>
+                      </button>
 
                       {canManageProductivity && (
                         <button
@@ -1083,21 +1488,361 @@ export function MeetingDetailsModal({
           </div>
         )}
 
+        {/* TAB: TIME-BOXED AGENDA BUILDER */}
+        {activeTab === "agenda" && (
+          <div className="space-y-4 animate-in fade-in duration-150">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                  <ListChecks className="w-4 h-4 text-indigo-600" />
+                  Time-Boxed Agenda Builder
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Total allocated: {agendaItems.reduce((acc, a) => acc + (a.durationMinutes || 0), 0)} min
+                </p>
+              </div>
+            </div>
+
+            {canManageProductivity && (
+              <form onSubmit={handleAddAgendaItem} className="p-3 rounded-xl border border-indigo-200 bg-indigo-50/30 grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <input
+                  type="text"
+                  required
+                  value={newAgendaTitle}
+                  onChange={(e) => setNewAgendaTitle(e.target.value)}
+                  placeholder="Agenda topic (e.g., Q4 Budget Review)"
+                  className="sm:col-span-6 text-xs rounded-lg border border-slate-200 p-2 bg-white text-slate-800"
+                />
+                <input
+                  type="text"
+                  value={newAgendaPresenter}
+                  onChange={(e) => setNewAgendaPresenter(e.target.value)}
+                  placeholder="Presenter"
+                  className="sm:col-span-3 text-xs rounded-lg border border-slate-200 p-2 bg-white text-slate-800"
+                />
+                <input
+                  type="number"
+                  min={1}
+                  max={240}
+                  value={newAgendaMinutes}
+                  onChange={(e) => setNewAgendaMinutes(Number(e.target.value) || 10)}
+                  className="sm:col-span-1 text-xs rounded-lg border border-slate-200 p-2 bg-white text-slate-800"
+                  title="Minutes"
+                />
+                <Button type="submit" size="sm" variant="primary" isLoading={savingAgenda} className="sm:col-span-2 h-8 text-xs">
+                  Add
+                </Button>
+              </form>
+            )}
+
+            <div className="space-y-2">
+              {agendaItems.length === 0 ? (
+                <div className="p-6 rounded-xl border border-dashed border-slate-200 text-center text-slate-400">
+                  No time-boxed agenda items added yet.
+                </div>
+              ) : (
+                agendaItems.map((ag, idx) => (
+                  <div key={ag.agendaItemId} className="p-3 rounded-xl border border-slate-200 bg-white flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-6 h-6 rounded-lg bg-indigo-50 text-indigo-700 font-bold text-[11px] flex items-center justify-center shrink-0">
+                        {idx + 1}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="font-semibold text-slate-800 truncate">{ag.title}</p>
+                        {ag.presenterName && <p className="text-[10px] text-slate-500">Presenter: {ag.presenterName}</p>}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-mono text-[10px] font-bold">
+                        {ag.durationMinutes} min
+                      </span>
+                      {canManageProductivity && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteAgendaItem(ag.agendaItemId)}
+                          className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB: QUICK POLLS */}
+        {activeTab === "polls" && (
+          <div className="space-y-4 animate-in fade-in duration-150">
+            <div>
+              <h3 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                <BarChart2 className="w-4 h-4 text-indigo-600" />
+                In-Meeting Quick Polls
+              </h3>
+              <p className="text-[11px] text-slate-500">Gather fast decisions from attendees in real time.</p>
+            </div>
+
+            {canManageProductivity && (
+              <form onSubmit={handleCreatePoll} className="p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/30 space-y-2.5">
+                <input
+                  type="text"
+                  required
+                  value={newPollQuestion}
+                  onChange={(e) => setNewPollQuestion(e.target.value)}
+                  placeholder="Poll question (e.g., Approve vendor proposal B?)"
+                  className="w-full text-xs rounded-lg border border-slate-200 p-2 bg-white text-slate-800"
+                />
+                <textarea
+                  rows={2}
+                  value={newPollOptionsText}
+                  onChange={(e) => setNewPollOptionsText(e.target.value)}
+                  placeholder="One option per line"
+                  className="w-full text-xs rounded-lg border border-slate-200 p-2 bg-white text-slate-800"
+                />
+                <div className="flex justify-end">
+                  <Button type="submit" size="sm" variant="primary" isLoading={savingPoll} className="h-7 text-xs">
+                    Launch Poll
+                  </Button>
+                </div>
+              </form>
+            )}
+
+            <div className="space-y-3">
+              {polls.length === 0 ? (
+                <div className="p-6 rounded-xl border border-dashed border-slate-200 text-center text-slate-400">
+                  No polls launched for this meeting yet.
+                </div>
+              ) : (
+                polls.map((poll) => (
+                  <div key={poll.pollId} className="p-3.5 rounded-xl border border-slate-200 bg-white space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="font-bold text-slate-900">{poll.question}</p>
+                        <p className="text-[10px] text-slate-400">{poll.totalVotes} vote(s) • {poll.isClosed ? "Closed" : "Open"}</p>
+                      </div>
+                      {canManageProductivity && !poll.isClosed && (
+                        <Button size="sm" variant="outline" onClick={() => handleClosePoll(poll.pollId)} className="h-6 text-[10px] px-2">
+                          Close Poll
+                        </Button>
+                      )}
+                    </div>
+                    <div className="space-y-1.5">
+                      {poll.options.map((opt) => {
+                        const pct = poll.totalVotes > 0 ? Math.round((opt.votesCount / poll.totalVotes) * 100) : 0;
+                        const isMine = poll.userVotedOptionId === opt.optionId;
+                        return (
+                          <button
+                            key={opt.optionId}
+                            type="button"
+                            disabled={poll.isClosed}
+                            onClick={() => handleVotePoll(poll.pollId, opt.optionId)}
+                            className={`w-full p-2 rounded-lg border text-left relative overflow-hidden transition-all ${
+                              isMine ? "border-indigo-500 bg-indigo-50/40" : "border-slate-200 hover:bg-slate-50"
+                            } ${poll.isClosed ? "cursor-default" : "cursor-pointer"}`}
+                          >
+                            <div className="absolute inset-y-0 left-0 bg-indigo-100/60" style={{ width: `${pct}%` }} />
+                            <div className="relative flex items-center justify-between text-xs">
+                              <span className="font-semibold text-slate-800">{opt.optionText}</span>
+                              <span className="font-mono text-[11px] font-bold text-indigo-700">{opt.votesCount} ({pct}%)</span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB: POST-MEETING FEEDBACK */}
+        {activeTab === "feedback" && (
+          <div className="space-y-4 animate-in fade-in duration-150">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                  <Star className="w-4 h-4 text-amber-500" />
+                  Post-Meeting Feedback
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Average rating: <strong>{feedbackSummary?.averageRating ?? 0} / 5</strong> ({feedbackSummary?.totalResponses ?? 0} responses)
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handleSubmitFeedback} className="p-3.5 rounded-xl border border-amber-200 bg-amber-50/30 space-y-2.5">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-slate-700">Your Rating:</span>
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    key={star}
+                    type="button"
+                    onClick={() => setMyRating(star)}
+                    className="p-1 cursor-pointer"
+                  >
+                    <Star className={`w-4 h-4 ${star <= myRating ? "fill-amber-400 text-amber-500" : "text-slate-300"}`} />
+                  </button>
+                ))}
+              </div>
+              <textarea
+                rows={2}
+                value={myFeedbackComment}
+                onChange={(e) => setMyFeedbackComment(e.target.value)}
+                placeholder="Share optional feedback on room quality, pacing, or outcomes..."
+                className="w-full text-xs rounded-lg border border-slate-200 p-2 bg-white text-slate-800"
+              />
+              <div className="flex justify-end">
+                <Button type="submit" size="sm" variant="primary" isLoading={savingFeedback} className="h-7 text-xs">
+                  Submit Feedback
+                </Button>
+              </div>
+            </form>
+
+            <div className="space-y-2">
+              {!feedbackSummary || feedbackSummary.items.length === 0 ? (
+                <div className="p-6 rounded-xl border border-dashed border-slate-200 text-center text-slate-400">
+                  No feedback submitted yet.
+                </div>
+              ) : (
+                feedbackSummary.items.map((fb) => (
+                  <div key={fb.feedbackId} className="p-3 rounded-xl border border-slate-200 bg-white space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-slate-800">{fb.userName}</span>
+                      <span className="text-amber-600 font-bold text-xs">{"★".repeat(fb.rating)} ({fb.rating}/5)</span>
+                    </div>
+                    {fb.comments && <p className="text-slate-600 text-[11px]">{fb.comments}</p>}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB: PER-MEETING CHAT */}
+        {activeTab === "chat" && (
+          <div className="space-y-3 animate-in fade-in duration-150">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                  <MessageCircle className="w-4 h-4 text-indigo-600" />
+                  Team & Support Staff Chat
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Real-time coordination thread for attendees, organizers, and assigned AV/support personnel.
+                </p>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  api.meetings.getChat(meeting.meetingId).then((d) => setChatMessages(d || [])).catch(() => {});
+                }}
+              >
+                Refresh
+              </Button>
+            </div>
+
+            <div className="h-64 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2.5">
+              {chatMessages.length === 0 ? (
+                <div className="h-full flex items-center justify-center text-slate-400 text-xs">
+                  No messages yet. Start the coordination thread below.
+                </div>
+              ) : (
+                chatMessages.map((msg) => {
+                  const isMine = msg.senderUserId === currentUser?.userId;
+                  return (
+                    <div key={msg.messageId} className={`flex flex-col ${isMine ? "items-end" : "items-start"}`}>
+                      <div className={`max-w-[85%] rounded-xl px-3 py-2 text-xs shadow-2xs ${
+                        isMine
+                          ? "bg-indigo-600 text-white"
+                          : "bg-white border border-slate-200 text-slate-800"
+                      }`}>
+                        <div className={`flex items-center gap-1.5 mb-0.5 text-[10px] ${isMine ? "text-indigo-100" : "text-slate-500"}`}>
+                          <span className="font-bold">{msg.senderName}</span>
+                          <span>• {msg.senderRole}</span>
+                        </div>
+                        <p className="whitespace-pre-wrap">{msg.content}</p>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!newChatText.trim()) return;
+                setSendingChat(true);
+                try {
+                  const saved = await api.meetings.postChat(meeting.meetingId, newChatText.trim());
+                  setChatMessages((prev) => [...prev, saved]);
+                  setNewChatText("");
+                } catch {
+                  toast.error("Failed", "Could not send message.");
+                } finally {
+                  setSendingChat(false);
+                }
+              }}
+              className="flex gap-2"
+            >
+              <input
+                type="text"
+                value={newChatText}
+                onChange={(e) => setNewChatText(e.target.value)}
+                placeholder="Type an update or AV setup request..."
+                className="flex-1 h-9 rounded-xl border border-slate-200 px-3 text-xs bg-white text-slate-900"
+              />
+              <Button type="submit" size="sm" variant="primary" isLoading={sendingChat} leftIcon={<Send className="w-3.5 h-3.5" />}>
+                Send
+              </Button>
+            </form>
+          </div>
+        )}
+
         {/* Modal Footer Controls */}
         <div className="flex items-center justify-between pt-3 border-t border-slate-100">
           <div className="flex items-center gap-2">
-            {/* Quick Approve Button */}
-            {isAdmin && meeting.status === "PENDING" && onApprove && (
-              <Button
-                variant="success"
-                size="sm"
-                type="button"
-                onClick={() => onApprove(meeting.meetingId)}
-                disabled={actionLoading}
-                leftIcon={<Check className="w-3.5 h-3.5 shrink-0" />}
-              >
-                Approve Meeting
-              </Button>
+            {/* Quick Approve / Reject with Comment */}
+            {isAdmin && meeting.status === "PENDING" && (onApprove || onReject) && (
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <input
+                  type="text"
+                  value={approvalComment}
+                  onChange={(e) => setApprovalComment(e.target.value)}
+                  placeholder="Approval/rejection note (optional)"
+                  className="h-8 px-2.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 w-44"
+                />
+                {onApprove && (
+                  <Button
+                    variant="success"
+                    size="sm"
+                    type="button"
+                    onClick={() => onApprove(meeting.meetingId, approvalComment || undefined)}
+                    disabled={actionLoading}
+                    leftIcon={<Check className="w-3.5 h-3.5 shrink-0" />}
+                  >
+                    Approve
+                  </Button>
+                )}
+                {onReject && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    type="button"
+                    onClick={() => onReject(meeting.meetingId, approvalComment || undefined)}
+                    disabled={actionLoading}
+                    leftIcon={<XCircle className="w-3.5 h-3.5 text-rose-500 shrink-0" />}
+                    className="text-xs text-rose-700 border-rose-200 hover:bg-rose-50"
+                  >
+                    Reject
+                  </Button>
+                )}
+              </div>
             )}
 
             {/* Check-In Button */}

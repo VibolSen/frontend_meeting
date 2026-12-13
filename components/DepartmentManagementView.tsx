@@ -258,6 +258,8 @@ export function DepartmentManagementView({
     setDeptForm({
       name: "",
       description: "",
+      monthlyHourQuota: 200,
+      monthlyBudgetQuota: 5000,
     });
     setFormModalOpen(true);
   };
@@ -269,6 +271,8 @@ export function DepartmentManagementView({
     setDeptForm({
       name: dept.name,
       description: dept.description || "",
+      monthlyHourQuota: dept.monthlyHourQuota ?? 200,
+      monthlyBudgetQuota: dept.monthlyBudgetQuota ?? 5000,
     });
     setFormModalOpen(true);
   };
@@ -293,12 +297,16 @@ export function DepartmentManagementView({
         await api.departments.create({
           name: deptForm.name.trim(),
           description: deptForm.description?.trim() || undefined,
+          monthlyHourQuota: deptForm.monthlyHourQuota ?? 200,
+          monthlyBudgetQuota: deptForm.monthlyBudgetQuota ?? 5000,
         });
         toast.success(`Department "${deptForm.name.trim()}" created successfully.`);
       } else if (formMode === "edit" && editingDeptId) {
         await api.departments.update(editingDeptId, {
           name: deptForm.name.trim(),
           description: deptForm.description?.trim() || undefined,
+          monthlyHourQuota: deptForm.monthlyHourQuota ?? 200,
+          monthlyBudgetQuota: deptForm.monthlyBudgetQuota ?? 5000,
         });
         toast.success(`Department "${deptForm.name.trim()}" updated successfully.`);
       }

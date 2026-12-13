@@ -26,6 +26,7 @@ import {
 } from "@/components/resources/materials";
 
 import { ResourcePagination } from "@/components/resources/shared/ResourcePagination";
+import { OperationsHubTabs, OperationsSubTab } from "@/components/resources/materials/OperationsHubTabs";
 
 interface EquipmentInventoryViewProps {
   currentUser?: User | null;
@@ -65,6 +66,7 @@ export function EquipmentInventoryView({
   const [materials, setMaterials] = useState<Material[]>([]);
 
   // Search, Filter, Sort & Pagination
+  const [opsTab, setOpsTab] = useState<OperationsSubTab>("inventory");
   const [searchQuery, setSearchQuery] = useState("");
   const [catFilter, setCatFilter] = useState<MaterialCategoryFilter>("ALL");
   const [stockFilter, setStockFilter] = useState<MaterialStockFilter>("ALL");
@@ -108,7 +110,7 @@ export function EquipmentInventoryView({
   const stats: MaterialStats = useMemo(() => {
     const totalItems = materials.length;
     const totalUnits = materials.reduce((acc, m) => acc + (m.quantityAvailable || 0), 0);
-    const lowStockCount = materials.filter((m) => m.quantityAvailable > 0 && m.quantityAvailable < 5).length;
+    const lowStockCount = materials.filter((m) => m.quantityAvailable > 0 && m.quantityAvailable <= (m.lowStockThreshold ?? 5)).length;
     const equipmentCount = materials.filter((m) => m.type === "EQUIPMENT").length;
     const stationeryCount = materials.filter((m) => m.type === "STATIONERY").length;
     const cateringCount = materials.filter((m) => m.type === "CATERING").length;
@@ -157,6 +159,9 @@ export function EquipmentInventoryView({
       name: "",
       type: "EQUIPMENT",
       quantityAvailable: 10,
+      lowStockThreshold: 5,
+      unitCost: 0,
+      vendorName: "",
     });
     setFormModalOpen(true);
   };
@@ -168,6 +173,9 @@ export function EquipmentInventoryView({
       name: material.name,
       type: material.type,
       quantityAvailable: material.quantityAvailable,
+      lowStockThreshold: material.lowStockThreshold ?? 5,
+      unitCost: material.unitCost ?? 0,
+      vendorName: material.vendorName || "",
     });
     setFormModalOpen(true);
   };
@@ -191,6 +199,9 @@ export function EquipmentInventoryView({
           name: formData.name,
           type: formData.type,
           quantityAvailable: Number(formData.quantityAvailable),
+          lowStockThreshold: Number(formData.lowStockThreshold ?? 5),
+          unitCost: Number(formData.unitCost ?? 0),
+          vendorName: formData.vendorName?.trim() || undefined,
         });
         toast.success("Item Updated", `${formData.name} saved.`);
       } else {
@@ -198,6 +209,9 @@ export function EquipmentInventoryView({
           name: formData.name,
           type: formData.type,
           quantityAvailable: Number(formData.quantityAvailable),
+          lowStockThreshold: Number(formData.lowStockThreshold ?? 5),
+          unitCost: Number(formData.unitCost ?? 0),
+          vendorName: formData.vendorName?.trim() || undefined,
         });
         toast.success("Item Added", `${formData.name} added to inventory.`);
       }
@@ -367,7 +381,16 @@ export function EquipmentInventoryView({
 
       <MaterialStatsCards stats={stats} />
 
+      <OperationsHubTabs
+        activeTab={opsTab}
+        onTabChange={setOpsTab}
+        materials={materials}
+        isAdmin={isAdmin}
+        onInventoryChanged={loadMaterials}
+      />
+
       {/* Filter Bar and Data Presentation with tight spacing */}
+      {opsTab === "inventory" && (
       <div className="space-y-1.5">
         <MaterialFilterBar
           searchQuery={searchQuery}
@@ -444,6 +467,7 @@ export function EquipmentInventoryView({
           itemLabel="materials"
         />
       </div>
+      )}
 
       {/* Floating Bulk Actions Bar */}
       {isAdmin && (

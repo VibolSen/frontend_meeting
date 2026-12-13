@@ -17,6 +17,7 @@ interface MeetingDefaultsTabProps {
   onChange: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void;
   systemSettings?: Record<string, string>;
   onSystemSettingChange?: (key: string, value: string) => void;
+  isAdmin?: boolean;
 }
 
 const DURATION_PRESETS = [
@@ -48,6 +49,7 @@ export function MeetingDefaultsTab({
   onChange,
   systemSettings = {},
   onSystemSettingChange,
+  isAdmin = false,
 }: MeetingDefaultsTabProps) {
   const [customMaterialInput, setCustomMaterialInput] = useState("");
 
@@ -120,8 +122,11 @@ export function MeetingDefaultsTab({
               <button
                 key={preset.value}
                 type="button"
-                onClick={() => handleDurationChange(preset.value)}
-                className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                disabled={!isAdmin}
+                onClick={() => isAdmin && handleDurationChange(preset.value)}
+                className={`p-3 rounded-xl border text-left transition-all ${
+                  !isAdmin ? "cursor-not-allowed opacity-70" : "cursor-pointer"
+                } ${
                   isSelected
                     ? "border-indigo-600 bg-indigo-50/50 ring-2 ring-indigo-600/10 shadow-xs"
                     : "border-slate-200/90 bg-slate-50/40 hover:bg-slate-100/60"
@@ -154,6 +159,7 @@ export function MeetingDefaultsTab({
         </div>
         <p className="text-[11px] text-slate-500">
           Enforce gap between reservations for room air circulation, cleaning, and AV equipment setup.
+          {!isAdmin && " (Admin-controlled policy)"}
         </p>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -163,8 +169,11 @@ export function MeetingDefaultsTab({
               <button
                 key={preset.value}
                 type="button"
-                onClick={() => handleBufferChange(preset.value)}
-                className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                disabled={!isAdmin}
+                onClick={() => isAdmin && handleBufferChange(preset.value)}
+                className={`p-3 rounded-xl border text-left transition-all ${
+                  !isAdmin ? "cursor-not-allowed opacity-70" : "cursor-pointer"
+                } ${
                   isSelected
                     ? "border-indigo-600 bg-indigo-50/50 ring-2 ring-indigo-600/10 shadow-xs"
                     : "border-slate-200/90 bg-slate-50/40 hover:bg-slate-100/60"

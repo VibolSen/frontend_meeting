@@ -1,10 +1,11 @@
 "use client";
 
-import React from "react";
-import { Ban, AlertTriangle } from "lucide-react";
-import { Meeting } from "@/lib/api";
+import React, { useState } from "react";
+import { Ban, AlertTriangle, Repeat } from "lucide-react";
+import { api, Meeting } from "@/lib/api";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/Toast";
 
 interface MeetingCancelModalProps {
   isOpen: boolean;
@@ -13,6 +14,7 @@ interface MeetingCancelModalProps {
   cancelReason: string;
   onReasonChange: (reason: string) => void;
   onConfirm: () => void;
+  onSeriesCancelled?: () => void;
   loading: boolean;
 }
 
@@ -23,9 +25,45 @@ export function MeetingCancelModal({
   cancelReason,
   onReasonChange,
   onConfirm,
+  onSeriesCancelled,
   loading,
 }: MeetingCancelModalProps) {
+  const toast = useToast();
+  const [cancelScope, setCancelScope] = useState<"single" | "series">("single");
+  const [seriesLoading, setSeriesLoading] = useState(false);
+
   if (!meeting) return null;
+
+  const isRecurring = Boolean(meeting.seriesId);
+
+  const handleConfirm = async () => {
+    if (isRecurring && cancelScope === "series" && meeting.seriesId) {
+      setSeriesLoading(true);
+      try {
+        const cancelled = await api.meetings.cancelRecurringSeries(
+          meeting.seriesId,
+          true,
+          cancelReason.trim() || undefined
+        );
+        toast.success(
+          "Recurring Series Cancelled",
+          `Cancelled ${cancelled.length} upcoming occurrence(s) and restored reserved equipment.`
+        );
+        onClose();
+        if (onSeriesCancelled) onSeriesCancelled();
+      } catch (err: any) {
+        toast.error(
+          "Series Cancellation Failed",
+          err?.message || "Could not cancel recurring meeting series."
+        );
+      } finally {
+        setSeriesLoading(false);
+      }
+      return;
+    }
+
+    onConfirm();
+  };
 
   return (
     <Modal
@@ -53,11 +91,48 @@ export function MeetingCancelModal({
 
         {/* Meeting Summary */}
         <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-          <p className="font-bold text-slate-800">{meeting.title}</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-bold text-slate-800">{meeting.title}</p>
+            {isRecurring && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">
+                <Repeat className="w-3 h-3" />
+                {meeting.recurrenceType || "RECURRING"}
+              </span>
+            )}
+          </div>
           <p className="text-slate-500 font-mono text-[11px]">
             {meeting.startTime.replace("T", " ").slice(0, 16)} – {meeting.endTime.replace("T", " ").slice(11, 16)}
           </p>
         </div>
+
+        {/* Recurring Series Scope Selector */}
+        {isRecurring && (
+          <div className="p-3 rounded-xl bg-indigo-50/50 border border-indigo-200/70 space-y-2">
+            <p className="text-[11px] font-bold text-indigo-900">Recurring Series Options</p>
+            <div className="space-y-1.5">
+              <label className="flex items-center gap-2 cursor-pointer text-slate-700">
+                <input
+                  type="radio"
+                  name="cancelScope"
+                  checked={cancelScope === "single"}
+                  onChange={() => setCancelScope("single")}
+                  className="accent-rose-600"
+                />
+                <span>Cancel this occurrence only</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer text-slate-700">
+                <input
+                  type="radio"
+                  name="cancelScope"
+                  checked={cancelScope === "series"}
+                  onChange={() => setCancelScope("series")}
+                  className="accent-rose-600"
+                />
+                <span>Cancel this & all future occurrences in series</span>
+              </label>
+            </div>
+          </div>
+        )}
 
         {/* Reason Input */}
         <div className="space-y-1.5">
@@ -90,11 +165,11 @@ export function MeetingCancelModal({
             variant="danger"
             size="sm"
             type="button"
-            onClick={onConfirm}
-            isLoading={loading}
+            onClick={handleConfirm}
+            isLoading={loading || seriesLoading}
             leftIcon={<Ban className="w-3.5 h-3.5 shrink-0" />}
           >
-            Confirm Cancellation
+            {isRecurring && cancelScope === "series" ? "Cancel Series" : "Confirm Cancellation"}
           </Button>
         </div>
       </div>

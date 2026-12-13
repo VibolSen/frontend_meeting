@@ -175,13 +175,27 @@ export function MyActionItemsWidget({
                 </button>
 
                 <div className="min-w-0">
-                  <p
-                    className={`font-semibold text-slate-800 ${
-                      item.status === "COMPLETED" ? "line-through text-slate-400" : ""
-                    }`}
-                  >
-                    {item.taskDescription}
-                  </p>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 uppercase">
+                      {item.taskType || "ACTION_ITEM"}
+                    </span>
+                    {item.dueDate &&
+                      item.status !== "COMPLETED" &&
+                      item.status !== "SKIPPED" &&
+                      item.dueDate < new Date().toISOString().slice(0, 10) && (
+                        <span className="inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                          <AlertCircle className="w-2.5 h-2.5" />
+                          Overdue
+                        </span>
+                      )}
+                    <p
+                      className={`font-semibold text-slate-800 ${
+                        item.status === "COMPLETED" ? "line-through text-slate-400" : ""
+                      }`}
+                    >
+                      {item.taskDescription}
+                    </p>
+                  </div>
 
                   <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-400 flex-wrap">
                     {item.meetingTitle && (

@@ -19,6 +19,7 @@ import {
   MyMeetingStats,
 } from "@/components/organizer/meetings";
 import { MeetingDetailsModal } from "@/components/meetings/MeetingDetailsModal";
+import { BookingModal } from "@/components/BookingModal";
 
 export default function MyMeetingsPage() {
   const router = useRouter();
@@ -43,6 +44,7 @@ export default function MyMeetingsPage() {
   const [detailsModalOpen, setDetailsModalOpen] = useState(false);
   const [cancelModalMeeting, setCancelModalMeeting] = useState<Meeting | null>(null);
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
+  const [bookingModalOpen, setBookingModalOpen] = useState(false);
 
   const loadMeetings = useCallback(async () => {
     setLoading(true);
@@ -145,7 +147,7 @@ export default function MyMeetingsPage() {
         viewMode={viewMode}
         onViewModeChange={setViewMode}
         onRefresh={loadMeetings}
-        onNewBooking={() => router.push("/organizer/book-meeting")}
+        onNewBooking={() => setBookingModalOpen(true)}
       />
 
       {/* KPI Stats Cards (Clickable) */}
@@ -238,6 +240,14 @@ export default function MyMeetingsPage() {
         }}
         meeting={cancelModalMeeting}
         onConfirmCancel={handleConfirmCancel}
+      />
+
+      {/* Unified Booking Modal */}
+      <BookingModal
+        isOpen={bookingModalOpen}
+        onClose={() => setBookingModalOpen(false)}
+        currentUser={user}
+        onSuccess={loadMeetings}
       />
     </div>
   );

@@ -15,6 +15,7 @@ import {
   HelpCircle,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { useLanguage } from "@/lib/i18n";
 import { api, UserRole, getStoredToken } from "@/lib/api";
 import { UserAvatar } from "@/components/users/UserAvatar";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -34,6 +35,7 @@ export function Header({
   onOpenMobileSidebar,
 }: HeaderProps = {}) {
   const { user, logout, loading: authLoading } = useAuth();
+  const { lang, setLang, t } = useLanguage();
   const { openGuidelines } = useTour();
   const [unreadCount, setUnreadCount] = useState(0);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -46,6 +48,8 @@ export function Header({
     portalRole ||
     (pathname?.startsWith("/organizer")
       ? "ORGANIZER"
+      : pathname?.startsWith("/support-staff")
+      ? "SUPPORT_STAFF"
       : pathname?.startsWith("/employee")
       ? "EMPLOYEE"
       : "ADMIN");
@@ -197,10 +201,12 @@ export function Header({
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
             <span className="text-slate-800 dark:text-slate-100 font-bold">
               {effectiveRole === "ADMIN"
-                ? "Admin Console"
+                ? t("portal.admin")
                 : effectiveRole === "ORGANIZER"
-                ? "Organizer Workspace"
-                : "Employee Portal"}
+                ? t("portal.organizer")
+                : effectiveRole === "SUPPORT_STAFF"
+                ? t("portal.support")
+                : t("portal.employee")}
             </span>
             <span className="text-slate-300 dark:text-slate-700">•</span>
             <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">{appName}</span>
@@ -219,6 +225,35 @@ export function Header({
             <span className="text-[11px] text-slate-500 dark:text-slate-400 font-sans font-medium">{currentDate}</span>
           </div>
         )}
+
+        {/* Bilingual Language Switcher (EN / ខ្មែរ) */}
+        <div
+          className="flex items-center rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-0.5 shadow-xs"
+          title="Switch Language / ប្តូរភាសា"
+        >
+          <button
+            type="button"
+            onClick={() => setLang("en")}
+            className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+              lang === "en"
+                ? "bg-indigo-600 text-white shadow-2xs"
+                : "text-slate-600 dark:text-slate-300 hover:text-slate-900"
+            }`}
+          >
+            EN
+          </button>
+          <button
+            type="button"
+            onClick={() => setLang("km")}
+            className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+              lang === "km"
+                ? "bg-indigo-600 text-white shadow-2xs"
+                : "text-slate-600 dark:text-slate-300 hover:text-slate-900"
+            }`}
+          >
+            ខ្មែរ
+          </button>
+        </div>
 
         {/* Dark/Light Theme Toggle */}
         <div data-tour="theme-toggle">
@@ -347,6 +382,8 @@ export function Header({
                   href={
                     effectiveRole === "ORGANIZER"
                       ? "/organizer/profile"
+                      : effectiveRole === "SUPPORT_STAFF"
+                      ? "/support-staff/profile"
                       : effectiveRole === "EMPLOYEE"
                       ? "/employee/profile"
                       : "/admin/profile"
@@ -362,6 +399,8 @@ export function Header({
                   href={
                     effectiveRole === "ORGANIZER"
                       ? "/organizer/settings"
+                      : effectiveRole === "SUPPORT_STAFF"
+                      ? "/support-staff/settings"
                       : effectiveRole === "EMPLOYEE"
                       ? "/employee/settings"
                       : "/admin/settings"

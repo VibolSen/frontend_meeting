@@ -8,6 +8,7 @@ import { OrganizerKPICards } from "./OrganizerKPICards";
 import { OrganizerQuickActions } from "./OrganizerQuickActions";
 import { OrganizerUpcomingFeed } from "./OrganizerUpcomingFeed";
 import { MeetingDetailsModal } from "@/components/meetings/MeetingDetailsModal";
+import { BookingModal } from "@/components/BookingModal";
 import { Sparkles, RefreshCw, Plus, ShieldCheck, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -35,6 +36,7 @@ export function OrganizerDashboardView({ initialUser }: OrganizerDashboardViewPr
   // Modal Inspection
   const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
   const [detailsModalOpen, setDetailsModalOpen] = useState(false);
+  const [bookingModalOpen, setBookingModalOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -173,7 +175,7 @@ export function OrganizerDashboardView({ initialUser }: OrganizerDashboardViewPr
             <Button
               variant="primary"
               size="sm"
-              onClick={() => router.push("/organizer/book-meeting")}
+              onClick={() => setBookingModalOpen(true)}
               className="h-8.5 text-xs px-3.5 shadow-indigo-600/20"
               leftIcon={<Plus className="w-3.5 h-3.5" />}
               data-tour="nav-booking"
@@ -194,7 +196,7 @@ export function OrganizerDashboardView({ initialUser }: OrganizerDashboardViewPr
       />
 
       {/* Quick Actions Shortcuts */}
-      <OrganizerQuickActions />
+      <OrganizerQuickActions onOpenBooking={() => setBookingModalOpen(true)} />
 
       {/* Upcoming Meetings Feed */}
       <div data-tour="nav-meetings">
@@ -205,9 +207,17 @@ export function OrganizerDashboardView({ initialUser }: OrganizerDashboardViewPr
             setSelectedMeeting(m);
             setDetailsModalOpen(true);
           }}
-          onScheduleNew={() => router.push("/organizer/book-meeting")}
+          onScheduleNew={() => setBookingModalOpen(true)}
         />
       </div>
+
+      {/* Unified Booking Modal */}
+      <BookingModal
+        isOpen={bookingModalOpen}
+        onClose={() => setBookingModalOpen(false)}
+        currentUser={currentUser}
+        onSuccess={loadData}
+      />
 
       {/* Meeting Details Inspection Modal */}
       <MeetingDetailsModal

@@ -1,8 +1,11 @@
 "use client";
 
-import React from "react";
-import { Globe, Calendar, Clock, Layout, Building2, Mail, Image as ImageIcon, Sparkles } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { Globe, Calendar, Clock, Layout, Building2, Mail, Image as ImageIcon, Sparkles, RefreshCw, Link2, Trash2, CheckCircle2 } from "lucide-react";
 import { AppSettings } from "@/lib/settings";
+import { api, API_BASE, CalendarConnection } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { useToast } from "@/components/Toast";
 
 interface GeneralSettingsTabProps {
   settings: AppSettings;
@@ -31,6 +34,59 @@ export function GeneralSettingsTab({
   onSystemSettingChange,
   isAdmin = false,
 }: GeneralSettingsTabProps) {
+  const { user } = useAuth();
+  const toast = useToast();
+  const [connections, setConnections] = useState<CalendarConnection[]>([]);
+  const [calProvider, setCalProvider] = useState<"GOOGLE" | "OUTLOOK">("GOOGLE");
+  const [calEmail, setCalEmail] = useState("");
+  const [twoWayBusy, setTwoWayBusy] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+
+  useEffect(() => {
+    api.calendarSync.getConnections().then((res) => setConnections(res || [])).catch(() => {});
+  }, []);
+
+  const handleConnectCalendar = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!calEmail.trim()) return;
+    try {
+      const saved = await api.calendarSync.upsertConnection({
+        provider: calProvider,
+        externalEmail: calEmail.trim(),
+        syncEnabled: true,
+        twoWayBusyImport: twoWayBusy,
+      });
+      setConnections((prev) => [saved, ...prev.filter((c) => c.connectionId !== saved.connectionId)]);
+      setCalEmail("");
+      toast.success("Calendar Connected", `${calProvider} bi-directional sync configured.`);
+    } catch {
+      toast.error("Connection Failed", "Could not link external calendar.");
+    }
+  };
+
+  const handleSyncNow = async () => {
+    setSyncing(true);
+    try {
+      const res = await api.calendarSync.syncNow();
+      toast.success("Sync Completed", res.message);
+      const refreshed = await api.calendarSync.getConnections();
+      setConnections(refreshed || []);
+    } catch {
+      toast.error("Sync Failed", "Could not run calendar synchronization.");
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const handleRemoveConnection = async (id: number) => {
+    try {
+      await api.calendarSync.deleteConnection(id);
+      setConnections((prev) => prev.filter((c) => c.connectionId !== id));
+    } catch {
+      toast.error("Remove Failed");
+    }
+  };
+
   const getBrandingVal = (key: string, def: string) => systemSettings[key] || def;
 
   return (
@@ -263,6 +319,89 @@ export function GeneralSettingsTab({
             </button>
           </div>
         </div>
+      </div>
+
+      {/* Bi-Directional Calendar Sync (Google Calendar / Outlook + .ics Feed) */}
+      <div className="p-5 rounded-2xl border border-slate-200/90 bg-white shadow-xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-200">
+              <Link2 className="w-4 h-4" />
+            </div>
+            <div>
+              <h4 className="text-xs font-bold text-slate-900">Bi-Directional Calendar Sync</h4>
+              <p className="text-[11px] text-slate-500">
+                Link Google Calendar or Microsoft Outlook and subscribe to your live personal .ics feed.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleSyncNow}
+            disabled={syncing || connections.length === 0}
+            className="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`} />
+            <span>{syncing ? "Syncing..." : "Sync Now"}</span>
+          </button>
+        </div>
+
+        <form onSubmit={handleConnectCalendar} className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+          <select
+            value={calProvider}
+            onChange={(e) => setCalProvider(e.target.value as "GOOGLE" | "OUTLOOK")}
+            className="sm:col-span-3 px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 bg-white"
+          >
+            <option value="GOOGLE">Google Calendar</option>
+            <option value="OUTLOOK">Microsoft Outlook</option>
+          </select>
+          <input
+            type="email"
+            required
+            value={calEmail}
+            onChange={(e) => setCalEmail(e.target.value)}
+            placeholder="Calendar email (e.g., user@company.com)"
+            className="sm:col-span-5 px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 bg-white"
+          />
+          <label className="sm:col-span-2 flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer">
+            <input type="checkbox" checked={twoWayBusy} onChange={(e) => setTwoWayBusy(e.target.checked)} />
+            2-Way Sync
+          </label>
+          <button
+            type="submit"
+            className="sm:col-span-2 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer"
+          >
+            Connect
+          </button>
+        </form>
+
+        {user?.userId && (
+          <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 flex items-center justify-between gap-2">
+            <span className="truncate font-mono">
+              Live Feed: {API_BASE}/calendar-sync/feed/{user.userId}.ics
+            </span>
+          </div>
+        )}
+
+        {connections.length > 0 && (
+          <div className="space-y-2">
+            {connections.map((c) => (
+              <div key={c.connectionId} className="p-3 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center justify-between text-xs">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  <span className="font-bold text-slate-800">{c.provider}</span>
+                  <span className="text-slate-600">{c.externalEmail}</span>
+                  {c.twoWayBusyImport && (
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold">2-Way</span>
+                  )}
+                </div>
+                <button type="button" onClick={() => handleRemoveConnection(c.connectionId)} className="text-slate-400 hover:text-rose-600 cursor-pointer">
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

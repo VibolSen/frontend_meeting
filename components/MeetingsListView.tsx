@@ -206,10 +206,10 @@ export function MeetingsListView({
     setDetailModalOpen(true);
   };
 
-  const handleApprove = async (meetingId: number) => {
+  const handleApprove = async (meetingId: number, comments?: string) => {
     setActionLoading(true);
     try {
-      await api.meetings.approve(meetingId);
+      await api.meetings.approve(meetingId, comments);
       toast.success("Meeting Approved", "Boardroom reservation is confirmed.");
       if (selectedMeetingForDetail?.meetingId === meetingId) {
         setSelectedMeetingForDetail({ ...selectedMeetingForDetail, status: "CONFIRMED" });
@@ -217,6 +217,22 @@ export function MeetingsListView({
       await loadData();
     } catch {
       toast.error("Approval Failed", "Could not approve the meeting reservation.");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleReject = async (meetingId: number, comments?: string) => {
+    setActionLoading(true);
+    try {
+      await api.meetings.reject(meetingId, comments);
+      toast.success("Meeting Rejected", "Request was rejected and resources released.");
+      if (selectedMeetingForDetail?.meetingId === meetingId) {
+        setSelectedMeetingForDetail({ ...selectedMeetingForDetail, status: "CANCELLED" });
+      }
+      await loadData();
+    } catch {
+      toast.error("Rejection Failed", "Could not reject the meeting request.");
     } finally {
       setActionLoading(false);
     }
@@ -516,6 +532,7 @@ export function MeetingsListView({
         currentUser={effectiveUser}
         actionLoading={actionLoading}
         onApprove={handleApprove}
+        onReject={handleReject}
         onRequestCancel={handleOpenCancelModal}
         onRSVP={handleRSVP}
       />

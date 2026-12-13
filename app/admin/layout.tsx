@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import Header from "@/components/headers/Header";
 import AdminSidebar from "@/components/sidebars/AdminSidebar";
 import { NotificationsDrawer } from "@/components/NotificationsDrawer";
+import { RoleGuard } from "@/components/auth/RoleGuard";
+import { InactivityMonitor } from "@/components/auth/InactivityMonitor";
 import { useAuth } from "@/lib/auth";
 
 export default function AdminLayout({
@@ -16,6 +18,8 @@ export default function AdminLayout({
   const { user } = useAuth();
 
   return (
+    <RoleGuard allowedRoles={["ADMIN"]}>
+    <InactivityMonitor />
     <div className="flex h-screen bg-slate-50 dark:bg-[#0b0f19] overflow-hidden font-sans selection:bg-indigo-600 selection:text-white transition-colors duration-200">
       {/* Sidebar with responsive mobile drawer support */}
       <AdminSidebar
@@ -44,5 +48,6 @@ export default function AdminLayout({
         userId={user?.userId || 0}
       />
     </div>
+    </RoleGuard>
   );
 }

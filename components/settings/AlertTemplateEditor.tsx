@@ -85,7 +85,9 @@ export function AlertTemplateEditor() {
     CHANGE: null,
     CANCELLATION: null,
   });
+  const [templateLang, setTemplateLang] = useState<"en" | "km">("en");
   const [activeContent, setActiveContent] = useState<string>("");
+  const [activeContentKm, setActiveContentKm] = useState<string>("");
   const [previewRendered, setPreviewRendered] = useState<string>("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -120,7 +122,8 @@ export function AlertTemplateEditor() {
       const current = templateMap[selectedType];
       if (current) {
         setActiveContent(current.content);
-        updatePreview(current.type, current.content);
+        setActiveContentKm(current.contentKm || "");
+        updatePreview(current.type, templateLang === "km" ? (current.contentKm || "") : current.content, templateLang);
       }
     } catch {
       toast.error("Failed to Load", "Could not fetch notification templates from server.");
@@ -134,9 +137,9 @@ export function AlertTemplateEditor() {
   }, []);
 
   // Update preview when content or type changes
-  const updatePreview = async (type: NotificationType, content: string) => {
+  const updatePreview = async (type: NotificationType, content: string, lang: "en" | "km" = templateLang) => {
     try {
-      const res = await api.telegram.previewTemplate(type, content);
+      const res = await api.telegram.previewTemplate(type, content, lang);
       setPreviewRendered(res.rendered);
     } catch {
       // Fallback local interpolation
@@ -153,13 +156,23 @@ export function AlertTemplateEditor() {
     const tmpl = templates[type];
     if (tmpl) {
       setActiveContent(tmpl.content);
-      updatePreview(type, tmpl.content);
+      setActiveContentKm(tmpl.contentKm || "");
+      updatePreview(type, templateLang === "km" ? (tmpl.contentKm || "") : tmpl.content, templateLang);
     }
   };
 
+  const handleLangTabChange = (lang: "en" | "km") => {
+    setTemplateLang(lang);
+    updatePreview(selectedType, lang === "km" ? activeContentKm : activeContent, lang);
+  };
+
   const handleContentChange = (newContent: string) => {
-    setActiveContent(newContent);
-    updatePreview(selectedType, newContent);
+    if (templateLang === "km") {
+      setActiveContentKm(newContent);
+    } else {
+      setActiveContent(newContent);
+    }
+    updatePreview(selectedType, newContent, templateLang);
   };
 
   const insertVariable = (token: string) => {
@@ -167,10 +180,9 @@ export function AlertTemplateEditor() {
     const textarea = textareaRef.current;
     const start = textarea.selectionStart;
     const end = textarea.selectionEnd;
-    const text = activeContent;
+    const text = templateLang === "km" ? activeContentKm : activeContent;
     const updated = text.substring(0, start) + token + text.substring(end);
-    setActiveContent(updated);
-    updatePreview(selectedType, updated);
+    handleContentChange(updated);
 
     setTimeout(() => {
       textarea.focus();
@@ -180,19 +192,19 @@ export function AlertTemplateEditor() {
 
   const handleSave = async () => {
     if (!activeContent.trim()) {
-      toast.error("Validation Error", "Template content cannot be empty.");
+      toast.error("Validation Error", "English template content cannot be empty.");
       return;
     }
     try {
       setIsSaving(true);
-      const updated = await api.telegram.updateTemplate(selectedType, activeContent);
+      const updated = await api.telegram.updateTemplate(selectedType, activeContent, activeContentKm);
       setTemplates((prev) => ({
         ...prev,
         [selectedType]: updated,
       }));
       toast.success(
         "Template Saved",
-        `Custom template for ${selectedType} is now active for live Telegram broadcasts.`
+        `Bilingual (EN/KM) template for ${selectedType} is now active.`
       );
     } catch {
       toast.error("Save Failed", "Could not update template. Check server permissions.");
@@ -210,7 +222,8 @@ export function AlertTemplateEditor() {
         [selectedType]: resetTmpl,
       }));
       setActiveContent(resetTmpl.content);
-      updatePreview(selectedType, resetTmpl.content);
+      setActiveContentKm(resetTmpl.contentKm || "");
+      updatePreview(selectedType, templateLang === "km" ? (resetTmpl.contentKm || "") : resetTmpl.content, templateLang);
       toast.info("Factory Default Restored", `Reset ${selectedType} alert message to system default.`);
     } catch {
       toast.error("Reset Failed", "Could not reset template to factory defaults.");
@@ -236,7 +249,10 @@ export function AlertTemplateEditor() {
 
   const currentTemplate = templates[selectedType];
   const isCustomized = currentTemplate?.isCustomized || false;
-  const isDirty = currentTemplate ? activeContent !== currentTemplate.content : false;
+  const isDirty = currentTemplate
+    ? activeContent !== currentTemplate.content || activeContentKm !== (currentTemplate.contentKm || "")
+    : false;
+  const displayedContent = templateLang === "km" ? activeContentKm : activeContent;
 
   if (isLoading) {
     return (
@@ -369,27 +385,49 @@ export function AlertTemplateEditor() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Editor Pane */}
         <div className="lg:col-span-7 space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <label className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-              <span>Markdown Message Template</span>
+              <span>Markdown Message Template ({templateLang === "km" ? "Khmer / ភាសាខ្មែរ" : "English"})</span>
               {isCustomized && (
                 <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800">
                   Custom Template Active
                 </span>
               )}
             </label>
-            <span className="text-[11px] text-slate-400 font-mono">
-              {activeContent.length} chars
-            </span>
+            <div className="flex items-center gap-2">
+              <div className="flex rounded-lg border border-slate-200 p-0.5 bg-slate-100">
+                <button
+                  type="button"
+                  onClick={() => handleLangTabChange("en")}
+                  className={`px-2 py-0.5 rounded-md text-[11px] font-bold cursor-pointer ${
+                    templateLang === "en" ? "bg-indigo-600 text-white" : "text-slate-600"
+                  }`}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleLangTabChange("km")}
+                  className={`px-2 py-0.5 rounded-md text-[11px] font-bold cursor-pointer ${
+                    templateLang === "km" ? "bg-indigo-600 text-white" : "text-slate-600"
+                  }`}
+                >
+                  ខ្មែរ
+                </button>
+              </div>
+              <span className="text-[11px] text-slate-400 font-mono">
+                {displayedContent.length} chars
+              </span>
+            </div>
           </div>
 
           <div className="relative rounded-2xl border border-slate-200 bg-slate-950 p-3 shadow-inner">
             <textarea
               ref={textareaRef}
-              value={activeContent}
+              value={displayedContent}
               onChange={(e) => handleContentChange(e.target.value)}
               rows={13}
-              placeholder="Write your Markdown alert template here..."
+              placeholder={templateLang === "km" ? "សរសេរគំរូសារភាសាខ្មែរ..." : "Write your Markdown alert template here..."}
               className="w-full bg-transparent text-emerald-400 font-mono text-xs leading-relaxed focus:outline-none resize-y selection:bg-indigo-700 selection:text-white"
               spellCheck={false}
             />

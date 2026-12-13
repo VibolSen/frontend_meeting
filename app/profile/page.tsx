@@ -1,16 +1,15 @@
+"use client";
+
 import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowLeft, Building2 } from "lucide-react";
 import { ProfileView } from "@/components/profile/ProfileView";
-
-export const metadata = {
-  title: "User Profile & Roles | Meeting Management System",
-  description: "Unified profile overview, credentials, and role-specific workflows.",
-};
+import { RoleGuard } from "@/components/auth/RoleGuard";
 
 export default function GeneralProfilePage() {
   return (
-    <div className="min-h-screen bg-slate-50/80 flex flex-col font-sans">
+    <RoleGuard allowedRoles={["ADMIN", "ORGANIZER", "SUPPORT_STAFF", "EMPLOYEE"]}>
+      <div className="min-h-screen bg-slate-50/80 flex flex-col font-sans">
       {/* Top Navbar */}
       <header className="bg-white border-b border-slate-200/80 sticky top-0 z-30 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
@@ -72,6 +71,7 @@ export default function GeneralProfilePage() {
           <ProfileView />
         </Suspense>
       </main>
-    </div>
+      </div>
+    </RoleGuard>
   );
 }

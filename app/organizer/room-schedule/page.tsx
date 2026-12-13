@@ -9,24 +9,10 @@ function ScheduleContent() {
   const router = useRouter();
   const { user } = useAuth();
 
-  const handleBookSlot = (
-    roomId: number,
-    date: string,
-    startTime: string,
-    endTime: string
-  ) => {
-    router.push(
-      `/organizer/book-meeting?roomId=${roomId}&date=${date}&startTime=${encodeURIComponent(
-        startTime
-      )}&endTime=${encodeURIComponent(endTime)}`
-    );
-  };
-
   return (
     <div className="space-y-4">
       <RoomScheduleView
         currentUser={user}
-        onBookSlot={handleBookSlot}
         onNavigateToMeetings={() => router.push("/organizer/my-meetings")}
       />
     </div>

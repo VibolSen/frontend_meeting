@@ -1,11 +1,11 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Modal } from "@/components/ui/modal";
 import { Input, Select } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { StaffFormData } from "./types";
-import { StaffRole, StaffAvailability } from "@/lib/api";
+import { api, StaffRole, StaffAvailability, User } from "@/lib/api";
 
 interface StaffFormModalProps {
   isOpen: boolean;
@@ -26,6 +26,14 @@ export function StaffFormModal({
   onSubmit,
   loading,
 }: StaffFormModalProps) {
+  const [users, setUsers] = useState<User[]>([]);
+
+  useEffect(() => {
+    if (isOpen) {
+      api.users.getAll().then((u) => setUsers(u || [])).catch(() => {});
+    }
+  }, [isOpen]);
+
   return (
     <Modal
       isOpen={isOpen}
@@ -77,6 +85,55 @@ export function StaffFormModal({
           placeholder="e.g., Polycom setup, soundboard mixing, guest registration"
           helperText="Key qualifications for matching meeting logistics needs"
         />
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Input
+            label="Certifications (Comma-separated)"
+            value={formData.certifications || ""}
+            onChange={(e) => onChange({ ...formData, certifications: e.target.value })}
+            placeholder="e.g., AV_CERTIFIED, ZOOM_PRO, FIRST_AID"
+          />
+          <Input
+            label="Certification Expiry"
+            type="date"
+            value={formData.certificationExpiry || ""}
+            onChange={(e) => onChange({ ...formData, certificationExpiry: e.target.value })}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Input
+            label="Standard Shift Pattern"
+            value={formData.shiftPattern || "08:00-17:00 Mon-Fri"}
+            onChange={(e) => onChange({ ...formData, shiftPattern: e.target.value })}
+          />
+          <Input
+            label="Max Weekly Hours"
+            type="number"
+            min={8}
+            max={80}
+            value={formData.maxWeeklyHours ?? 40}
+            onChange={(e) => onChange({ ...formData, maxWeeklyHours: Number(e.target.value) })}
+          />
+        </div>
+
+        <Select
+          label="Linked User Account (Optional — enables Support Staff portal login)"
+          value={formData.userId ?? ""}
+          onChange={(e) =>
+            onChange({
+              ...formData,
+              userId: e.target.value ? Number(e.target.value) : undefined,
+            })
+          }
+        >
+          <option value="">Not linked to a login account</option>
+          {users.map((u) => (
+            <option key={u.userId} value={u.userId}>
+              {u.name} ({u.email}) — {u.role}
+            </option>
+          ))}
+        </Select>
 
         <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
           <Button

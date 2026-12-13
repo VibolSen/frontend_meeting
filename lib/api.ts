@@ -1,9 +1,76 @@
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
+const KIOSK_TOKEN =
+  process.env.NEXT_PUBLIC_KIOSK_TOKEN || "mms-kiosk-local-token";
+
+export class ApiRequestError extends Error {
+  status?: number;
+  error?: string;
+  validationErrors?: Record<string, string>;
+
+  constructor(data: ApiError) {
+    super(data.message || "Request failed");
+    this.name = "ApiRequestError";
+    this.status = data.status;
+    this.error = data.error;
+    this.validationErrors = data.validationErrors;
+  }
+}
+
+/** Format a Date as local YYYY-MM-DDTHH:mm:ss (no trailing Z) for Spring LocalDateTime */
+export function formatLocalDateTime(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
+/** Format a Date as local YYYY-MM-DD */
+export function formatLocalDate(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Authenticated file download helper (sends Bearer JWT header and triggers browser save) */
+export async function downloadAuthenticatedFile(urlOrPath: string, fallbackFileName: string): Promise<void> {
+  const originBase = API_BASE.replace(/\/api\/?$/, "");
+  const fullUrl = urlOrPath.startsWith("http://") || urlOrPath.startsWith("https://")
+    ? urlOrPath
+    : urlOrPath.startsWith("/api/")
+      ? `${originBase}${urlOrPath}`
+      : `${API_BASE}${urlOrPath.startsWith("/") ? "" : "/"}${urlOrPath}`;
+
+  const token = getStoredToken();
+  const response = await fetch(fullUrl, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+
+  if (!response.ok) {
+    let errorData: ApiError;
+    try {
+      errorData = await response.json();
+    } catch {
+      errorData = {
+        status: response.status,
+        message: `Download failed with status ${response.status}: ${response.statusText}`,
+      };
+    }
+    throw new ApiRequestError(errorData);
+  }
+
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.setAttribute("download", fallbackFileName);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(objectUrl);
+}
+
 // ----------------- TYPE DEFINITIONS -----------------
 
-export type UserRole = "ADMIN" | "ORGANIZER" | "EMPLOYEE";
+export type UserRole = "ADMIN" | "ORGANIZER" | "SUPPORT_STAFF" | "EMPLOYEE";
 export type UserStatus = "ACTIVE" | "SUSPENDED";
 export type BookingAccessLevel = "FULL_ACCESS" | "VIEW_ONLY";
 export type RoomStatus = "ACTIVE" | "UNDER_MAINTENANCE" | "INACTIVE";
@@ -13,7 +80,10 @@ export type MaterialType = "EQUIPMENT" | "STATIONERY" | "CATERING";
 export type StaffRole = "TECHNICIAN" | "RECEPTIONIST" | "FACILITATOR";
 export type StaffAvailability = "AVAILABLE" | "ASSIGNED" | "OFF_DUTY";
 export type NotificationType = "CONFIRMATION" | "REMINDER" | "CHANGE" | "CANCELLATION";
+export type NotificationChannel = "IN_APP" | "EMAIL" | "TELEGRAM";
 export type NotificationStatus = "SENT" | "FAILED" | "PENDING" | "READ";
+export type ApprovalDecision = "APPROVED" | "REJECTED" | "AUTO_CONFIRMED";
+export type TaskType = "ACTION_ITEM" | "SETUP" | "TEARDOWN" | "SUPPORT";
 
 export type SettingCategory =
   | "ROLE_PERMISSIONS"
@@ -47,6 +117,8 @@ export interface Department {
   name: string;
   description?: string;
   memberCount?: number;
+  monthlyHourQuota?: number;
+  monthlyBudgetQuota?: number;
 }
 
 export interface User {
@@ -68,6 +140,9 @@ export interface User {
   telegramUsername?: string;
   telegramReminderMinutes?: number;
   telegramNotificationsEnabled?: boolean;
+  preferredLanguage?: "en" | "km";
+  twoFactorEnabled?: boolean;
+  ssoProvider?: string;
 }
 
 export interface TelegramStatus {
@@ -109,6 +184,7 @@ export interface NotificationTemplate {
   type: NotificationType;
   name: string;
   content: string;
+  contentKm?: string;
   isCustomized: boolean;
   updatedAt?: string;
 }
@@ -118,6 +194,9 @@ export interface TelegramSettingsPayload {
   telegramUsername?: string;
   telegramReminderMinutes?: number;
   telegramNotificationsEnabled?: boolean;
+  preferredLanguage?: "en" | "km";
+  twoFactorEnabled?: boolean;
+  ssoProvider?: string;
 }
 
 export interface Room {
@@ -126,6 +205,13 @@ export interface Room {
   location: string;
   capacity: number;
   status: RoomStatus;
+  siteName?: string;
+  timezone?: string;
+  hourlyRate?: number;
+  wheelchairAccessible?: boolean;
+  hearingLoop?: boolean;
+  brailleSignage?: boolean;
+  stepFreeAccess?: boolean;
 }
 
 export interface RoomAvailability {
@@ -144,6 +230,10 @@ export interface Material {
   name: string;
   type: MaterialType;
   quantityAvailable: number;
+  lowStockThreshold?: number;
+  unitCost?: number;
+  vendorName?: string;
+  lowStock?: boolean;
 }
 
 export interface Staff {
@@ -151,7 +241,140 @@ export interface Staff {
   name: string;
   role: StaffRole;
   skill?: string;
+  certifications?: string;
+  certificationExpiry?: string;
+  maxWeeklyHours?: number;
+  shiftPattern?: string;
+  weeklyAssignedMeetings?: number;
+  weeklyAssignedHours?: number;
   availabilityStatus: StaffAvailability;
+  userId?: number;
+  userEmail?: string;
+}
+
+export interface StaffShift {
+  shiftId?: number;
+  staffId: number;
+  staffName?: string;
+  staffRole?: string;
+  shiftDate: string;
+  startTime?: string;
+  endTime?: string;
+  shiftType: "SHIFT" | "LEAVE" | "TRAINING";
+  notes?: string;
+}
+
+export interface Vendor {
+  vendorId?: number;
+  name: string;
+  category: "AV_EQUIPMENT" | "CATERING" | "CLEANING" | "MAINTENANCE";
+  contactName?: string;
+  phone?: string;
+  email?: string;
+  slaNotes?: string;
+  status?: string;
+  createdAt?: string;
+}
+
+export interface EquipmentCheckout {
+  checkoutId: number;
+  materialId: number;
+  materialName: string;
+  materialType?: string;
+  meetingId?: number;
+  meetingTitle?: string;
+  checkedOutById: number;
+  checkedOutByName: string;
+  quantity: number;
+  status: "CHECKED_OUT" | "RETURNED" | "OVERDUE";
+  conditionOnReturn?: string;
+  notes?: string;
+  checkedOutAt: string;
+  dueReturnAt?: string;
+  returnedAt?: string;
+}
+
+export interface CateringOrder {
+  orderId: number;
+  meetingId: number;
+  meetingTitle: string;
+  requestedById: number;
+  requestedByName: string;
+  vendorId?: number;
+  vendorName?: string;
+  headcount: number;
+  budgetCap?: number;
+  estimatedCost?: number;
+  menuNotes?: string;
+  dietaryNotes?: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface HousekeepingTask {
+  taskId: number;
+  roomId: number;
+  roomName: string;
+  meetingId?: number;
+  meetingTitle?: string;
+  assignedStaffId?: number;
+  assignedStaffName?: string;
+  title: string;
+  checklistNotes?: string;
+  priority: "NORMAL" | "URGENT";
+  status: "PENDING" | "IN_PROGRESS" | "COMPLETED";
+  scheduledFor?: string;
+  completedAt?: string;
+  createdAt: string;
+}
+
+export interface MeetingChatMessage {
+  messageId: number;
+  meetingId: number;
+  senderUserId: number;
+  senderName: string;
+  senderRole: string;
+  content: string;
+  createdAt: string;
+}
+
+export interface ApprovalRecord {
+  approvalId: number;
+  meetingId: number;
+  approverId?: number;
+  approverName?: string;
+  approverEmail?: string;
+  decision: ApprovalDecision;
+  comments?: string;
+  decidedAt: string;
+}
+
+export interface SupportAssignmentMeeting {
+  meetingId: number;
+  title: string;
+  purpose?: string;
+  roomName: string;
+  roomLocation?: string;
+  organizerName?: string;
+  startTime: string;
+  endTime: string;
+  status: MeetingStatus;
+  assignedRole?: string;
+}
+
+export interface SupportStaffAssignmentsResponse {
+  staff: Staff | null;
+  meetings: SupportAssignmentMeeting[];
+  tasks: ActionItem[];
+  shifts?: StaffShift[];
+  housekeeping?: Array<{
+    taskId: number;
+    title: string;
+    roomName: string;
+    priority: string;
+    status: string;
+    checklistNotes: string;
+  }>;
 }
 
 export interface MeetingAttendee {
@@ -191,13 +414,16 @@ export interface RecurringPreviewResponse {
   slots: RecurringSlot[];
 }
 
-export type ActionItemStatus = "PENDING" | "IN_PROGRESS" | "COMPLETED";
+export type ActionItemStatus = "PENDING" | "IN_PROGRESS" | "BLOCKED" | "COMPLETED" | "SKIPPED";
 
 export interface ActionItem {
   itemId: number;
   meetingId: number;
   meetingTitle?: string;
   assignee?: User;
+  staffId?: number;
+  staffName?: string;
+  taskType?: TaskType;
   taskDescription: string;
   dueDate?: string;
   status: ActionItemStatus;
@@ -207,6 +433,8 @@ export interface ActionItem {
 
 export interface ActionItemCreateRequest {
   assigneeId?: number;
+  staffId?: number;
+  taskType?: TaskType;
   taskDescription: string;
   dueDate?: string;
 }
@@ -256,6 +484,10 @@ export interface Meeting {
   endTime: string;
   isCheckedIn?: boolean;
   checkedInAt?: string;
+  isHybrid?: boolean;
+  videoProvider?: string;
+  meetingLink?: string;
+  isPrivate?: boolean;
   createdAt?: string;
   updatedAt?: string;
   seriesId?: number;
@@ -313,6 +545,110 @@ export interface RoomIssueUpdateRequest {
   resolutionNotes?: string;
 }
 
+export interface MeetingTemplate {
+  templateId: number;
+  name: string;
+  description?: string;
+  defaultPurpose?: string;
+  defaultDurationMinutes: number;
+  minCapacity?: number;
+  defaultAgendaItems?: string;
+  defaultMaterialNames?: string;
+  createdByName?: string;
+  createdAt?: string;
+}
+
+export interface AgendaItem {
+  agendaItemId: number;
+  meetingId: number;
+  title: string;
+  durationMinutes: number;
+  presenterName?: string;
+  orderIndex?: number;
+  notes?: string;
+}
+
+export interface MeetingPollOption {
+  optionId: number;
+  optionText: string;
+  votesCount: number;
+}
+
+export interface MeetingPoll {
+  pollId: number;
+  meetingId: number;
+  question: string;
+  createdByName?: string;
+  isClosed: boolean;
+  createdAt: string;
+  userVotedOptionId?: number | null;
+  totalVotes: number;
+  options: MeetingPollOption[];
+}
+
+export interface MeetingFeedbackItem {
+  feedbackId: number;
+  userId: number;
+  userName: string;
+  rating: number;
+  comments?: string;
+  submittedAt: string;
+}
+
+export interface MeetingFeedbackSummary {
+  averageRating: number;
+  totalResponses: number;
+  items: MeetingFeedbackItem[];
+}
+
+export interface SuggestedSlot {
+  startTime: string;
+  endTime: string;
+  recommendedRoomId: number;
+  recommendedRoomName: string;
+  siteName?: string;
+  roomCapacity: number;
+  score: number;
+  reason: string;
+}
+
+export interface BlackoutDate {
+  blackoutId: number;
+  title: string;
+  startDateTime: string;
+  endDateTime: string;
+  roomId?: number | null;
+  roomName?: string;
+  siteName?: string;
+  reason?: string;
+}
+
+export interface WaitlistEntry {
+  waitlistId: number;
+  roomId: number;
+  roomName: string;
+  requesterId: number;
+  requesterName: string;
+  title: string;
+  purpose?: string;
+  startTime: string;
+  endTime: string;
+  status: string;
+  promotedMeetingId?: number | null;
+  createdAt: string;
+}
+
+export interface CalendarConnection {
+  connectionId: number;
+  provider: string;
+  externalEmail: string;
+  syncEnabled: boolean;
+  twoWayBusyImport: boolean;
+  lastSyncedAt?: string;
+  status: string;
+  icsFeedUrl: string;
+}
+
 export interface RoomDisplayStatus {
   room: Room;
   isOccupied: boolean;
@@ -364,6 +700,120 @@ export interface AnalyticsSummary {
   heatmap: HeatmapCell[];
 }
 
+export interface CostChargebackReport {
+  totalRoomCost: number;
+  totalCateringCost: number;
+  totalLaborCost: number;
+  grandTotalCost: number;
+  avgCostPerMeeting: number;
+  departments: Array<{
+    departmentId?: number;
+    departmentName: string;
+    meetingCount: number;
+    totalHours: number;
+    monthlyHourQuota: number;
+    monthlyBudgetQuota: number;
+    roomCost: number;
+    cateringCost: number;
+    laborCost: number;
+    totalCost: number;
+  }>;
+}
+
+export interface EmployeeMeetingLoad {
+  userId: number;
+  name: string;
+  email: string;
+  departmentName: string;
+  totalMeetings: number;
+  totalHours: number;
+  avgHoursPerWeek: number;
+  backToBackCount: number;
+  loadStatus: "HEALTHY" | "HIGH" | "OVERLOADED";
+}
+
+export interface ScheduledReport {
+  reportId?: number;
+  name: string;
+  reportType: string;
+  format: string;
+  frequency: string;
+  recipientEmail?: string;
+  lastSentAt?: string;
+  createdAt?: string;
+}
+
+export interface PolicyRule {
+  ruleId?: number;
+  name: string;
+  conditionType: string;
+  ruleValue?: string;
+  action: "WARN" | "REQUIRE_APPROVAL" | "BLOCK";
+  isEnabled?: boolean;
+  createdAt?: string;
+}
+
+export interface BookingDelegateRecord {
+  delegateId: number;
+  ownerUserId?: number;
+  delegateUserId: number;
+  delegateName: string;
+  delegateEmail: string;
+  canBookOnBehalf: boolean;
+  canApprove: boolean;
+  createdAt?: string;
+}
+
+export interface EventGroup {
+  eventId: number;
+  name: string;
+  description?: string;
+  organizerName: string;
+  startTime: string;
+  endTime: string;
+  roomIdsCsv: string;
+  meetingIdsCsv: string;
+  status: string;
+}
+
+export interface VisitorPass {
+  visitorId: number;
+  fullName: string;
+  email?: string;
+  company?: string;
+  meetingId?: number;
+  meetingTitle?: string;
+  hostName?: string;
+  visitDate: string;
+  badgeCode: string;
+  ndaAccepted: boolean;
+  ndaAcceptedAt?: string;
+  checkedInAt?: string;
+  checkedOutAt?: string;
+  status: "PRE_REGISTERED" | "CHECKED_IN" | "CHECKED_OUT";
+}
+
+export interface ApiKeyItem {
+  keyId: number;
+  name: string;
+  keyPrefix: string;
+  scopes: string;
+  active: boolean;
+  createdAt: string;
+  rawSecret?: string;
+}
+
+export interface WebhookEndpoint {
+  webhookId?: number;
+  name: string;
+  targetUrl: string;
+  eventsCsv?: string;
+  secretToken?: string;
+  active?: boolean;
+  lastStatus?: string;
+  createdAt?: string;
+}
+
 export interface MeetingCreateRequest {
   title: string;
   purpose?: string;
@@ -371,6 +821,10 @@ export interface MeetingCreateRequest {
   roomId: number;
   startTime: string;
   endTime: string;
+  isHybrid?: boolean;
+  videoProvider?: string;
+  meetingLink?: string;
+  isPrivate?: boolean;
   attendeeIds?: number[];
   materials?: { materialId: number; quantityRequested: number }[];
   staffAssignments?: { staffId: number; assignedRole?: string }[];
@@ -392,6 +846,7 @@ export interface NotificationItem {
   recipientId: number;
   recipientName?: string;
   type: NotificationType;
+  channel?: NotificationChannel;
   message?: string;
   sentAt?: string;
   status: NotificationStatus;
@@ -533,10 +988,17 @@ export function setStoredUser(user: User | null): void {
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const url = `${API_BASE}${endpoint}`;
   const token = getStoredToken();
+  const isKioskPath =
+    typeof window !== "undefined" &&
+    window.location.pathname.startsWith("/room-display/");
 
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(token
+      ? { Authorization: `Bearer ${token}` }
+      : isKioskPath && KIOSK_TOKEN
+        ? { "X-Kiosk-Token": KIOSK_TOKEN }
+        : {}),
     ...(options.headers as Record<string, string>),
   };
 
@@ -546,23 +1008,40 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
   });
 
   if (!response.ok) {
+    if (
+      response.status === 401 &&
+      typeof window !== "undefined" &&
+      !endpoint.startsWith("/auth/login") &&
+      !isKioskPath
+    ) {
+      setStoredToken(null);
+      setStoredUser(null);
+      if (!window.location.pathname.startsWith("/login")) {
+        const returnTo = encodeURIComponent(window.location.pathname + window.location.search);
+        window.location.href = `/login?returnUrl=${returnTo}`;
+      }
+    }
+
     let errorData: ApiError;
     try {
       errorData = await response.json();
     } catch {
-      errorData = { message: `Request failed with status ${response.status}: ${response.statusText}` };
+      errorData = {
+        status: response.status,
+        message: `Request failed with status ${response.status}: ${response.statusText}`,
+      };
     }
-    throw errorData;
+    throw new ApiRequestError(errorData);
   }
 
   // Handle 204 No Content or empty responses
   if (response.status === 204) {
-    return {} as T;
+    return null as unknown as T;
   }
 
   const text = await response.text();
   if (!text || !text.trim()) {
-    return {} as T;
+    return null as unknown as T;
   }
 
   try {
@@ -604,6 +1083,26 @@ export const api = {
       return res;
     },
     me: () => request<User>("/auth/me"),
+    updateLanguage: async (language: "en" | "km") => {
+      const updated = await request<User>("/auth/language", {
+        method: "PATCH",
+        body: JSON.stringify({ language }),
+      });
+      if (updated) setStoredUser(updated);
+      return updated;
+    },
+    revokeOtherSessions: async () => {
+      const res = await request<AuthResponse>("/auth/revoke-sessions", {
+        method: "POST",
+      });
+      if (res.token) {
+        setStoredToken(res.token);
+      }
+      if (res.user) {
+        setStoredUser(res.user);
+      }
+      return res;
+    },
     logout: () => {
       setStoredToken(null);
       setStoredUser(null);
@@ -656,10 +1155,29 @@ export const api = {
         method: "POST",
         body: JSON.stringify(data),
       }),
+    getRecurringSeries: (seriesId: number) =>
+      request<Meeting[]>(`/meetings/recurring/${seriesId}`),
+    cancelRecurringSeries: (seriesId: number, futureOnly = true, reason?: string) => {
+      const params = new URLSearchParams({ futureOnly: String(futureOnly) });
+      if (reason) params.append("reason", reason);
+      return request<Meeting[]>(`/meetings/recurring/${seriesId}/cancel?${params.toString()}`, {
+        method: "PATCH",
+      });
+    },
     update: (id: number, data: Partial<MeetingCreateRequest>) =>
       request<Meeting>(`/meetings/${id}`, { method: "PUT", body: JSON.stringify(data) }),
-    approve: (id: number) =>
-      request<Meeting>(`/meetings/${id}/approve`, { method: "PATCH" }),
+    approve: (id: number, comments?: string) =>
+      request<Meeting>(
+        `/meetings/${id}/approve${comments ? `?comments=${encodeURIComponent(comments)}` : ""}`,
+        { method: "PATCH" }
+      ),
+    reject: (id: number, comments?: string) =>
+      request<Meeting>(
+        `/meetings/${id}/reject${comments ? `?comments=${encodeURIComponent(comments)}` : ""}`,
+        { method: "PATCH" }
+      ),
+    getApprovals: (id: number) =>
+      request<ApprovalRecord[]>(`/meetings/${id}/approvals`),
     cancel: (id: number, reason?: string) => {
       const query = reason ? `?reason=${encodeURIComponent(reason)}` : "";
       return request<Meeting>(`/meetings/${id}/cancel${query}`, { method: "PATCH" });
@@ -686,14 +1204,88 @@ export const api = {
         method: "POST",
         body: JSON.stringify(data),
       }),
+    carryOverActionItems: (id: number) =>
+      request<ActionItem[]>(`/meetings/${id}/actions/carry-over`, {
+        method: "POST",
+      }),
 
     // Attachments within Meeting
     getAttachments: (id: number) => request<MeetingAttachment[]>(`/meetings/${id}/attachments`),
+    // Per-Meeting Chat
+    getChat: (id: number) => request<MeetingChatMessage[]>(`/meetings/${id}/chat`),
+    postChat: (id: number, content: string) =>
+      request<MeetingChatMessage>(`/meetings/${id}/chat`, {
+        method: "POST",
+        body: JSON.stringify({ content }),
+      }),
     addAttachment: (id: number, data: MeetingAttachmentCreateRequest) =>
       request<MeetingAttachment>(`/meetings/${id}/attachments`, {
         method: "POST",
         body: JSON.stringify(data),
       }),
+    uploadAttachment: async (id: number, file: File, uploadedById?: number): Promise<MeetingAttachment> => {
+      const formData = new FormData();
+      formData.append("file", file);
+      if (uploadedById) formData.append("uploadedById", String(uploadedById));
+      const token = getStoredToken();
+      const res = await fetch(`${API_BASE}/meetings/${id}/attachments/upload`, {
+        method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        body: formData,
+      });
+      if (!res.ok) {
+        let msg = `Upload failed (${res.status})`;
+        try {
+          const err = await res.json();
+          msg = err?.message || err?.error || msg;
+        } catch {
+          // ignore
+        }
+        throw new Error(msg);
+      }
+      return res.json();
+    },
+
+    // Collaboration: Time-boxed Agenda Builder
+    getAgenda: (id: number) => request<AgendaItem[]>(`/meetings/${id}/agenda`),
+    addAgendaItem: (id: number, data: { title: string; durationMinutes: number; presenterName?: string; notes?: string }) =>
+      request<AgendaItem>(`/meetings/${id}/agenda`, {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    deleteAgendaItem: (agendaItemId: number) =>
+      request<void>(`/agenda/${agendaItemId}`, { method: "DELETE" }),
+
+    // Collaboration: Quick Polls
+    getPolls: (id: number) => request<MeetingPoll[]>(`/meetings/${id}/polls`),
+    createPoll: (id: number, data: { question: string; options: string[] }) =>
+      request<MeetingPoll>(`/meetings/${id}/polls`, {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    votePoll: (pollId: number, optionId: number) =>
+      request<MeetingPoll>(`/polls/${pollId}/vote?optionId=${optionId}`, { method: "POST" }),
+    closePoll: (pollId: number) =>
+      request<MeetingPoll>(`/polls/${pollId}/close`, { method: "PATCH" }),
+
+    // Collaboration: Post-Meeting Feedback
+    getFeedback: (id: number) => request<MeetingFeedbackSummary>(`/meetings/${id}/feedback`),
+    submitFeedback: (id: number, data: { rating: number; comments?: string }) =>
+      request<MeetingFeedbackSummary>(`/meetings/${id}/feedback`, {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+  },
+
+  // Meeting Templates
+  templates: {
+    getAll: () => request<MeetingTemplate[]>("/templates"),
+    create: (data: Partial<MeetingTemplate>) =>
+      request<MeetingTemplate>("/templates", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    delete: (id: number) => request<void>(`/templates/${id}`, { method: "DELETE" }),
   },
 
   // Action Items Global Management
@@ -702,6 +1294,7 @@ export const api = {
       request<ActionItem[]>(
         `/actions/user/${userId}${status ? `?status=${encodeURIComponent(status)}` : ""}`
       ),
+    getOverdue: () => request<ActionItem[]>("/actions/overdue"),
     updateStatus: (itemId: number, status: ActionItemStatus) =>
       request<ActionItem>(`/actions/${itemId}/status?status=${encodeURIComponent(status)}`, {
         method: "PATCH",
@@ -719,6 +1312,7 @@ export const api = {
   // Materials & Equipment
   materials: {
     getAll: () => request<Material[]>("/materials"),
+    getLowStock: () => request<Material[]>("/materials/low-stock"),
     getById: (id: number) => request<Material>(`/materials/${id}`),
     getByType: (type: MaterialType) => request<Material[]>(`/materials/type/${type}`),
     create: (data: Partial<Material>) =>
@@ -731,10 +1325,22 @@ export const api = {
   // Support Staff
   staff: {
     getAll: () => request<Staff[]>("/staff"),
+    getMyAssignments: () => request<SupportStaffAssignmentsResponse>("/staff/me/assignments"),
     getById: (id: number) => request<Staff>(`/staff/${id}`),
     getByRole: (role: StaffRole) => request<Staff[]>(`/staff/role/${role}`),
     getAvailable: (start: string, end: string) =>
       request<Staff[]>(`/staff/available?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`),
+    getRecommended: (start: string, end: string, requiredSkill?: string) =>
+      request<Staff[]>(
+        `/staff/recommended?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}${requiredSkill ? `&requiredSkill=${encodeURIComponent(requiredSkill)}` : ""}`
+      ),
+    getWorkload: () => request<Staff[]>("/staff/workload"),
+    getShifts: (staffId?: number) =>
+      request<StaffShift[]>(`/staff/shifts${staffId ? `?staffId=${staffId}` : ""}`),
+    createShift: (data: StaffShift) =>
+      request<StaffShift>("/staff/shifts", { method: "POST", body: JSON.stringify(data) }),
+    deleteShift: (shiftId: number) =>
+      request<void>(`/staff/shifts/${shiftId}`, { method: "DELETE" }),
     create: (data: Partial<Staff>) =>
       request<Staff>("/staff", { method: "POST", body: JSON.stringify(data) }),
     update: (id: number, data: Partial<Staff>) =>
@@ -775,6 +1381,16 @@ export const api = {
       request<void>(`/notifications/${id}/status?status=READ`, { method: "PATCH" }),
     markAllAsRead: (userId: number) =>
       request<void>(`/notifications/user/${userId}/read-all`, { method: "PATCH" }),
+    runDigest: () =>
+      request<{ date?: string; meetingsToday?: number; usersNotified?: number; skipped?: boolean; reason?: string }>(
+        "/notifications/digest/run",
+        { method: "POST" }
+      ),
+    runEscalations: () =>
+      request<{ checkedMeetings: number; supportEscalations: number; rsvpEscalations: number; alerts: string[] }>(
+        "/notifications/escalations/run",
+        { method: "POST" }
+      ),
   },
 
   // Dynamic System Settings & Governance
@@ -869,24 +1485,34 @@ export const api = {
         body: JSON.stringify({ chatId, customMessage }),
       }),
     getTemplates: () => request<NotificationTemplate[]>("/telegram/templates"),
-    updateTemplate: (type: NotificationType, content: string) =>
+    updateTemplate: (type: NotificationType, content: string, contentKm?: string) =>
       request<NotificationTemplate>(`/telegram/templates/${type}`, {
         method: "PUT",
-        body: JSON.stringify({ content }),
+        body: JSON.stringify({ content, contentKm }),
       }),
     resetTemplate: (type: NotificationType) =>
       request<NotificationTemplate>(`/telegram/templates/${type}/reset`, {
         method: "POST",
       }),
-    previewTemplate: (type: NotificationType, content?: string) =>
+    previewTemplate: (type: NotificationType, content?: string, language?: "en" | "km") =>
       request<{ rendered: string }>("/telegram/templates/preview", {
         method: "POST",
-        body: JSON.stringify({ type, content }),
+        body: JSON.stringify({ type, content, language }),
       }),
     updateUserSettings: (userId: number, payload: TelegramSettingsPayload) =>
       request<User>(`/telegram/users/${userId}/settings`, {
         method: "PUT",
         body: JSON.stringify(payload),
+      }),
+    setWebhook: (webhookUrl: string) =>
+      request<{ ok: boolean; description?: string }>("/telegram/set-webhook", {
+        method: "POST",
+        body: JSON.stringify({ webhookUrl }),
+      }),
+    simulateCommand: (chatId: string, text: string) =>
+      request<{ ok: boolean; reply: string; chatId?: string }>("/telegram/webhook/simulate", {
+        method: "POST",
+        body: JSON.stringify({ chatId, text }),
       }),
   },
 
@@ -915,6 +1541,239 @@ export const api = {
       }
       return request<AnalyticsSummary>(`/analytics${query}`);
     },
+    getCostChargeback: (start?: string, end?: string) => {
+      let query = "";
+      if (start && end) {
+        query = `?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`;
+      }
+      return request<CostChargebackReport>(`/analytics/cost-chargeback${query}`);
+    },
+    getMeetingLoad: (start?: string, end?: string) => {
+      let query = "";
+      if (start && end) {
+        query = `?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`;
+      }
+      return request<EmployeeMeetingLoad[]>(`/analytics/meeting-load${query}`);
+    },
+    exportCsvUrl: `${API_BASE}/analytics/export-csv`,
+    getScheduledReports: () => request<ScheduledReport[]>("/analytics/scheduled-reports"),
+    createScheduledReport: (data: ScheduledReport) =>
+      request<ScheduledReport>("/analytics/scheduled-reports", { method: "POST", body: JSON.stringify(data) }),
+    runScheduledReport: (id: number) =>
+      request<ScheduledReport>(`/analytics/scheduled-reports/${id}/run`, { method: "POST" }),
+    deleteScheduledReport: (id: number) =>
+      request<void>(`/analytics/scheduled-reports/${id}`, { method: "DELETE" }),
+  },
+
+  governance: {
+    getPolicyRules: () => request<PolicyRule[]>("/governance/policy-rules"),
+    createPolicyRule: (data: PolicyRule) =>
+      request<PolicyRule>("/governance/policy-rules", { method: "POST", body: JSON.stringify(data) }),
+    togglePolicyRule: (id: number) =>
+      request<PolicyRule>(`/governance/policy-rules/${id}/toggle`, { method: "PATCH" }),
+    deletePolicyRule: (id: number) =>
+      request<void>(`/governance/policy-rules/${id}`, { method: "DELETE" }),
+  },
+
+  security: {
+    setup2Fa: () => request<{ secret: string; otpAuthUri: string; twoFactorEnabled: boolean }>("/security/2fa/setup", { method: "POST" }),
+    verify2Fa: (code: string) =>
+      request<{ twoFactorEnabled: boolean; message: string }>("/security/2fa/verify", {
+        method: "POST",
+        body: JSON.stringify({ code }),
+      }),
+    disable2Fa: () => request<{ twoFactorEnabled: boolean; message: string }>("/security/2fa/disable", { method: "POST" }),
+    getSsoConfig: () =>
+      request<{ googleEnabled: boolean; microsoftEnabled: boolean; activeDirectoryEnabled: boolean; adDomain: string; clientId: string }>(
+        "/security/sso-config"
+      ),
+    updateSsoConfig: (data: Record<string, unknown>) =>
+      request<Record<string, unknown>>("/security/sso-config", { method: "PUT", body: JSON.stringify(data) }),
+    getDelegates: () => request<BookingDelegateRecord[]>("/security/delegates"),
+    addDelegate: (delegateUserId: number, canBookOnBehalf = true, canApprove = false) =>
+      request<BookingDelegateRecord>("/security/delegates", {
+        method: "POST",
+        body: JSON.stringify({ delegateUserId, canBookOnBehalf, canApprove }),
+      }),
+    removeDelegate: (id: number) => request<void>(`/security/delegates/${id}`, { method: "DELETE" }),
+  },
+
+  privacy: {
+    exportGdpr: () => request<Record<string, unknown>>("/privacy/gdpr-export"),
+    purgeRetention: (days?: number) =>
+      request<{ retentionDays: number; purgedNotifications: number; purgedAuditLogs: number }>(
+        `/privacy/retention-purge${days ? `?days=${days}` : ""}`,
+        { method: "POST" }
+      ),
+    anonymizeMe: () => request<{ anonymized: boolean; message: string }>("/privacy/me/anonymize", { method: "DELETE" }),
+  },
+
+  events: {
+    getAll: () => request<EventGroup[]>("/events"),
+    createMultiRoom: (data: {
+      name: string;
+      description?: string;
+      startTime: string;
+      endTime: string;
+      roomIds: number[];
+      isHybrid?: boolean;
+      isPrivate?: boolean;
+    }) => request<Record<string, unknown>>("/events/multi-room", { method: "POST", body: JSON.stringify(data) }),
+  },
+
+  visitors: {
+    getAll: () => request<VisitorPass[]>("/visitors"),
+    create: (data: { fullName: string; email?: string; company?: string; meetingId?: number; visitDate?: string }) =>
+      request<VisitorPass>("/visitors", { method: "POST", body: JSON.stringify(data) }),
+    checkIn: (id: number, ndaAccepted = true) =>
+      request<VisitorPass>(`/visitors/${id}/check-in?ndaAccepted=${ndaAccepted}`, { method: "PATCH" }),
+    checkOut: (id: number) => request<VisitorPass>(`/visitors/${id}/check-out`, { method: "PATCH" }),
+    getEmergencyHeadcount: () =>
+      request<{
+        generatedAt: string;
+        checkedInVisitorsCount: number;
+        activeMeetingParticipantsCount: number;
+        totalOnSiteHeadcount: number;
+        checkedInVisitors: VisitorPass[];
+        activeRooms: Array<{ meetingId: number; title: string; roomName: string; siteName: string; headcount: number; organizer: string }>;
+      }>("/visitors/emergency-headcount"),
+  },
+
+  developer: {
+    getApiKeys: () => request<ApiKeyItem[]>("/developer/api-keys"),
+    createApiKey: (name: string, scopes?: string) =>
+      request<ApiKeyItem>("/developer/api-keys", { method: "POST", body: JSON.stringify({ name, scopes }) }),
+    deleteApiKey: (id: number) => request<void>(`/developer/api-keys/${id}`, { method: "DELETE" }),
+    getWebhooks: () => request<WebhookEndpoint[]>("/developer/webhooks"),
+    createWebhook: (data: WebhookEndpoint) =>
+      request<WebhookEndpoint>("/developer/webhooks", { method: "POST", body: JSON.stringify(data) }),
+    testWebhook: (id: number) => request<WebhookEndpoint>(`/developer/webhooks/${id}/test`, { method: "POST" }),
+    deleteWebhook: (id: number) => request<void>(`/developer/webhooks/${id}`, { method: "DELETE" }),
+  },
+
+  // Smart Scheduling (Find-a-Time, Blackouts, Waitlist)
+  scheduling: {
+    findATime: (data: {
+      date: string;
+      durationMinutes?: number;
+      minCapacity?: number;
+      siteName?: string;
+      attendeeIds?: number[];
+    }) =>
+      request<SuggestedSlot[]>("/scheduling/find-a-time", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+  },
+
+  blackouts: {
+    getAll: () => request<BlackoutDate[]>("/blackouts"),
+    create: (data: {
+      title: string;
+      startDateTime: string;
+      endDateTime: string;
+      roomId?: number;
+      siteName?: string;
+      reason?: string;
+    }) =>
+      request<BlackoutDate>("/blackouts", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    delete: (id: number) => request<void>(`/blackouts/${id}`, { method: "DELETE" }),
+  },
+
+  waitlist: {
+    getAll: () => request<WaitlistEntry[]>("/waitlist"),
+    join: (data: {
+      roomId: number;
+      title: string;
+      purpose?: string;
+      startTime: string;
+      endTime: string;
+    }) =>
+      request<WaitlistEntry>("/waitlist", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    cancel: (id: number) => request<void>(`/waitlist/${id}`, { method: "DELETE" }),
+  },
+
+  calendarSync: {
+    getConnections: () => request<CalendarConnection[]>("/calendar-sync/connections"),
+    upsertConnection: (data: {
+      provider: string;
+      externalEmail: string;
+      syncEnabled?: boolean;
+      twoWayBusyImport?: boolean;
+    }) =>
+      request<CalendarConnection>("/calendar-sync/connections", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    syncNow: () =>
+      request<{ syncedCount: number; lastSyncedAt: string; message: string }>("/calendar-sync/sync-now", {
+        method: "POST",
+      }),
+    deleteConnection: (id: number) =>
+      request<void>(`/calendar-sync/connections/${id}`, { method: "DELETE" }),
+  },
+
+  // Operations: Vendors, Check-Out/Return, Catering, Housekeeping
+  operations: {
+    getVendors: () => request<Vendor[]>("/operations/vendors"),
+    createVendor: (data: Partial<Vendor>) =>
+      request<Vendor>("/operations/vendors", { method: "POST", body: JSON.stringify(data) }),
+    updateVendor: (id: number, data: Partial<Vendor>) =>
+      request<Vendor>(`/operations/vendors/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+    deleteVendor: (id: number) =>
+      request<void>(`/operations/vendors/${id}`, { method: "DELETE" }),
+    getCheckouts: () => request<EquipmentCheckout[]>("/operations/checkouts"),
+    createCheckout: (data: {
+      materialId: number;
+      meetingId?: number;
+      quantity: number;
+      dueReturnAt?: string;
+      notes?: string;
+    }) =>
+      request<EquipmentCheckout>("/operations/checkouts", { method: "POST", body: JSON.stringify(data) }),
+    returnCheckout: (id: number, data?: { conditionOnReturn?: string; notes?: string }) =>
+      request<EquipmentCheckout>(`/operations/checkouts/${id}/return`, {
+        method: "PATCH",
+        body: JSON.stringify(data || {}),
+      }),
+    getCatering: () => request<CateringOrder[]>("/operations/catering"),
+    getMeetingCatering: (meetingId: number) =>
+      request<CateringOrder[]>(`/operations/catering/meeting/${meetingId}`),
+    createCatering: (data: {
+      meetingId: number;
+      vendorId?: number;
+      headcount: number;
+      budgetCap?: number;
+      estimatedCost?: number;
+      menuNotes?: string;
+      dietaryNotes?: string;
+    }) =>
+      request<CateringOrder>("/operations/catering", { method: "POST", body: JSON.stringify(data) }),
+    updateCateringStatus: (id: number, status: string) =>
+      request<CateringOrder>(`/operations/catering/${id}/status?status=${encodeURIComponent(status)}`, {
+        method: "PATCH",
+      }),
+    getHousekeeping: () => request<HousekeepingTask[]>("/operations/housekeeping"),
+    createHousekeeping: (data: {
+      roomId: number;
+      meetingId?: number;
+      assignedStaffId?: number;
+      title: string;
+      checklistNotes?: string;
+      priority?: "NORMAL" | "URGENT";
+      scheduledFor?: string;
+    }) =>
+      request<HousekeepingTask>("/operations/housekeeping", { method: "POST", body: JSON.stringify(data) }),
+    updateHousekeepingStatus: (id: number, status: string) =>
+      request<HousekeepingTask>(`/operations/housekeeping/${id}/status?status=${encodeURIComponent(status)}`, {
+        method: "PATCH",
+      }),
   },
 };
 

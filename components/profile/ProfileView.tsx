@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth";
-import { User, Department, api } from "@/lib/api";
+import { User, UserRole, Department, api } from "@/lib/api";
 import { UserAvatar } from "@/components/users/UserAvatar";
 import { UserRoleBadge } from "@/components/users/UserRoleBadge";
 import { UserStatusBadge } from "@/components/users/UserStatusBadge";
@@ -22,7 +22,7 @@ import {
 
 interface ProfileViewProps {
   initialUser?: User | null;
-  preferredRole?: "ADMIN" | "ORGANIZER" | "EMPLOYEE";
+  preferredRole?: UserRole;
 }
 
 export function ProfileView({ initialUser, preferredRole }: ProfileViewProps = {}) {
@@ -317,6 +317,9 @@ export function ProfileView({ initialUser, preferredRole }: ProfileViewProps = {
                 )}
                 {currentUser.role === "ORGANIZER" && (
                   <><strong>Organizer:</strong> Permissions to schedule meetings, check boardroom availability, manage attendee invitations, and coordinate conference sessions.</>
+                )}
+                {currentUser.role === "SUPPORT_STAFF" && (
+                  <><strong>Support Staff:</strong> Access to assigned meeting logistics, setup/teardown checklists, support task status updates, and room readiness alerts.</>
                 )}
                 {currentUser.role === "EMPLOYEE" && (
                   <><strong>Employee:</strong> Access to view organization meeting schedules, receive calendar invitations, and submit RSVP responses.</>

@@ -13,11 +13,13 @@ import {
   Users,
   UserCheck,
   Settings,
+  Wrench,
   ChevronLeft,
   ChevronRight,
   X,
 } from "lucide-react";
 import { api, SystemInfo } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n";
 
 export type AdminTab =
   | "dashboard"
@@ -25,6 +27,7 @@ export type AdminTab =
   | "calendar"
   | "resources"
   | "rooms"
+  | "issues"
   | "equipment"
   | "staff"
   | "users"
@@ -53,6 +56,7 @@ export function AdminSidebar({
   const [loadingSystem, setLoadingSystem] = useState(true);
   const [pendingPath, setPendingPath] = useState<string | null>(null);
   const pathname = usePathname();
+  const { t } = useLanguage();
 
   useEffect(() => {
     setPendingPath(null);
@@ -99,55 +103,61 @@ export function AdminSidebar({
   }[] = [
     {
       id: "dashboard",
-      label: "Dashboard Overview",
+      label: t("nav.dashboard"),
       icon: <LayoutDashboard className="w-4.5 h-4.5" />,
       href: "/admin/dashboard",
     },
     {
       id: "meetings",
-      label: "Meetings & Approvals",
+      label: t("nav.meetings"),
       icon: <Briefcase className="w-4.5 h-4.5" />,
       href: "/admin/meetings-approvals",
     },
     {
       id: "calendar",
-      label: "Master Timeline",
+      label: t("nav.calendar"),
       icon: <CalendarDays className="w-4.5 h-4.5" />,
       href: "/admin/master-timeline",
     },
     {
       id: "rooms",
-      label: "Room Management",
+      label: t("nav.rooms"),
       icon: <Building className="w-4.5 h-4.5" />,
       href: "/admin/room-management",
     },
     {
+      id: "issues",
+      label: t("nav.issues"),
+      icon: <Wrench className="w-4.5 h-4.5" />,
+      href: "/admin/room-issues",
+    },
+    {
       id: "equipment",
-      label: "Equipment & Inventory",
+      label: t("nav.equipment"),
       icon: <Package className="w-4.5 h-4.5" />,
       href: "/admin/equipment-inventory",
     },
     {
       id: "staff",
-      label: "Staff Roster",
+      label: t("nav.staff"),
       icon: <UserCheck className="w-4.5 h-4.5" />,
       href: "/admin/staff-roster",
     },
     {
       id: "users",
-      label: "User Management",
+      label: t("nav.users"),
       icon: <Users className="w-4.5 h-4.5" />,
       href: "/admin/user-management",
     },
     {
       id: "departments",
-      label: "Department Management",
+      label: t("nav.departments"),
       icon: <Building2 className="w-4.5 h-4.5" />,
       href: "/admin/department-management",
     },
     {
       id: "settings",
-      label: "Settings & Governance",
+      label: t("nav.settings"),
       icon: <Settings className="w-4.5 h-4.5" />,
       href: "/admin/settings",
     },

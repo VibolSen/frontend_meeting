@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   ShieldAlert,
   Users,
@@ -10,8 +10,12 @@ import {
   CalendarRange,
   CheckCircle2,
   Calendar,
+  CalendarOff,
+  Trash2,
 } from "lucide-react";
 import { AppSettings } from "@/lib/settings";
+import { api, BlackoutDate, PolicyRule } from "@/lib/api";
+import { useToast } from "@/components/Toast";
 
 interface SystemPoliciesTabProps {
   settings?: AppSettings;
@@ -28,12 +32,72 @@ const ADVANCE_DAYS_OPTIONS = [
   { value: "180", label: "6 Months (180 Days)" },
 ];
 
+const NO_SHOW_RELEASE_OPTIONS = [
+  { value: "0", label: "Disabled (Never auto-release)" },
+  { value: "10", label: "10 Minutes (Strict)" },
+  { value: "15", label: "15 Minutes (Recommended)" },
+  { value: "20", label: "20 Minutes (Relaxed)" },
+  { value: "30", label: "30 Minutes (Extended Grace)" },
+];
+
 export function SystemPoliciesTab({
   settings,
   onChange,
   systemSettings = {},
   onSystemSettingChange,
 }: SystemPoliciesTabProps) {
+  const toast = useToast();
+  const [blackouts, setBlackouts] = useState<BlackoutDate[]>([]);
+  const [blackoutTitle, setBlackoutTitle] = useState("");
+  const [blackoutStart, setBlackoutStart] = useState("");
+  const [blackoutEnd, setBlackoutEnd] = useState("");
+  const [blackoutReason, setBlackoutReason] = useState("");
+  const [addingBlackout, setAddingBlackout] = useState(false);
+
+  const [policyRules, setPolicyRules] = useState<PolicyRule[]>([]);
+  const [ruleName, setRuleName] = useState("Max Duration Guardrail");
+  const [ruleCond, setRuleCond] = useState("MAX_DURATION_MINUTES");
+  const [ruleVal, setRuleVal] = useState("240");
+  const [ruleAction, setRuleAction] = useState<PolicyRule["action"]>("REQUIRE_APPROVAL");
+
+  useEffect(() => {
+    api.blackouts.getAll().then((res) => setBlackouts(res || [])).catch(() => {});
+    api.governance.getPolicyRules().then((res) => setPolicyRules(res || [])).catch(() => {});
+  }, []);
+
+  const handleAddBlackout = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!blackoutTitle.trim() || !blackoutStart || !blackoutEnd) return;
+    setAddingBlackout(true);
+    try {
+      const created = await api.blackouts.create({
+        title: blackoutTitle.trim(),
+        startDateTime: blackoutStart.length === 16 ? `${blackoutStart}:00` : blackoutStart,
+        endDateTime: blackoutEnd.length === 16 ? `${blackoutEnd}:00` : blackoutEnd,
+        reason: blackoutReason.trim() || undefined,
+      });
+      setBlackouts((prev) => [...prev, created]);
+      setBlackoutTitle("");
+      setBlackoutStart("");
+      setBlackoutEnd("");
+      setBlackoutReason("");
+      toast.success("Blackout Date Added", "Bookings during this window will be blocked.");
+    } catch {
+      toast.error("Failed", "Could not create blackout period.");
+    } finally {
+      setAddingBlackout(false);
+    }
+  };
+
+  const handleDeleteBlackout = async (id: number) => {
+    try {
+      await api.blackouts.delete(id);
+      setBlackouts((prev) => prev.filter((b) => b.blackoutId !== id));
+    } catch {
+      toast.error("Delete Failed");
+    }
+  };
+
   // Helper to read setting from systemSettings or legacy settings
   const getValue = (key: string, legacyVal: any, def: string): string => {
     if (systemSettings[key] !== undefined) return systemSettings[key];
@@ -79,6 +143,11 @@ export function SystemPoliciesTab({
   );
   const allowWeekend =
     getValue("booking.allow_weekend_booking", undefined, "false") === "true";
+  const noShowReleaseMinutes = getValue(
+    "booking.no_show_auto_release_minutes",
+    undefined,
+    "15"
+  );
 
   return (
     <div className="space-y-6 animate-in fade-in duration-150">
@@ -346,6 +415,200 @@ export function SystemPoliciesTab({
             <strong>{hoursEnd}</strong> ({allowWeekend ? "Including Weekends" : "Weekdays Only"}).
           </span>
         </div>
+      </div>
+
+      {/* No-Show Auto-Release Grace Period */}
+      <div className="p-5 rounded-2xl border border-slate-200/90 bg-white shadow-xs space-y-3">
+        <div className="flex items-center gap-2 text-slate-900">
+          <Clock className="w-4 h-4 text-indigo-600" />
+          <label htmlFor="settings-no-show-release" className="text-xs font-bold">
+            No-Show Auto-Release Grace Period
+          </label>
+        </div>
+        <p className="text-[11px] text-slate-500">
+          Automatically cancels confirmed meetings and returns reserved rooms &amp; equipment if the organizer does not check in within the grace period.
+        </p>
+
+        <select
+          id="settings-no-show-release"
+          value={noShowReleaseMinutes}
+          onChange={(e) =>
+            update("booking.no_show_auto_release_minutes", null, e.target.value)
+          }
+          className="w-full max-w-md px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 bg-slate-50/50 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all cursor-pointer font-medium"
+        >
+          {NO_SHOW_RELEASE_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Blackout Dates & Facility Maintenance Windows */}
+      <div className="p-5 rounded-2xl border border-slate-200/90 bg-white shadow-xs space-y-4">
+        <div className="flex items-center gap-2 text-slate-900">
+          <CalendarOff className="w-4 h-4 text-rose-600" />
+          <h4 className="text-xs font-bold">Facility Blackout Dates &amp; Holidays</h4>
+        </div>
+        <p className="text-[11px] text-slate-500">
+          Block public holidays, company retreats, or scheduled building maintenance windows across all rooms.
+        </p>
+
+        <form onSubmit={handleAddBlackout} className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+          <div className="sm:col-span-4">
+            <label className="block text-[10px] font-bold text-slate-600 mb-1">Holiday / Event Title</label>
+            <input
+              type="text"
+              required
+              value={blackoutTitle}
+              onChange={(e) => setBlackoutTitle(e.target.value)}
+              placeholder="e.g., Annual Company Retreat"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 bg-white"
+            />
+          </div>
+          <div className="sm:col-span-3">
+            <label className="block text-[10px] font-bold text-slate-600 mb-1">Start</label>
+            <input
+              type="datetime-local"
+              required
+              value={blackoutStart}
+              onChange={(e) => setBlackoutStart(e.target.value)}
+              className="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 bg-white"
+            />
+          </div>
+          <div className="sm:col-span-3">
+            <label className="block text-[10px] font-bold text-slate-600 mb-1">End</label>
+            <input
+              type="datetime-local"
+              required
+              value={blackoutEnd}
+              onChange={(e) => setBlackoutEnd(e.target.value)}
+              className="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 bg-white"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <button
+              type="submit"
+              disabled={addingBlackout}
+              className="w-full px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+            >
+              {addingBlackout ? "Adding..." : "Block"}
+            </button>
+          </div>
+        </form>
+
+        {blackouts.length > 0 && (
+          <div className="space-y-2">
+            {blackouts.map((b) => (
+              <div key={b.blackoutId} className="p-3 rounded-xl border border-rose-200/80 bg-rose-50/40 flex items-center justify-between text-xs">
+                <div>
+                  <span className="font-bold text-slate-900">{b.title}</span>
+                  <span className="ml-2 text-[11px] font-mono text-slate-600">
+                    {b.startDateTime.replace("T", " ").slice(0, 16)} → {b.endDateTime.replace("T", " ").slice(0, 16)}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteBlackout(b.blackoutId)}
+                  className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Custom Governance Policy Rules Engine */}
+      <div className="p-5 rounded-2xl border border-slate-200/90 bg-white shadow-xs space-y-4">
+        <div className="flex items-center gap-2 text-slate-900">
+          <ShieldAlert className="w-4 h-4 text-indigo-600" />
+          <h4 className="text-xs font-bold">Custom Booking Policy Rules Builder</h4>
+        </div>
+
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!ruleName.trim()) return;
+            try {
+              const created = await api.governance.createPolicyRule({
+                name: ruleName.trim(),
+                conditionType: ruleCond,
+                ruleValue: ruleVal.trim(),
+                action: ruleAction,
+              });
+              setPolicyRules((prev) => [...prev, created]);
+              toast.success("Policy Rule Added");
+            } catch {
+              toast.error("Failed", "Could not create policy rule.");
+            }
+          }}
+          className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end"
+        >
+          <div className="sm:col-span-4">
+            <label className="block text-[10px] font-bold text-slate-600 mb-1">Rule Name</label>
+            <input type="text" value={ruleName} onChange={(e) => setRuleName(e.target.value)} className="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs" required />
+          </div>
+          <div className="sm:col-span-3">
+            <label className="block text-[10px] font-bold text-slate-600 mb-1">Condition</label>
+            <select value={ruleCond} onChange={(e) => setRuleCond(e.target.value)} className="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+              <option value="MAX_DURATION_MINUTES">MAX_DURATION_MINUTES</option>
+              <option value="MIN_ADVANCE_HOURS">MIN_ADVANCE_HOURS</option>
+              <option value="REQUIRE_PURPOSE_ABOVE_COST">REQUIRE_PURPOSE_ABOVE_COST</option>
+              <option value="BLOCK_WEEKEND">BLOCK_WEEKEND</option>
+            </select>
+          </div>
+          <div className="sm:col-span-2">
+            <label className="block text-[10px] font-bold text-slate-600 mb-1">Threshold</label>
+            <input type="text" value={ruleVal} onChange={(e) => setRuleVal(e.target.value)} className="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs" />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="block text-[10px] font-bold text-slate-600 mb-1">Enforcement</label>
+            <select value={ruleAction} onChange={(e) => setRuleAction(e.target.value as PolicyRule["action"])} className="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+              <option value="REQUIRE_APPROVAL">REQUIRE_APPROVAL</option>
+              <option value="WARN">WARN</option>
+              <option value="BLOCK">BLOCK</option>
+            </select>
+          </div>
+          <div className="sm:col-span-1">
+            <button type="submit" className="w-full px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">
+              Add
+            </button>
+          </div>
+        </form>
+
+        {policyRules.length > 0 && (
+          <div className="space-y-2">
+            {policyRules.map((r) => (
+              <div key={r.ruleId} className="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between text-xs">
+                <div>
+                  <span className="font-bold text-slate-900">{r.name}</span>
+                  <span className="ml-2 text-slate-600 font-mono text-[11px]">
+                    {r.conditionType} = {r.ruleValue || "-"} → {r.action}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => r.ruleId && api.governance.togglePolicyRule(r.ruleId).then((u) => setPolicyRules((p) => p.map((x) => (x.ruleId === u.ruleId ? u : x))))}
+                    className={`px-2 py-0.5 rounded text-[11px] font-bold cursor-pointer ${r.isEnabled ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-600"}`}
+                  >
+                    {r.isEnabled ? "Enabled" : "Paused"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => r.ruleId && api.governance.deletePolicyRule(r.ruleId).then(() => setPolicyRules((p) => p.filter((x) => x.ruleId !== r.ruleId)))}
+                    className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

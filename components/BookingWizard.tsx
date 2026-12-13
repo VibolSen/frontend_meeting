@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   Calendar,
   Clock,
@@ -15,9 +15,15 @@ import {
   ChevronLeft,
   X,
   Repeat,
+  Sparkles,
+  Video,
+  Globe,
+  Lock,
+  Search,
 } from "lucide-react";
 import {
   api,
+  formatLocalDate,
   Room,
   RoomAvailability,
   Material,
@@ -27,8 +33,9 @@ import {
   RecurringMeetingCreateRequest,
   RecurringPreviewResponse,
   RecurrenceType,
+  MeetingTemplate,
+  SuggestedSlot,
 } from "@/lib/api";
-import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea, Select } from "@/components/ui/input";
@@ -42,6 +49,7 @@ interface BookingWizardProps {
   initialDate?: string;
   initialStartTime?: string;
   initialEndTime?: string;
+  variant?: "page" | "drawer";
 }
 
 export function BookingWizard({
@@ -52,16 +60,24 @@ export function BookingWizard({
   initialDate,
   initialStartTime,
   initialEndTime,
+  variant = "page",
 }: BookingWizardProps) {
   const toast = useToast();
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(1);
+  const [showFindTimePanel, setShowFindTimePanel] = useState(false);
+  const [attendeeSearch, setAttendeeSearch] = useState("");
+  const bodyScrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    bodyScrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+  }, [currentStep]);
 
   // Form State
   const [title, setTitle] = useState("");
   const [purpose, setPurpose] = useState("");
   const [organizerId, setOrganizerId] = useState<number>(currentUser?.userId || 2);
   const [date, setDate] = useState(
-    initialDate || new Date().toISOString().split("T")[0]
+    initialDate || formatLocalDate(new Date())
   );
   const [startTime, setStartTime] = useState(initialStartTime || "10:00");
   const [endTime, setEndTime] = useState(initialEndTime || "11:00");
@@ -77,6 +93,18 @@ export function BookingWizard({
   const [materials, setMaterials] = useState<Material[]>([]);
   const [availableStaff, setAvailableStaff] = useState<Staff[]>([]);
   const [users, setUsers] = useState<User[]>([]);
+  const [templates, setTemplates] = useState<MeetingTemplate[]>([]);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<number | null>(null);
+  const [suggestedSlots, setSuggestedSlots] = useState<SuggestedSlot[]>([]);
+  const [findingSlots, setFindingSlots] = useState(false);
+  const [siteFilter, setSiteFilter] = useState<string>("ALL");
+  const [requireWheelchair, setRequireWheelchair] = useState(false);
+  const [requireHearingLoop, setRequireHearingLoop] = useState(false);
+  const [requireBraille, setRequireBraille] = useState(false);
+  const [isPrivate, setIsPrivate] = useState(false);
+  const [isHybrid, setIsHybrid] = useState(false);
+  const [videoProvider, setVideoProvider] = useState<"ZOOM" | "TEAMS" | "GOOGLE_MEET">("ZOOM");
+  const [meetingLink, setMeetingLink] = useState("");
   const [roomAvailabilities, setRoomAvailabilities] = useState<Record<number, RoomAvailability>>({});
   const [checkingRooms, setCheckingRooms] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -88,12 +116,14 @@ export function BookingWizard({
     maxAdvanceDays: number;
     allowWeekend: boolean;
     defaultDurationMin: number;
+    approvalThresholdCapacity: number;
   }>({
     operatingHoursStart: "08:00",
     operatingHoursEnd: "18:00",
     maxAdvanceDays: 60,
     allowWeekend: false,
     defaultDurationMin: 30,
+    approvalThresholdCapacity: 20,
   });
 
   // Recurring Meeting Engine State
@@ -114,10 +144,12 @@ export function BookingWizard({
       api.materials.getAll().catch(() => []),
       api.users.getAll().catch(() => []),
       api.systemSettings.getPublic().catch(() => []),
-    ]).then(([roomsData, materialsData, usersData, settingsData]) => {
+      api.templates.getAll().catch(() => []),
+    ]).then(([roomsData, materialsData, usersData, settingsData, templatesData]) => {
       setRooms(roomsData);
       setMaterials(materialsData);
       setUsers(usersData);
+      setTemplates(templatesData || []);
       if (initialRoomId) setSelectedRoomId(initialRoomId);
       if (currentUser?.userId) setOrganizerId(currentUser.userId);
 
@@ -131,6 +163,7 @@ export function BookingWizard({
         const maxDays = parseInt(map["booking.max_advance_days"] || "60", 10);
         const allowWk = map["booking.allow_weekend_booking"] === "true";
         const defDur = parseInt(map["scheduling.default_duration_min"] || "30", 10);
+        const thresholdCap = parseInt(map["booking.approval_threshold_capacity"] || "20", 10);
 
         setPolicies({
           operatingHoursStart: opStart,
@@ -138,6 +171,7 @@ export function BookingWizard({
           maxAdvanceDays: maxDays,
           allowWeekend: allowWk,
           defaultDurationMin: defDur,
+          approvalThresholdCapacity: thresholdCap,
         });
 
         // If no initial custom start time passed, seed with operating hours start
@@ -162,6 +196,81 @@ export function BookingWizard({
     if (initialEndTime) setEndTime(initialEndTime);
     if (initialRoomId) setSelectedRoomId(initialRoomId);
   }, [initialDate, initialStartTime, initialEndTime, initialRoomId]);
+
+  const applyTemplate = (tpl: MeetingTemplate) => {
+    setSelectedTemplateId(tpl.templateId);
+    setTitle(tpl.name);
+    if (tpl.defaultPurpose) {
+      setPurpose(
+        tpl.defaultAgendaItems
+          ? `${tpl.defaultPurpose}\n\nAgenda:\n${tpl.defaultAgendaItems}`
+          : tpl.defaultPurpose
+      );
+    }
+    if (startTime && tpl.defaultDurationMinutes) {
+      const [h, m] = startTime.split(":").map(Number);
+      const total = h * 60 + m + tpl.defaultDurationMinutes;
+      const endH = Math.min(23, Math.floor(total / 60));
+      const endM = total % 60;
+      setEndTime(`${String(endH).padStart(2, "0")}:${String(endM).padStart(2, "0")}`);
+    }
+    if (tpl.defaultMaterialNames) {
+      const names = tpl.defaultMaterialNames.split(",").map((s) => s.trim().toLowerCase());
+      const preselected: Record<number, number> = {};
+      materials.forEach((mat) => {
+        if (names.some((n) => mat.name.toLowerCase().includes(n)) && mat.quantityAvailable > 0) {
+          preselected[mat.materialId] = 1;
+        }
+      });
+      setSelectedMaterials(preselected);
+    }
+    toast.success("Template Applied", `Loaded "${tpl.name}" defaults.`);
+  };
+
+  const handleFindBestSlots = async () => {
+    if (!date) return;
+    setFindingSlots(true);
+    try {
+      const slots = await api.scheduling.findATime({
+        date,
+        durationMinutes: policies.defaultDurationMin || 30,
+        minCapacity: Math.max(1, selectedAttendees.length),
+        attendeeIds: selectedAttendees,
+      });
+      setSuggestedSlots(slots || []);
+      if (!slots || slots.length === 0) {
+        toast.info("No Slots Found", "No open windows found for that date.");
+      }
+    } catch {
+      toast.error("Finder Error", "Could not solve available slots.");
+    } finally {
+      setFindingSlots(false);
+    }
+  };
+
+  const applySuggestedSlot = (slot: SuggestedSlot) => {
+    setDate(slot.startTime.slice(0, 10));
+    setStartTime(slot.startTime.slice(11, 16));
+    setEndTime(slot.endTime.slice(11, 16));
+    setSelectedRoomId(slot.recommendedRoomId);
+    toast.success("Slot Applied", `${slot.recommendedRoomName} selected for ${slot.startTime.slice(11, 16)}–${slot.endTime.slice(11, 16)}.`);
+  };
+
+  const handleJoinWaitlist = async (room: Room) => {
+    const { startIso, endIso } = getIsoTimestamps();
+    try {
+      await api.waitlist.join({
+        roomId: room.roomId,
+        title: title.trim() || `Waitlist: ${room.name}`,
+        purpose: purpose.trim() || undefined,
+        startTime: startIso,
+        endTime: endIso,
+      });
+      toast.success("Joined Waitlist", `You'll be auto-booked into ${room.name} if the current slot cancels.`);
+    } catch {
+      toast.error("Waitlist Failed", "Could not join waitlist for this room.");
+    }
+  };
 
   // ISO Dates Helper
   const getIsoTimestamps = () => {
@@ -212,12 +321,12 @@ export function BookingWizard({
     });
   }, [date, startTime, endTime, rooms.length]);
 
-  // Policy validation helpers
-  const todayStr = useMemo(() => new Date().toISOString().split("T")[0], []);
+  // Policy validation helpers (local timezone)
+  const todayStr = useMemo(() => formatLocalDate(new Date()), []);
   const maxDateStr = useMemo(() => {
     const d = new Date();
     d.setDate(d.getDate() + (policies.maxAdvanceDays || 60));
-    return d.toISOString().split("T")[0];
+    return formatLocalDate(d);
   }, [policies.maxAdvanceDays]);
 
   const isSelectedDateWeekend = useMemo(() => {
@@ -230,6 +339,13 @@ export function BookingWizard({
 
   // Step 1 Validation
   const validateStep1 = () => {
+    if (currentUser?.bookingAccess === "VIEW_ONLY") {
+      toast.error(
+        "Booking Restricted",
+        "Your account is set to View Only access and cannot book meeting rooms."
+      );
+      return false;
+    }
     if (!title.trim()) {
       toast.error("Title required", "Please enter a meeting title.");
       return false;
@@ -257,6 +373,10 @@ export function BookingWizard({
       return false;
     }
     const { startIso, endIso } = getIsoTimestamps();
+    if (new Date(startIso) < new Date()) {
+      toast.error("Start Time in Past", "Meeting start time cannot be in the past.");
+      return false;
+    }
     if (new Date(startIso) >= new Date(endIso)) {
       toast.error("Invalid Times", "Start time must be strictly before end time.");
       return false;
@@ -334,6 +454,10 @@ export function BookingWizard({
       roomId: selectedRoomId,
       startTime: startIso,
       endTime: endIso,
+      isHybrid,
+      videoProvider: isHybrid ? videoProvider : undefined,
+      meetingLink: isHybrid && meetingLink.trim() ? meetingLink.trim() : undefined,
+      isPrivate,
       attendeeIds: selectedAttendees,
       materials: Object.entries(selectedMaterials)
         .filter(([, qty]) => qty > 0)
@@ -383,93 +507,302 @@ export function BookingWizard({
 
   const selectedRoom = rooms.find((r) => r.roomId === selectedRoomId);
 
+  const durationMinutes = useMemo(() => {
+    if (!startTime || !endTime) return 0;
+    const [sh, sm] = startTime.split(":").map(Number);
+    const [eh, em] = endTime.split(":").map(Number);
+    return eh * 60 + em - (sh * 60 + sm);
+  }, [startTime, endTime]);
+
+  const applyDuration = (minutes: number) => {
+    if (!startTime) return;
+    const [h, m] = startTime.split(":").map(Number);
+    const [maxH, maxM] = policies.operatingHoursEnd.split(":").map(Number);
+    const maxTotal = maxH * 60 + maxM;
+    const target = Math.min(maxTotal, h * 60 + m + minutes);
+    const endH = Math.floor(target / 60);
+    const endM = target % 60;
+    setEndTime(`${String(endH).padStart(2, "0")}:${String(endM).padStart(2, "0")}`);
+  };
+
+  const filteredRooms = useMemo(() => {
+    return rooms
+      .filter((r) => siteFilter === "ALL" || (r.siteName || "HQ Campus") === siteFilter)
+      .filter((r) => !requireWheelchair || r.wheelchairAccessible !== false)
+      .filter((r) => !requireHearingLoop || Boolean(r.hearingLoop))
+      .filter((r) => !requireBraille || Boolean(r.brailleSignage));
+  }, [rooms, siteFilter, requireWheelchair, requireHearingLoop, requireBraille]);
+
+  const filteredUsers = useMemo(() => {
+    const q = attendeeSearch.trim().toLowerCase();
+    if (!q) return users;
+    return users.filter(
+      (u) =>
+        u.name.toLowerCase().includes(q) ||
+        (u.email && u.email.toLowerCase().includes(q)) ||
+        (u.departmentName && u.departmentName.toLowerCase().includes(q))
+    );
+  }, [users, attendeeSearch]);
+
+  const uniqueSites = useMemo(
+    () => Array.from(new Set(rooms.map((r) => r.siteName || "HQ Campus"))),
+    [rooms]
+  );
+
+  const selectedOrganizer = users.find((u) => u.userId === organizerId) || currentUser;
+
+  const wizardSteps: { num: 1 | 2 | 3 | 4; label: string; shortLabel: string }[] = [
+    { num: 1, label: "Details & Time", shortLabel: "Details" },
+    { num: 2, label: "Select Room", shortLabel: "Room" },
+    { num: 3, label: "Logistics", shortLabel: "Logistics" },
+    { num: 4, label: "Review", shortLabel: "Review" },
+  ];
+
+  const handlePrimaryAction = () => {
+    if (currentStep === 1) {
+      if (validateStep1()) setCurrentStep(2);
+    } else if (currentStep === 2) {
+      if (validateStep2()) setCurrentStep(3);
+    } else if (currentStep === 3) {
+      setCurrentStep(4);
+    } else {
+      handleSubmit();
+    }
+  };
+
+  const handleSecondaryAction = () => {
+    if (currentStep === 1) {
+      onCancel();
+    } else {
+      setCurrentStep((prev) => (prev > 1 ? ((prev - 1) as 1 | 2 | 3 | 4) : 1));
+    }
+  };
+
+  const isDrawer = variant === "drawer";
+
   return (
-    <div className="max-w-4xl mx-auto space-y-6 animate-in fade-in duration-300">
-      {/* Top Header & Cancel */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Schedule a Meeting
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Step-by-step reservation with real-time double-booking prevention and logistics support.
-          </p>
-        </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onCancel}
-          className="text-slate-500 hover:text-slate-700 h-8"
-          leftIcon={<X className="w-4 h-4" />}
-        >
-          Cancel
-        </Button>
-      </div>
-
-      {/* Step Indicators */}
-      <div className="flex items-center justify-between p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
-        {[
-          { num: 1, label: "Details & Time" },
-          { num: 2, label: "Room Selection" },
-          { num: 3, label: "Logistics & Staff" },
-          { num: 4, label: "Confirmation" },
-        ].map((step, idx) => (
-          <React.Fragment key={step.num}>
-            <div className="flex items-center gap-2.5">
-              <div
-                className={`w-7 h-7 rounded-xl flex items-center justify-center text-xs font-bold transition-all ${
-                  currentStep === step.num
-                    ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/25 ring-2 ring-indigo-500/20"
-                    : currentStep > step.num
-                    ? "bg-emerald-600 text-white font-bold"
-                    : "bg-slate-100 text-slate-500 border border-slate-200"
-                }`}
-              >
-                {currentStep > step.num ? <Check className="w-3.5 h-3.5" /> : step.num}
-              </div>
-              <span
-                className={`text-xs font-semibold hidden md:inline ${
-                  currentStep === step.num ? "text-slate-900 font-bold" : "text-slate-500"
-                }`}
-              >
-                {step.label}
-              </span>
+    <div
+      className={
+        isDrawer
+          ? "h-full flex flex-col bg-white dark:bg-[#0f172a]"
+          : "max-w-4xl mx-auto rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden flex flex-col animate-in fade-in duration-200"
+      }
+    >
+      {/* PINNED TOP HEADER + STEP BAR */}
+      <div className="shrink-0 px-6 pt-5 pb-4 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-[#0f172a]">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-900/60 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
+              <Calendar className="w-4.5 h-4.5" />
             </div>
-            {idx < 3 && <div className="h-0.5 flex-1 mx-2 bg-slate-200 hidden sm:block" />}
-          </React.Fragment>
-        ))}
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight leading-snug">
+                Schedule a Meeting
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                {date} &bull; {startTime}–{endTime}
+                {selectedRoom ? ` • ${selectedRoom.name}` : ""}
+                {isRecurring ? ` • ${occurrencesCount}× series` : ""}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onCancel}
+            aria-label="Close"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+          >
+            <X className="w-4.5 h-4.5" />
+          </button>
+        </div>
+
+        {/* Clean Segmented 4-Step Bar */}
+        <div className="grid grid-cols-4 gap-1.5 mt-4">
+          {wizardSteps.map((step) => {
+            const isActive = currentStep === step.num;
+            const isCompleted = currentStep > step.num;
+            const canJumpBack = isCompleted;
+            return (
+              <button
+                key={step.num}
+                type="button"
+                disabled={!canJumpBack}
+                onClick={() => {
+                  if (canJumpBack) setCurrentStep(step.num);
+                }}
+                className={`flex items-center justify-center sm:justify-start gap-2 px-2.5 py-2 rounded-xl border text-xs font-semibold transition-all ${
+                  isActive
+                    ? "bg-indigo-50 dark:bg-indigo-950/50 border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 shadow-2xs"
+                    : isCompleted
+                    ? "bg-emerald-50/60 dark:bg-emerald-950/30 border-emerald-200/80 dark:border-emerald-900/60 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 cursor-pointer"
+                    : "bg-slate-50/70 dark:bg-slate-900/40 border-slate-200/70 dark:border-slate-800 text-slate-400 dark:text-slate-500 cursor-default"
+                }`}
+              >
+                <span
+                  className={`w-5 h-5 rounded-md flex items-center justify-center text-[11px] font-bold shrink-0 ${
+                    isActive
+                      ? "bg-indigo-600 text-white"
+                      : isCompleted
+                      ? "bg-emerald-600 text-white"
+                      : "bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
+                  }`}
+                >
+                  {isCompleted ? <Check className="w-3 h-3" /> : step.num}
+                </span>
+                <span className="truncate hidden sm:inline">{step.shortLabel}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* STEP 1: Details & Time */}
-      {currentStep === 1 && (
-        <Card className="space-y-5 p-6">
-          <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-indigo-600" />
-            <span>Step 1: Meeting Details & Time Window</span>
-          </h3>
+      {/* SCROLLABLE BODY */}
+      <div
+        ref={bodyScrollRef}
+        className={`flex-1 overflow-y-auto px-6 py-5 space-y-5 ${
+          isDrawer ? "" : "min-h-[420px]"
+        }`}
+      >
+        {/* STEP 1: Details & Time */}
+        {currentStep === 1 && (
+          <div className="space-y-5 animate-in fade-in duration-200">
+            {/* Compact Templates Strip */}
+            {templates.length > 0 && (
+              <div className="space-y-1.5">
+                <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                  <Layers className="w-3 h-3 text-indigo-500" />
+                  Quick Templates
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {templates.map((tpl) => {
+                    const active = selectedTemplateId === tpl.templateId;
+                    return (
+                      <button
+                        key={tpl.templateId}
+                        type="button"
+                        onClick={() => applyTemplate(tpl)}
+                        className={`px-2.5 py-1 rounded-full border text-xs font-medium transition-all cursor-pointer inline-flex items-center gap-1 ${
+                          active
+                            ? "bg-indigo-600 text-white border-indigo-600 shadow-2xs"
+                            : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700"
+                        }`}
+                      >
+                        <span>{tpl.name}</span>
+                        <span className={active ? "text-indigo-200" : "text-slate-400"}>
+                          {tpl.defaultDurationMinutes}m
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="sm:col-span-2">
+            {/* Core Meeting Info */}
+            <div className="space-y-4">
               <Input
                 label="Meeting Title"
-                placeholder="e.g. Q4 Executive Strategy Sync"
+                placeholder="e.g. Q4 Product Strategy Sync"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
               />
-            </div>
 
-            <div className="sm:col-span-2">
               <Textarea
-                label="Meeting Purpose & Agenda (Optional)"
-                placeholder="Outline discussion items and expected outcomes..."
+                label="Agenda & Notes (Optional)"
+                placeholder="Key topics, goals, or pre-read links..."
                 value={purpose}
                 onChange={(e) => setPurpose(e.target.value)}
                 rows={2}
               />
             </div>
 
-            <div>
+            {/* Compact Date & Time Window Card */}
+            <div className="rounded-xl bg-slate-50/70 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 p-4 space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <Input
+                  label="Date"
+                  type="date"
+                  min={todayStr}
+                  max={maxDateStr}
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  required
+                />
+
+                <Input
+                  label="Start Time"
+                  type="time"
+                  value={startTime}
+                  min={policies.operatingHoursStart}
+                  max={policies.operatingHoursEnd}
+                  onChange={(e) => {
+                    const newStart = e.target.value;
+                    setStartTime(newStart);
+                    if (newStart && (!endTime || endTime <= newStart)) {
+                      const [h, m] = newStart.split(":").map(Number);
+                      const total = h * 60 + m + (policies.defaultDurationMin || 30);
+                      const endH = Math.floor(total / 60);
+                      const endM = total % 60;
+                      const calculatedEnd = `${String(endH).padStart(2, "0")}:${String(endM).padStart(2, "0")}`;
+                      if (calculatedEnd <= policies.operatingHoursEnd) {
+                        setEndTime(calculatedEnd);
+                      }
+                    }
+                  }}
+                  required
+                />
+
+                <Input
+                  label="End Time"
+                  type="time"
+                  value={endTime}
+                  min={policies.operatingHoursStart}
+                  max={policies.operatingHoursEnd}
+                  onChange={(e) => setEndTime(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Hours {policies.operatingHoursStart}–{policies.operatingHoursEnd} &bull; Up to{" "}
+                  {policies.maxAdvanceDays}d{!policies.allowWeekend ? " • Weekdays only" : ""}
+                </span>
+
+                <div className="flex items-center gap-1">
+                  {[
+                    { label: "30m", mins: 30 },
+                    { label: "1h", mins: 60 },
+                    { label: "90m", mins: 90 },
+                  ].map((preset) => (
+                    <button
+                      key={preset.mins}
+                      type="button"
+                      onClick={() => applyDuration(preset.mins)}
+                      className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                        durationMinutes === preset.mins
+                          ? "bg-indigo-600 text-white"
+                          : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-indigo-300"
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {isSelectedDateWeekend && !policies.allowWeekend && (
+                <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-[11px] text-amber-800 dark:text-amber-300 flex items-center gap-1.5 font-medium">
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                  <span>Weekend reservations are restricted per corporate policy.</span>
+                </div>
+              )}
+            </div>
+
+            {/* Organizer (Select for Admin, sleek inline caption for non-Admin) */}
+            {currentUser?.role === "ADMIN" ? (
               <Select
                 label="Meeting Organizer"
                 value={organizerId}
@@ -482,724 +815,952 @@ export function BookingWizard({
                   </option>
                 ))}
               </Select>
-            </div>
-
-            <div>
-              <Input
-                label="Date"
-                type="date"
-                min={todayStr}
-                max={maxDateStr}
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                required
-              />
-              <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1">
-                <span>Advance window: up to {policies.maxAdvanceDays} days</span>
-                {!policies.allowWeekend && <span>Mon – Fri only</span>}
-              </div>
-              {isSelectedDateWeekend && !policies.allowWeekend && (
-                <div className="mt-2 p-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-800 flex items-center gap-1.5 font-medium">
-                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                  <span>Weekend reservations are restricted per corporate policy.</span>
-                </div>
-              )}
-            </div>
-
-            <div>
-              <Input
-                label="Start Time"
-                type="time"
-                value={startTime}
-                min={policies.operatingHoursStart}
-                max={policies.operatingHoursEnd}
-                onChange={(e) => {
-                  const newStart = e.target.value;
-                  setStartTime(newStart);
-                  if (newStart && (!endTime || endTime <= newStart)) {
-                    const [h, m] = newStart.split(":").map(Number);
-                    const total = h * 60 + m + (policies.defaultDurationMin || 30);
-                    const endH = Math.floor(total / 60);
-                    const endM = total % 60;
-                    const calculatedEnd = `${String(endH).padStart(2, "0")}:${String(endM).padStart(2, "0")}`;
-                    if (calculatedEnd <= policies.operatingHoursEnd) {
-                      setEndTime(calculatedEnd);
-                    }
-                  }
-                }}
-                required
-              />
-              <span className="text-[11px] text-slate-400 mt-1 block">
-                Opens: {policies.operatingHoursStart}
-              </span>
-            </div>
-
-            <div>
-              <Input
-                label="End Time"
-                type="time"
-                value={endTime}
-                min={policies.operatingHoursStart}
-                max={policies.operatingHoursEnd}
-                onChange={(e) => setEndTime(e.target.value)}
-                required
-              />
-              <span className="text-[11px] text-slate-400 mt-1 block">
-                Closes: {policies.operatingHoursEnd} (default {policies.defaultDurationMin}m)
-              </span>
-            </div>
-
-            {/* Recurring Series Option */}
-            <div className="sm:col-span-2 pt-2 border-t border-slate-100">
-              <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Repeat className="w-4 h-4 text-indigo-600" />
-                    <span className="font-bold text-xs text-slate-800">
-                      Recurring Meeting Series
-                    </span>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-200">
-                      Auto-Schedule Standups & Syncs
-                    </span>
-                  </div>
-                  <label className="relative inline-flex items-center cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={isRecurring}
-                      onChange={(e) => {
-                        setIsRecurring(e.target.checked);
-                        if (!e.target.checked) setRecurrencePreview(null);
-                      }}
-                      className="sr-only peer"
-                    />
-                    <div className="w-9 h-5 bg-slate-200 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
-                  </label>
-                </div>
-
-                {isRecurring && (
-                  <div className="space-y-3 pt-2 border-t border-slate-200/80 animate-in fade-in duration-200">
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <div>
-                        <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                          Frequency
-                        </label>
-                        <select
-                          value={recurrenceType}
-                          onChange={(e) => setRecurrenceType(e.target.value as RecurrenceType)}
-                          className="w-full text-xs rounded-lg border border-slate-200 bg-white p-2 text-slate-800 font-medium focus:ring-2 focus:ring-indigo-500"
-                        >
-                          <option value="DAILY">Daily</option>
-                          <option value="WEEKLY">Weekly</option>
-                          <option value="BI_WEEKLY">Every 2 Weeks (Bi-weekly)</option>
-                          <option value="MONTHLY">Monthly</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                          Repeat Every
-                        </label>
-                        <div className="flex items-center gap-1.5">
-                          <input
-                            type="number"
-                            min={1}
-                            max={12}
-                            value={repeatInterval}
-                            onChange={(e) => setRepeatInterval(Math.max(1, Number(e.target.value)))}
-                            className="w-20 text-xs rounded-lg border border-slate-200 bg-white p-2 text-slate-800 font-medium focus:ring-2 focus:ring-indigo-500"
-                          />
-                          <span className="text-xs text-slate-500">
-                            {recurrenceType === "DAILY" ? "day(s)" : recurrenceType === "MONTHLY" ? "month(s)" : "week(s)"}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                          Total Sessions
-                        </label>
-                        <input
-                          type="number"
-                          min={2}
-                          max={30}
-                          value={occurrencesCount}
-                          onChange={(e) => setOccurrencesCount(Math.max(2, Number(e.target.value)))}
-                          className="w-full text-xs rounded-lg border border-slate-200 bg-white p-2 text-slate-800 font-medium focus:ring-2 focus:ring-indigo-500"
-                          placeholder="e.g. 4 meetings"
-                        />
-                      </div>
-                    </div>
-
-                    {recurrenceType === "WEEKLY" && (
-                      <div>
-                        <label className="text-[11px] font-bold text-slate-600 block mb-1.5">
-                          Repeat on Days of Week
-                        </label>
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          {["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"].map((d) => {
-                            const isWeekendDay = d === "SATURDAY" || d === "SUNDAY";
-                            if (isWeekendDay && !policies.allowWeekend) return null;
-                            const isSelected = selectedDaysOfWeek.includes(d);
-                            return (
-                              <button
-                                key={d}
-                                type="button"
-                                onClick={() => {
-                                  setSelectedDaysOfWeek((prev) =>
-                                    prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]
-                                  );
-                                }}
-                                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer border ${
-                                  isSelected
-                                    ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
-                                    : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
-                                }`}
-                              >
-                                {d.slice(0, 3)}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="flex items-center justify-between pt-1">
-                      <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={skipConflictedDates}
-                          onChange={(e) => setSkipConflictedDates(e.target.checked)}
-                          className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                        />
-                        <span>Skip dates with room conflicts (keep available dates)</span>
-                      </label>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex justify-end pt-4 border-t border-slate-100">
-            <Button
-              variant="primary"
-              size="sm"
-              className="h-8.5 px-4 font-semibold shadow-indigo-600/20"
-              onClick={() => {
-                if (validateStep1()) setCurrentStep(2);
-              }}
-              rightIcon={<ChevronRight className="w-4 h-4" />}
-            >
-              Next: Select Room
-            </Button>
-          </div>
-        </Card>
-      )}
-
-      {/* STEP 2: Room Selection with Live Conflict Check */}
-      {currentStep === 2 && (
-        <Card className="space-y-5 p-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-emerald-600" />
-                <span>Step 2: Choose Room & Real-Time Conflict Detection</span>
-              </h3>
-              <p className="text-xs text-slate-500">
-                Checking availability for:{" "}
-                <span className="text-indigo-600 font-semibold">
-                  {date} ({startTime} - {endTime})
+            ) : (
+              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1">
+                <span>
+                  Booking as{" "}
+                  <strong className="font-semibold text-slate-700 dark:text-slate-200">
+                    {currentUser ? currentUser.name : "Current User"}
+                  </strong>
+                  {currentUser?.role ? ` (${currentUser.role})` : ""}
                 </span>
-              </p>
-            </div>
-            {checkingRooms && (
-              <span className="text-xs text-indigo-600 flex items-center gap-1.5 animate-pulse">
-                <Clock className="w-3.5 h-3.5 animate-spin" />
-                Validating room schedules...
-              </span>
+              </div>
             )}
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {rooms.map((room) => {
-              const avail = roomAvailabilities[room.roomId];
-              const isAvailable = avail ? avail.available : true;
-              const isSelected = selectedRoomId === room.roomId;
-              const isBoardroom = room.capacity >= 20;
+            {/* Optional Features Pill Bar (keeps Step 1 short & uncluttered) */}
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
+              <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">
+                Optional Enhancements
+              </span>
 
-              return (
-                <div
-                  key={room.roomId}
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
                   onClick={() => {
-                    if (isAvailable) setSelectedRoomId(room.roomId);
+                    const nextOpen = !showFindTimePanel;
+                    setShowFindTimePanel(nextOpen);
+                    if (nextOpen && suggestedSlots.length === 0) {
+                      handleFindBestSlots();
+                    }
                   }}
-                  className={`relative p-5 rounded-2xl border transition-all cursor-pointer select-none ${
-                    !isAvailable
-                      ? "opacity-60 bg-slate-50 border-rose-200 cursor-not-allowed"
-                      : isSelected
-                      ? "bg-indigo-50/70 border-indigo-500 shadow-md ring-2 ring-indigo-500/20"
-                      : "bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/50 shadow-xs"
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                    showFindTimePanel
+                      ? "bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300"
+                      : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600"
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h4 className="font-bold text-slate-900 text-base">{room.name}</h4>
-                      <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
-                        <MapPin className="w-3 h-3 text-slate-400" />
-                        {room.location}
-                      </p>
-                    </div>
+                  <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
+                  Find-a-Time
+                </button>
 
-                    <Badge variant={isAvailable ? "available" : "conflict"}>
-                      {isAvailable ? "Available" : "Occupied"}
-                    </Badge>
-                  </div>
-
-                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                    <span className="text-slate-600 flex items-center gap-1 font-medium">
-                      <Users className="w-3.5 h-3.5 text-slate-400" />
-                      Capacity: {room.capacity} seats
-                    </span>
-
-                    {isBoardroom ? (
-                      <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                        Admin Approval Req.
-                      </span>
-                    ) : (
-                      <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                        Auto-Confirmed
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Conflict Notice */}
-                  {!isAvailable && avail?.conflictReason && (
-                    <div className="mt-3 p-2 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-800 flex items-start gap-1.5 font-medium">
-                      <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5" />
-                      <span>{avail.conflictReason}</span>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Recurring Schedule Preview Inspection */}
-          {isRecurring && selectedRoomId && (
-            <div className="p-4 rounded-2xl border border-indigo-200/90 bg-indigo-50/40 space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                    <Repeat className="w-4 h-4 text-indigo-600" />
-                    Recurring Series Conflict Verification
-                  </h4>
-                  <p className="text-[11px] text-slate-500">
-                    Verify room availability across all {occurrencesCount} occurrences in {rooms.find(r => r.roomId === selectedRoomId)?.name}.
-                  </p>
-                </div>
-                <Button
+                <button
                   type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handlePreviewRecurrence(selectedRoomId)}
-                  isLoading={checkingRecurrence}
-                  className="bg-white text-xs h-7.5 px-3 border-indigo-200 text-indigo-700 hover:bg-indigo-50"
+                  onClick={() => setIsHybrid((prev) => !prev)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                    isHybrid
+                      ? "bg-sky-50 dark:bg-sky-950/50 border-sky-300 dark:border-sky-700 text-sky-700 dark:text-sky-300"
+                      : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600"
+                  }`}
                 >
-                  Verify All Occurrences
-                </Button>
+                  <Video className="w-3.5 h-3.5 text-sky-500" />
+                  Hybrid Video
+                  {isHybrid && <Check className="w-3 h-3" />}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsRecurring((prev) => {
+                      const next = !prev;
+                      if (!next) setRecurrencePreview(null);
+                      return next;
+                    });
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                    isRecurring
+                      ? "bg-indigo-50 dark:bg-indigo-950/50 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300"
+                      : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600"
+                  }`}
+                >
+                  <Repeat className="w-3.5 h-3.5 text-indigo-500" />
+                  Recurring
+                  {isRecurring && <Check className="w-3 h-3" />}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsPrivate((prev) => !prev)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                    isPrivate
+                      ? "bg-amber-50 dark:bg-amber-950/50 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300"
+                      : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600"
+                  }`}
+                >
+                  <Lock className="w-3.5 h-3.5 text-amber-500" />
+                  Confidential
+                  {isPrivate && <Check className="w-3 h-3" />}
+                </button>
               </div>
 
-              {recurrencePreview && (
-                <div className="space-y-2 pt-2 border-t border-indigo-100">
-                  <div className="flex items-center gap-3 text-xs">
-                    <span className="font-semibold text-slate-700">
-                      Total: {recurrencePreview.totalGenerated} dates
-                    </span>
-                    <span className="text-emerald-700 font-semibold bg-emerald-100/70 px-2 py-0.5 rounded-full text-[11px]">
-                      {recurrencePreview.clearCount} Clear
-                    </span>
-                    {recurrencePreview.conflictCount > 0 && (
-                      <span className="text-rose-700 font-semibold bg-rose-100/70 px-2 py-0.5 rounded-full text-[11px]">
-                        {recurrencePreview.conflictCount} Conflicts Detected
-                      </span>
-                    )}
-                  </div>
+              {/* Confidential inline indicator */}
+              {isPrivate && (
+                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 text-[11px] text-amber-800 dark:text-amber-300 animate-in fade-in duration-150">
+                  <Lock className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    Title, agenda, and video link will be hidden from non-participants on public room calendars.
+                  </span>
+                </div>
+              )}
 
-                  <div className="max-h-40 overflow-y-auto rounded-xl border border-slate-200 bg-white divide-y divide-slate-100 text-xs">
-                    {recurrencePreview.slots.map((slot, idx) => (
-                      <div
-                        key={idx}
-                        className={`p-2 px-3 flex items-center justify-between gap-2 ${
-                          slot.isAvailable ? "hover:bg-slate-50" : "bg-rose-50/40"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className="text-[11px] font-mono text-slate-400">
-                            #{idx + 1}
+              {/* Expandable Find-a-Time Panel */}
+              {showFindTimePanel && (
+                <div className="p-3.5 rounded-xl border border-emerald-200/90 dark:border-emerald-800/70 bg-emerald-50/40 dark:bg-emerald-950/20 space-y-2.5 animate-in fade-in duration-200">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                      Smart Slot Suggestions ({date})
+                    </span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={handleFindBestSlots}
+                      isLoading={findingSlots}
+                      className="h-7 text-[11px] bg-white dark:bg-slate-900 border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-300"
+                    >
+                      Refresh Slots
+                    </Button>
+                  </div>
+                  {suggestedSlots.length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {suggestedSlots.slice(0, 6).map((slot, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => applySuggestedSlot(slot)}
+                          className="px-2.5 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-left text-[11px] cursor-pointer transition-colors"
+                        >
+                          <span className="font-bold text-emerald-700 dark:text-emerald-300">
+                            {slot.startTime.slice(11, 16)}–{slot.endTime.slice(11, 16)}
                           </span>
-                          <span className="font-medium text-slate-800">
-                            {new Date(slot.startTime).toLocaleDateString(undefined, {
-                              weekday: "short",
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            })}
+                          <span className="text-slate-600 dark:text-slate-400 ml-1.5">
+                            &bull; {slot.recommendedRoomName}
                           </span>
-                          <span className="text-slate-400 font-mono text-[11px]">
-                            {slot.startTime.slice(11, 16)} - {slot.endTime.slice(11, 16)}
-                          </span>
-                        </div>
-                        <div>
-                          {slot.isAvailable ? (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                              <Check className="w-3 h-3 text-emerald-600" />
-                              Available
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200">
-                              <AlertTriangle className="w-3 h-3 text-rose-600" />
-                              {slot.conflictReason || "Conflict"}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    ))}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    !findingSlots && (
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Click &ldquo;Refresh Slots&rdquo; to find open rooms and times for {date}.
+                      </p>
+                    )
+                  )}
+                </div>
+              )}
+
+              {/* Expandable Hybrid Video Panel */}
+              {isHybrid && (
+                <div className="p-3.5 rounded-xl border border-sky-200/90 dark:border-sky-800/70 bg-sky-50/40 dark:bg-sky-950/20 grid grid-cols-1 sm:grid-cols-3 gap-3 animate-in fade-in duration-200">
+                  <Select
+                    label="Video Provider"
+                    value={videoProvider}
+                    onChange={(e) =>
+                      setVideoProvider(e.target.value as "ZOOM" | "TEAMS" | "GOOGLE_MEET")
+                    }
+                  >
+                    <option value="ZOOM">Zoom Meeting</option>
+                    <option value="TEAMS">Microsoft Teams</option>
+                    <option value="GOOGLE_MEET">Google Meet</option>
+                  </Select>
+                  <div className="sm:col-span-2">
+                    <Input
+                      label="Join URL (Optional)"
+                      type="url"
+                      value={meetingLink}
+                      onChange={(e) => setMeetingLink(e.target.value)}
+                      placeholder="Leave blank to auto-generate link"
+                    />
                   </div>
                 </div>
               )}
-            </div>
-          )}
 
-          <div className="flex items-center justify-between pt-4 border-t border-slate-100">
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8.5 px-4 font-semibold"
-              onClick={() => setCurrentStep(1)}
-              leftIcon={<ChevronLeft className="w-4 h-4" />}
-            >
-              Back
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              className="h-8.5 px-4 font-semibold shadow-indigo-600/20"
-              onClick={() => {
-                if (validateStep2()) setCurrentStep(3);
-              }}
-              rightIcon={<ChevronRight className="w-4 h-4" />}
-            >
-              Next: Logistics & Staff
-            </Button>
-          </div>
-        </Card>
-      )}
-
-      {/* STEP 3: Equipment & Staff */}
-      {currentStep === 3 && (
-        <Card className="space-y-6 p-6">
-          <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <Layers className="w-4 h-4 text-violet-600" />
-            <span>Step 3: Materials, Equipment & Support Staff</span>
-          </h3>
-
-          {/* Section A: Materials */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                <Wrench className="w-3.5 h-3.5 text-indigo-600" />
-                Equipment & Catering Requests
-              </h4>
-              <span className="text-[11px] text-slate-500">Reserved upon booking</span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {materials.map((mat) => {
-                const currentQty = selectedMaterials[mat.materialId] || 0;
-                return (
-                  <div
-                    key={mat.materialId}
-                    className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-3 shadow-xs"
-                  >
+              {/* Expandable Recurring Series Panel */}
+              {isRecurring && (
+                <div className="p-3.5 rounded-xl border border-indigo-200/90 dark:border-indigo-800/70 bg-indigo-50/40 dark:bg-indigo-950/20 space-y-3 animate-in fade-in duration-200">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <p className="text-xs font-semibold text-slate-900">{mat.name}</p>
-                      <p className="text-[11px] text-slate-500">
-                        Available in stock:{" "}
-                        <span className="text-indigo-600 font-bold">
-                          {mat.quantityAvailable}
-                        </span>
-                      </p>
+                      <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">
+                        Frequency
+                      </label>
+                      <select
+                        value={recurrenceType}
+                        onChange={(e) => setRecurrenceType(e.target.value as RecurrenceType)}
+                        className="w-full text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2 text-slate-800 dark:text-slate-200 font-medium focus:ring-2 focus:ring-indigo-500"
+                      >
+                        <option value="DAILY">Daily</option>
+                        <option value="WEEKLY">Weekly</option>
+                        <option value="BI_WEEKLY">Bi-weekly</option>
+                        <option value="MONTHLY">Monthly</option>
+                      </select>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (currentQty > 0) {
-                            setSelectedMaterials({
-                              ...selectedMaterials,
-                              [mat.materialId]: currentQty - 1,
-                            });
-                          }
-                        }}
-                        className="w-7 h-7 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 flex items-center justify-center font-bold shadow-xs cursor-pointer"
-                      >
-                        -
-                      </button>
-                      <span className="w-5 text-center text-xs font-bold text-slate-900">
-                        {currentQty}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (currentQty < mat.quantityAvailable) {
-                            setSelectedMaterials({
-                              ...selectedMaterials,
-                              [mat.materialId]: currentQty + 1,
-                            });
-                          } else {
-                            toast.warning("Stock Limit", `Only ${mat.quantityAvailable} available.`);
-                          }
-                        }}
-                        className="w-7 h-7 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 flex items-center justify-center font-bold shadow-xs cursor-pointer"
-                      >
-                        +
-                      </button>
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">
+                        Repeat Every
+                      </label>
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="number"
+                          min={1}
+                          max={12}
+                          value={repeatInterval}
+                          onChange={(e) => setRepeatInterval(Math.max(1, Number(e.target.value)))}
+                          className="w-16 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2 text-slate-800 dark:text-slate-200 font-medium focus:ring-2 focus:ring-indigo-500"
+                        />
+                        <span className="text-xs text-slate-500 dark:text-slate-400">
+                          {recurrenceType === "DAILY"
+                            ? "day(s)"
+                            : recurrenceType === "MONTHLY"
+                            ? "month(s)"
+                            : "week(s)"}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">
+                        Total Sessions
+                      </label>
+                      <input
+                        type="number"
+                        min={2}
+                        max={30}
+                        value={occurrencesCount}
+                        onChange={(e) => setOccurrencesCount(Math.max(2, Number(e.target.value)))}
+                        className="w-full text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2 text-slate-800 dark:text-slate-200 font-medium focus:ring-2 focus:ring-indigo-500"
+                      />
                     </div>
                   </div>
-                );
-              })}
+
+                  {recurrenceType === "WEEKLY" && (
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1.5">
+                        Days of Week
+                      </label>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {[
+                          "MONDAY",
+                          "TUESDAY",
+                          "WEDNESDAY",
+                          "THURSDAY",
+                          "FRIDAY",
+                          "SATURDAY",
+                          "SUNDAY",
+                        ].map((d) => {
+                          const isWeekendDay = d === "SATURDAY" || d === "SUNDAY";
+                          if (isWeekendDay && !policies.allowWeekend) return null;
+                          const isSelected = selectedDaysOfWeek.includes(d);
+                          return (
+                            <button
+                              key={d}
+                              type="button"
+                              onClick={() => {
+                                setSelectedDaysOfWeek((prev) =>
+                                  prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]
+                                );
+                              }}
+                              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer border ${
+                                isSelected
+                                  ? "bg-indigo-600 text-white border-indigo-600"
+                                  : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50"
+                              }`}
+                            >
+                              {d.slice(0, 3)}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer pt-0.5">
+                    <input
+                      type="checkbox"
+                      checked={skipConflictedDates}
+                      onChange={(e) => setSkipConflictedDates(e.target.checked)}
+                      className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    />
+                    <span>Skip dates with room conflicts (keep available dates)</span>
+                  </label>
+                </div>
+              )}
             </div>
           </div>
+        )}
 
-          {/* Section B: Staff */}
-          <div className="space-y-3 pt-4 border-t border-slate-100">
-            <div className="flex items-center justify-between">
-              <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                <Users className="w-3.5 h-3.5 text-violet-600" />
-                Support Staff (Technicians, Receptionists, Facilitators)
-              </h4>
-              <span className="text-[11px] text-emerald-700 font-semibold">
-                Filtered: Free during this slot
-              </span>
+        {/* STEP 2: Room Selection with Live Conflict Check */}
+        {currentStep === 2 && (
+          <div className="space-y-4 animate-in fade-in duration-200">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Real-time availability for{" "}
+                <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+                  {date} ({startTime}–{endTime})
+                </span>
+              </p>
+              {checkingRooms && (
+                <span className="text-xs text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 animate-spin" />
+                  Checking availability...
+                </span>
+              )}
             </div>
 
-            {availableStaff.length === 0 ? (
-              <p className="text-xs text-slate-500 italic">
-                No support personnel available for this time window.
-              </p>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {availableStaff.map((staff) => {
-                  const isAssigned = staff.staffId in selectedStaff;
-                  return (
-                    <div
-                      key={staff.staffId}
-                      className={`p-3.5 rounded-xl border transition-all flex items-center justify-between gap-3 ${
-                        isAssigned
-                          ? "bg-violet-50/80 border-violet-300"
-                          : "bg-slate-50/70 border-slate-200"
+            {/* Compact Filter Pills (Sites + Accessibility) */}
+            <div className="flex flex-wrap items-center gap-1.5 pb-1">
+              {uniqueSites.length > 1 && (
+                <>
+                  <Globe className="w-3.5 h-3.5 text-slate-400 mr-0.5" />
+                  {["ALL", ...uniqueSites].map((site) => (
+                    <button
+                      key={site}
+                      type="button"
+                      onClick={() => setSiteFilter(site)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                        siteFilter === site
+                          ? "bg-indigo-600 text-white border-indigo-600"
+                          : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-300"
                       }`}
                     >
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <p className="text-xs font-semibold text-slate-900">{staff.name}</p>
-                          <Badge variant="neutral" withDot={false}>
-                            {staff.role}
-                          </Badge>
-                        </div>
-                        {staff.skill && (
-                          <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-1">
-                            {staff.skill}
+                      {site === "ALL" ? "All Sites" : site}
+                    </button>
+                  ))}
+                  <span className="h-4 w-px bg-slate-200 dark:bg-slate-700 mx-1" />
+                </>
+              )}
+
+              {[
+                { label: "Wheelchair", active: requireWheelchair, toggle: () => setRequireWheelchair((v) => !v) },
+                { label: "Hearing Loop", active: requireHearingLoop, toggle: () => setRequireHearingLoop((v) => !v) },
+                { label: "Braille", active: requireBraille, toggle: () => setRequireBraille((v) => !v) },
+              ].map((filter) => (
+                <button
+                  key={filter.label}
+                  type="button"
+                  onClick={filter.toggle}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                    filter.active
+                      ? "bg-indigo-600 text-white border-indigo-600"
+                      : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-300"
+                  }`}
+                >
+                  {filter.label}
+                </button>
+              ))}
+            </div>
+
+            {filteredRooms.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-700 p-8 text-center space-y-2">
+                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                  No rooms match these filters
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Try clearing site or accessibility filters to see more spaces.
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setSiteFilter("ALL");
+                    setRequireWheelchair(false);
+                    setRequireHearingLoop(false);
+                    setRequireBraille(false);
+                  }}
+                >
+                  Reset Filters
+                </Button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {filteredRooms.map((room) => {
+                  const avail = roomAvailabilities[room.roomId];
+                  const isAvailable = avail ? avail.available : true;
+                  const isSelected = selectedRoomId === room.roomId;
+                  const isBoardroom = room.capacity >= policies.approvalThresholdCapacity;
+
+                  return (
+                    <div
+                      key={room.roomId}
+                      onClick={() => {
+                        if (isAvailable) setSelectedRoomId(room.roomId);
+                      }}
+                      className={`relative p-4 rounded-xl border transition-all select-none ${
+                        !isAvailable
+                          ? "opacity-75 bg-slate-50 dark:bg-slate-900/50 border-rose-200 dark:border-rose-900/60 cursor-not-allowed"
+                          : isSelected
+                          ? "bg-indigo-50/70 dark:bg-indigo-950/40 border-indigo-500 ring-2 ring-indigo-500/20 cursor-pointer"
+                          : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700 cursor-pointer"
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h4 className="font-bold text-slate-900 dark:text-white text-sm truncate">
+                            {room.name}
+                          </h4>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-0.5 truncate">
+                            <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
+                            <span className="truncate">{room.location}</span>
                           </p>
+                        </div>
+
+                        <Badge variant={isAvailable ? "available" : "conflict"}>
+                          {isAvailable ? "Available" : "Occupied"}
+                        </Badge>
+                      </div>
+
+                      <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                        <span className="text-slate-600 dark:text-slate-300 flex items-center gap-1 font-medium">
+                          <Users className="w-3.5 h-3.5 text-slate-400" />
+                          {room.capacity} seats
+                        </span>
+
+                        {isBoardroom ? (
+                          <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 px-2 py-0.5 rounded-md border border-amber-200/80 dark:border-amber-800/70">
+                            Approval Req.
+                          </span>
+                        ) : (
+                          <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-md border border-emerald-200/80 dark:border-emerald-800/70">
+                            Auto-Confirm
+                          </span>
                         )}
                       </div>
 
-                      <Button
-                        size="sm"
-                        variant={isAssigned ? "danger" : "outline"}
-                        onClick={() => {
-                          if (isAssigned) {
-                            const updated = { ...selectedStaff };
-                            delete updated[staff.staffId];
-                            setSelectedStaff(updated);
-                          } else {
-                            setSelectedStaff({
-                              ...selectedStaff,
-                              [staff.staffId]: staff.role,
-                            });
-                          }
-                        }}
-                      >
-                        {isAssigned ? "Remove" : "Assign"}
-                      </Button>
+                      {/* Conflict Notice + Waitlist Option */}
+                      {!isAvailable && avail?.conflictReason && (
+                        <div className="mt-2.5 p-2 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/70 text-[11px] text-rose-800 dark:text-rose-300 space-y-1.5 font-medium">
+                          <div className="flex items-start gap-1.5">
+                            <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5" />
+                            <span>{avail.conflictReason}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleJoinWaitlist(room);
+                            }}
+                            className="px-2 py-1 rounded-md bg-white dark:bg-slate-900 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950 text-[10px] font-bold cursor-pointer"
+                          >
+                            Join Waitlist (Auto-Book if Cancelled)
+                          </button>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
               </div>
             )}
-          </div>
 
-          {/* Section C: Attendees */}
-          <div className="space-y-3 pt-4 border-t border-slate-100">
-            <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-              <Users className="w-3.5 h-3.5 text-indigo-600" />
-              Invite Attendees
-            </h4>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              {users.map((u) => {
-                const isSelected = selectedAttendees.includes(u.userId);
-                return (
-                  <button
-                    key={u.userId}
+            {/* Recurring Schedule Preview Inspection */}
+            {isRecurring && selectedRoomId && (
+              <div className="p-4 rounded-xl border border-indigo-200/90 dark:border-indigo-800/70 bg-indigo-50/40 dark:bg-indigo-950/20 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                      <Repeat className="w-3.5 h-3.5 text-indigo-600" />
+                      Recurring Series Availability Check
+                    </h4>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Check all {occurrencesCount} occurrences in{" "}
+                      {rooms.find((r) => r.roomId === selectedRoomId)?.name}.
+                    </p>
+                  </div>
+                  <Button
                     type="button"
-                    onClick={() => {
-                      if (isSelected) {
-                        setSelectedAttendees(selectedAttendees.filter((id) => id !== u.userId));
-                      } else {
-                        setSelectedAttendees([...selectedAttendees, u.userId]);
-                      }
-                    }}
-                    className={`p-2.5 rounded-xl border text-left text-xs transition-all cursor-pointer flex items-center justify-between shadow-xs ${
-                      isSelected
-                        ? "bg-indigo-50 border-indigo-300 text-indigo-700 font-semibold"
-                        : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-                    }`}
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handlePreviewRecurrence(selectedRoomId)}
+                    isLoading={checkingRecurrence}
+                    className="bg-white dark:bg-slate-900 text-xs h-7.5 px-3 border-indigo-200 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300"
                   >
-                    <span className="line-clamp-1">{u.name}</span>
-                    {isSelected && <Check className="w-3.5 h-3.5 text-indigo-600 shrink-0" />}
-                  </button>
-                );
-              })}
-            </div>
+                    Verify Occurrences
+                  </Button>
+                </div>
+
+                {recurrencePreview && (
+                  <div className="space-y-2 pt-2 border-t border-indigo-100 dark:border-indigo-900/60">
+                    <div className="flex items-center gap-2.5 text-xs flex-wrap">
+                      <span className="font-semibold text-slate-700 dark:text-slate-200">
+                        Total: {recurrencePreview.totalGenerated} dates
+                      </span>
+                      <span className="text-emerald-700 dark:text-emerald-300 font-semibold bg-emerald-100/70 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full text-[11px]">
+                        {recurrencePreview.clearCount} Clear
+                      </span>
+                      {recurrencePreview.conflictCount > 0 && (
+                        <span className="text-rose-700 dark:text-rose-300 font-semibold bg-rose-100/70 dark:bg-rose-950/60 px-2 py-0.5 rounded-full text-[11px]">
+                          {recurrencePreview.conflictCount} Conflicts
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="max-h-36 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                      {recurrencePreview.slots.map((slot, idx) => (
+                        <div
+                          key={idx}
+                          className={`p-2 px-3 flex items-center justify-between gap-2 ${
+                            slot.isAvailable ? "" : "bg-rose-50/40 dark:bg-rose-950/20"
+                          }`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="text-[11px] font-mono text-slate-400">#{idx + 1}</span>
+                            <span className="font-medium text-slate-800 dark:text-slate-200">
+                              {new Date(slot.startTime).toLocaleDateString(undefined, {
+                                weekday: "short",
+                                month: "short",
+                                day: "numeric",
+                              })}
+                            </span>
+                            <span className="text-slate-400 font-mono text-[11px]">
+                              {slot.startTime.slice(11, 16)}–{slot.endTime.slice(11, 16)}
+                            </span>
+                          </div>
+                          {slot.isAvailable ? (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                              <Check className="w-3 h-3" />
+                              Available
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 dark:text-rose-300">
+                              <AlertTriangle className="w-3 h-3" />
+                              {slot.conflictReason || "Conflict"}
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
+        )}
 
-          <div className="flex items-center justify-between pt-4 border-t border-slate-100">
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8.5 px-4 font-semibold"
-              onClick={() => setCurrentStep(2)}
-              leftIcon={<ChevronLeft className="w-4 h-4" />}
-            >
-              Back
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              className="h-8.5 px-4 font-semibold shadow-indigo-600/20"
-              onClick={() => setCurrentStep(4)}
-              rightIcon={<ChevronRight className="w-4 h-4" />}
-            >
-              Next: Review & Confirm
-            </Button>
-          </div>
-        </Card>
-      )}
-
-      {/* STEP 4: Review & Final Confirmation */}
-      {currentStep === 4 && (
-        <Card className="space-y-6 p-6">
-          <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            <span>Step 4: Review Meeting Summary</span>
-          </h3>
-
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
-              <div>
-                <h4 className="text-lg font-bold text-slate-900">{title}</h4>
-                {purpose && <p className="text-xs text-slate-600 mt-0.5">{purpose}</p>}
+        {/* STEP 3: Equipment, Staff & Attendees */}
+        {currentStep === 3 && (
+          <div className="space-y-6 animate-in fade-in duration-200">
+            {/* Section A: Materials */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
+                  <Wrench className="w-3.5 h-3.5 text-indigo-500" />
+                  Equipment & Catering
+                </h4>
+                <span className="text-[11px] text-slate-400">Optional</span>
               </div>
 
-              {selectedRoom && selectedRoom.capacity >= 20 ? (
-                <Badge variant="pending">Will Require Admin Approval</Badge>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {materials.map((mat) => {
+                  const currentQty = selectedMaterials[mat.materialId] || 0;
+                  return (
+                    <div
+                      key={mat.materialId}
+                      className={`p-3 rounded-xl border flex items-center justify-between gap-3 transition-colors ${
+                        currentQty > 0
+                          ? "bg-indigo-50/50 dark:bg-indigo-950/30 border-indigo-200 dark:border-indigo-800"
+                          : "bg-slate-50/70 dark:bg-slate-900/50 border-slate-200/80 dark:border-slate-800"
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                          {mat.name}
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {mat.quantityAvailable} in stock
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (currentQty > 0) {
+                              setSelectedMaterials({
+                                ...selectedMaterials,
+                                [mat.materialId]: currentQty - 1,
+                              });
+                            }
+                          }}
+                          className="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center font-bold cursor-pointer"
+                        >
+                          -
+                        </button>
+                        <span className="w-5 text-center text-xs font-bold text-slate-900 dark:text-white">
+                          {currentQty}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (currentQty < mat.quantityAvailable) {
+                              setSelectedMaterials({
+                                ...selectedMaterials,
+                                [mat.materialId]: currentQty + 1,
+                              });
+                            } else {
+                              toast.warning("Stock Limit", `Only ${mat.quantityAvailable} available.`);
+                            }
+                          }}
+                          className="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center font-bold cursor-pointer"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Section B: Support Staff */}
+            <div className="space-y-2.5 pt-4 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
+                  <Users className="w-3.5 h-3.5 text-violet-500" />
+                  Support Staff
+                </h4>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-7 text-[11px]"
+                  onClick={async () => {
+                    if (!date || !startTime || !endTime) return;
+                    const start = `${date}T${startTime}:00`;
+                    const end = `${date}T${endTime}:00`;
+                    try {
+                      const ranked = await api.staff.getRecommended(start, end);
+                      if (ranked && ranked.length > 0) {
+                        const pick = ranked[0];
+                        setSelectedStaff({ ...selectedStaff, [pick.staffId]: pick.role });
+                        toast.success(
+                          "Balanced Staff Selected",
+                          `${pick.name} (${pick.weeklyAssignedHours ?? 0}h this week) auto-assigned.`
+                        );
+                      } else {
+                        toast.warning("No Staff Available", "No free support staff in this time window.");
+                      }
+                    } catch {
+                      toast.error("Failed", "Could not run workload recommendation.");
+                    }
+                  }}
+                >
+                  Auto-Select Balanced Staff
+                </Button>
+              </div>
+
+              {availableStaff.length === 0 ? (
+                <p className="text-xs text-slate-500 dark:text-slate-400 italic">
+                  No support personnel available for this time window.
+                </p>
               ) : (
-                <Badge variant="confirmed">Will Auto-Confirm</Badge>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {availableStaff.map((staff) => {
+                    const isAssigned = staff.staffId in selectedStaff;
+                    return (
+                      <div
+                        key={staff.staffId}
+                        className={`p-3 rounded-xl border transition-all flex items-center justify-between gap-2.5 ${
+                          isAssigned
+                            ? "bg-violet-50/70 dark:bg-violet-950/30 border-violet-300 dark:border-violet-800"
+                            : "bg-slate-50/70 dark:bg-slate-900/50 border-slate-200/80 dark:border-slate-800"
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                              {staff.name}
+                            </p>
+                            <Badge variant="neutral" withDot={false}>
+                              {staff.role}
+                            </Badge>
+                            <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                              {staff.weeklyAssignedHours ?? 0}h/wk
+                            </span>
+                          </div>
+                          {(staff.skill || staff.certifications) && (
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">
+                              {[staff.skill, staff.certifications].filter(Boolean).join(" • ")}
+                            </p>
+                          )}
+                        </div>
+
+                        <Button
+                          size="sm"
+                          variant={isAssigned ? "danger" : "outline"}
+                          className="h-7 text-[11px] px-2.5 shrink-0"
+                          onClick={() => {
+                            if (isAssigned) {
+                              const updated = { ...selectedStaff };
+                              delete updated[staff.staffId];
+                              setSelectedStaff(updated);
+                            } else {
+                              setSelectedStaff({
+                                ...selectedStaff,
+                                [staff.staffId]: staff.role,
+                              });
+                            }
+                          }}
+                        >
+                          {isAssigned ? "Remove" : "Assign"}
+                        </Button>
+                      </div>
+                    );
+                  })}
+                </div>
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-700">
-              <div>
-                <span className="text-slate-500 block">Date & Time:</span>
-                <span className="font-bold text-slate-900">
-                  {date} ({startTime} - {endTime})
-                </span>
+            {/* Section C: Invite Attendees */}
+            <div className="space-y-2.5 pt-4 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
+                  <Users className="w-3.5 h-3.5 text-indigo-500" />
+                  Invite Attendees
+                </h4>
+                {selectedRoom && (
+                  <span
+                    className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                      selectedAttendees.length >= selectedRoom.capacity
+                        ? "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
+                        : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                    }`}
+                  >
+                    {selectedAttendees.length} / {selectedRoom.capacity} seats
+                  </span>
+                )}
               </div>
 
-              <div>
-                <span className="text-slate-500 block">Selected Space:</span>
-                <span className="font-bold text-slate-900">
-                  {selectedRoom?.name} ({selectedRoom?.location}, {selectedRoom?.capacity} seats)
-                </span>
-              </div>
+              {users.length > 6 && (
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={attendeeSearch}
+                    onChange={(e) => setAttendeeSearch(e.target.value)}
+                    placeholder="Filter people by name, email, or department..."
+                    className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400"
+                  />
+                </div>
+              )}
 
-              <div>
-                <span className="text-slate-500 block">Equipment Reserved:</span>
-                <span className="font-bold text-slate-900">
-                  {Object.entries(selectedMaterials).filter(([, q]) => q > 0).length > 0
-                    ? Object.entries(selectedMaterials)
-                        .filter(([, q]) => q > 0)
-                        .map(([id, q]) => {
-                          const m = materials.find((mat) => mat.materialId === Number(id));
-                          return `${m?.name} (${q})`;
-                        })
-                        .join(", ")
-                    : "None requested"}
-                </span>
-              </div>
-
-              <div>
-                <span className="text-slate-500 block">Staff Assigned:</span>
-                <span className="font-bold text-slate-900">
-                  {Object.keys(selectedStaff).length > 0
-                    ? Object.keys(selectedStaff)
-                        .map((id) => {
-                          const s = availableStaff.find((st) => st.staffId === Number(id));
-                          return `${s?.name} (${s?.role})`;
-                        })
-                        .join(", ")
-                    : "None assigned"}
-                </span>
-              </div>
-
-              <div className="sm:col-span-2">
-                <span className="text-slate-500 block">Invited Participants:</span>
-                <span className="font-bold text-slate-900">
-                  {selectedAttendees.length > 0
-                    ? selectedAttendees
-                        .map((id) => users.find((u) => u.userId === id)?.name)
-                        .join(", ")
-                    : "None"}
-                </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                {filteredUsers.map((u) => {
+                  const isSelected = selectedAttendees.includes(u.userId);
+                  return (
+                    <button
+                      key={u.userId}
+                      type="button"
+                      onClick={() => {
+                        if (isSelected) {
+                          setSelectedAttendees(selectedAttendees.filter((id) => id !== u.userId));
+                        } else {
+                          if (selectedRoom && selectedAttendees.length >= selectedRoom.capacity) {
+                            toast.error(
+                              "Room Capacity Reached",
+                              `${selectedRoom.name} holds at most ${selectedRoom.capacity} attendees.`
+                            );
+                            return;
+                          }
+                          setSelectedAttendees([...selectedAttendees, u.userId]);
+                        }
+                      }}
+                      className={`px-3 py-2 rounded-xl border text-left text-xs transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                        isSelected
+                          ? "bg-indigo-50 dark:bg-indigo-950/50 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 font-semibold"
+                          : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                      }`}
+                    >
+                      <span className="truncate">{u.name}</span>
+                      {isSelected && <Check className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
+        )}
 
-          <div className="flex items-center justify-between pt-4 border-t border-slate-100">
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8.5 px-4 font-semibold"
-              onClick={() => setCurrentStep(3)}
-              leftIcon={<ChevronLeft className="w-4 h-4" />}
-            >
-              Back
-            </Button>
-            <Button
-              variant="success"
-              size="sm"
-              className="h-8.5 px-4 font-semibold shadow-emerald-600/20"
-              onClick={handleSubmit}
-              isLoading={submitting}
-              leftIcon={<Check className="w-4 h-4" />}
-            >
-              Confirm & Book Meeting
-            </Button>
+        {/* STEP 4: Review & Final Confirmation */}
+        {currentStep === 4 && (
+          <div className="space-y-4 animate-in fade-in duration-200">
+            <div className="p-5 rounded-2xl bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 border-b border-slate-200/80 dark:border-slate-800 pb-3.5">
+                <div className="space-y-1">
+                  <h4 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                    {title}
+                  </h4>
+                  {purpose && (
+                    <p className="text-xs text-slate-600 dark:text-slate-400 whitespace-pre-line">
+                      {purpose}
+                    </p>
+                  )}
+                  {(isHybrid || isRecurring || isPrivate) && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {isHybrid && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
+                          <Video className="w-3 h-3" />
+                          {videoProvider.replace("_", " ")}
+                        </span>
+                      )}
+                      {isRecurring && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                          <Repeat className="w-3 h-3" />
+                          {recurrenceType} &bull; {occurrencesCount} sessions
+                        </span>
+                      )}
+                      {isPrivate && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                          <Lock className="w-3 h-3" />
+                          Confidential
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="shrink-0">
+                  {selectedRoom && selectedRoom.capacity >= policies.approvalThresholdCapacity ? (
+                    <Badge variant="pending">Requires Admin Approval</Badge>
+                  ) : (
+                    <Badge variant="confirmed">Auto-Confirmed</Badge>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+                <div>
+                  <span className="text-slate-500 dark:text-slate-400 block mb-0.5">Date & Time</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">
+                    {date} ({startTime} – {endTime})
+                  </span>
+                </div>
+
+                <div>
+                  <span className="text-slate-500 dark:text-slate-400 block mb-0.5">Meeting Room</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">
+                    {selectedRoom?.name} ({selectedRoom?.location}, {selectedRoom?.capacity} seats)
+                  </span>
+                </div>
+
+                <div>
+                  <span className="text-slate-500 dark:text-slate-400 block mb-0.5">Organizer</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">
+                    {selectedOrganizer ? `${selectedOrganizer.name} (${selectedOrganizer.role})` : "Current User"}
+                  </span>
+                </div>
+
+                <div>
+                  <span className="text-slate-500 dark:text-slate-400 block mb-0.5">Equipment Reserved</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">
+                    {Object.entries(selectedMaterials).filter(([, q]) => q > 0).length > 0
+                      ? Object.entries(selectedMaterials)
+                          .filter(([, q]) => q > 0)
+                          .map(([id, q]) => {
+                            const m = materials.find((mat) => mat.materialId === Number(id));
+                            return `${m?.name} (${q})`;
+                          })
+                          .join(", ")
+                      : "None"}
+                  </span>
+                </div>
+
+                <div>
+                  <span className="text-slate-500 dark:text-slate-400 block mb-0.5">Support Staff</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">
+                    {Object.keys(selectedStaff).length > 0
+                      ? Object.keys(selectedStaff)
+                          .map((id) => {
+                            const s = availableStaff.find((st) => st.staffId === Number(id));
+                            return `${s?.name} (${s?.role})`;
+                          })
+                          .join(", ")
+                      : "None"}
+                  </span>
+                </div>
+
+                <div>
+                  <span className="text-slate-500 dark:text-slate-400 block mb-0.5">
+                    Invited Participants ({selectedAttendees.length})
+                  </span>
+                  <span className="font-semibold text-slate-900 dark:text-white">
+                    {selectedAttendees.length > 0
+                      ? selectedAttendees
+                          .map((id) => users.find((u) => u.userId === id)?.name)
+                          .filter(Boolean)
+                          .join(", ")
+                      : "None"}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 px-1">
+              <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+              <span>
+                Click any completed step above to make quick adjustments before confirming.
+              </span>
+            </div>
           </div>
-        </Card>
-      )}
+        )}
+      </div>
+
+      {/* PINNED BOTTOM ACTION FOOTER */}
+      <div className="shrink-0 px-6 py-3.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/80 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-9 px-3.5 font-semibold"
+            onClick={handleSecondaryAction}
+            leftIcon={currentStep > 1 ? <ChevronLeft className="w-4 h-4" /> : undefined}
+          >
+            {currentStep === 1 ? "Cancel" : "Back"}
+          </Button>
+          <span className="text-xs text-slate-400 dark:text-slate-500 hidden sm:inline font-medium">
+            Step {currentStep} of 4
+          </span>
+        </div>
+
+        {currentStep < 4 ? (
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            className="h-9 px-4 font-semibold shadow-indigo-600/20"
+            onClick={handlePrimaryAction}
+            rightIcon={<ChevronRight className="w-4 h-4" />}
+          >
+            {currentStep === 1
+              ? "Next: Select Room"
+              : currentStep === 2
+              ? "Next: Logistics"
+              : "Next: Review"}
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="success"
+            size="sm"
+            className="h-9 px-4 font-semibold shadow-emerald-600/20"
+            onClick={handleSubmit}
+            isLoading={submitting}
+            leftIcon={<Check className="w-4 h-4" />}
+          >
+            Confirm & Book Meeting
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

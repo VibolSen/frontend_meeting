@@ -2,10 +2,11 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, LayoutDashboard, BarChart3, CheckSquare } from "lucide-react";
+import { AlertTriangle, LayoutDashboard, BarChart3, CheckSquare, IdCard } from "lucide-react";
 import { api, DashboardSummary, User, Meeting } from "@/lib/api";
 import { MeetingDetailsModal } from "@/components/meetings/MeetingDetailsModal";
 import { BookingModal } from "@/components/BookingModal";
+import { EventAndVisitorCenter } from "@/components/events/EventAndVisitorCenter";
 import {
   DashboardHeader,
   DashboardKpiGrid,
@@ -26,7 +27,7 @@ export function DashboardView({ currentUser, onNavigate }: DashboardViewProps) {
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState<string | null>(null);
 
-  const [dashboardTab, setDashboardTab] = useState<"overview" | "analytics" | "actions">("overview");
+  const [dashboardTab, setDashboardTab] = useState<"overview" | "analytics" | "events" | "actions">("overview");
 
   // In-place Meeting Details Inspection Modal
   const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
@@ -153,6 +154,19 @@ export function DashboardView({ currentUser, onNavigate }: DashboardViewProps) {
 
         <button
           type="button"
+          onClick={() => setDashboardTab("events")}
+          className={`px-3.5 py-1.5 rounded-xl font-bold text-xs transition-all cursor-pointer flex items-center gap-2 ${
+            dashboardTab === "events"
+              ? "bg-indigo-600 text-white shadow-xs"
+              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+          }`}
+        >
+          <IdCard className="w-3.5 h-3.5" />
+          <span>Events, Visitors &amp; Safety</span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => setDashboardTab("actions")}
           className={`px-3.5 py-1.5 rounded-xl font-bold text-xs transition-all cursor-pointer flex items-center gap-2 ${
             dashboardTab === "actions"
@@ -205,6 +219,8 @@ export function DashboardView({ currentUser, onNavigate }: DashboardViewProps) {
       )}
 
       {dashboardTab === "analytics" && <FacilityAnalyticsView />}
+
+      {dashboardTab === "events" && <EventAndVisitorCenter />}
 
       {dashboardTab === "actions" && (
         <MyActionItemsWidget

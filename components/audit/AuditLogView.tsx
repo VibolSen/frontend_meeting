@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { Shield, RefreshCw } from "lucide-react";
-import { api, AuditLog, AuditLogSummary } from "@/lib/api";
+import { api, AuditLog, AuditLogSummary, downloadAuthenticatedFile, formatLocalDateTime } from "@/lib/api";
 import { useToast } from "@/components/Toast";
 import { AuditLogStats } from "./AuditLogStats";
 import { AuditLogFilterBar } from "./AuditLogFilterBar";
@@ -54,11 +54,11 @@ export function AuditLogView({ embedded = false }: AuditLogViewProps = {}) {
       const now = new Date();
       let startDate: string | undefined;
       if (dateRange === "today") {
-        startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+        startDate = formatLocalDateTime(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
       } else if (dateRange === "7days") {
-        startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
+        startDate = formatLocalDateTime(new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000));
       } else if (dateRange === "30days") {
-        startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
+        startDate = formatLocalDateTime(new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000));
       }
 
       const res = await api.auditLogs.getAll({
@@ -99,11 +99,11 @@ export function AuditLogView({ embedded = false }: AuditLogViewProps = {}) {
       const now = new Date();
       let startDate: string | undefined;
       if (dateRange === "today") {
-        startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+        startDate = formatLocalDateTime(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
       } else if (dateRange === "7days") {
-        startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
+        startDate = formatLocalDateTime(new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000));
       } else if (dateRange === "30days") {
-        startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
+        startDate = formatLocalDateTime(new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000));
       }
 
       const url = api.auditLogs.exportCsvUrl({
@@ -113,15 +113,9 @@ export function AuditLogView({ embedded = false }: AuditLogViewProps = {}) {
         startDate,
       });
 
-      // Direct download trigger
-      const link = document.createElement("a");
-      link.href = url;
-      link.setAttribute("download", `mms-audit-logs-${Date.now()}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      await downloadAuthenticatedFile(url, `mms-audit-logs-${Date.now()}.csv`);
 
-      toast.success("Audit Log Exported", "CSV file download initiated successfully.");
+      toast.success("Audit Log Exported", "CSV file downloaded successfully.");
     } catch (err: any) {
       toast.error("Export Failed", err.message || "Failed to generate CSV export");
     } finally {

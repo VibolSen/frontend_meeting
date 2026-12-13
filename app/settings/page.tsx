@@ -1,23 +1,22 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowLeft, Building2 } from "lucide-react";
 import { SettingsView } from "@/components/settings/SettingsView";
-import { getStoredUser } from "@/lib/api";
+import { RoleGuard } from "@/components/auth/RoleGuard";
+import { useAuth } from "@/lib/auth";
 
 export default function GeneralSettingsPage() {
-  const [role, setRole] = useState<"ADMIN" | "ORGANIZER" | "EMPLOYEE">("ADMIN");
-
-  useEffect(() => {
-    const user = getStoredUser();
-    if (user?.role === "ADMIN" || user?.role === "ORGANIZER" || user?.role === "EMPLOYEE") {
-      setRole(user.role);
-    }
-  }, []);
+  const { user } = useAuth();
+  const role: "ADMIN" | "ORGANIZER" | "EMPLOYEE" =
+    user?.role === "ADMIN" || user?.role === "ORGANIZER" || user?.role === "EMPLOYEE"
+      ? user.role
+      : "EMPLOYEE";
 
   return (
-    <div className="min-h-screen bg-slate-50/80 flex flex-col font-sans">
+    <RoleGuard allowedRoles={["ADMIN", "ORGANIZER", "SUPPORT_STAFF", "EMPLOYEE"]}>
+      <div className="min-h-screen bg-slate-50/80 flex flex-col font-sans">
       {/* Top Navigation */}
       <header className="bg-white border-b border-slate-200/80 sticky top-0 z-30 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
@@ -79,6 +78,7 @@ export default function GeneralSettingsPage() {
           <SettingsView role={role} />
         </Suspense>
       </main>
-    </div>
+      </div>
+    </RoleGuard>
   );
 }

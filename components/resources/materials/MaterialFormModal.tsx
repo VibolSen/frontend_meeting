@@ -68,6 +68,35 @@ export function MaterialFormModal({
           />
         </div>
 
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <Input
+            label="Low-Stock Threshold"
+            type="number"
+            min={0}
+            max={500}
+            value={formData.lowStockThreshold ?? 5}
+            onChange={(e) =>
+              onChange({ ...formData, lowStockThreshold: Number(e.target.value) })
+            }
+          />
+          <Input
+            label="Unit Cost ($)"
+            type="number"
+            min={0}
+            step="0.01"
+            value={formData.unitCost ?? 0}
+            onChange={(e) =>
+              onChange({ ...formData, unitCost: Number(e.target.value) })
+            }
+          />
+          <Input
+            label="Preferred Vendor"
+            value={formData.vendorName || ""}
+            onChange={(e) => onChange({ ...formData, vendorName: e.target.value })}
+            placeholder="e.g., Apex AV Pro"
+          />
+        </div>
+
         <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
           <Button
             variant="secondary"

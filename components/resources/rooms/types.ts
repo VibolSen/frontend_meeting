@@ -12,6 +12,13 @@ export interface RoomFormData {
   location: string;
   capacity: number;
   status: RoomStatus;
+  siteName?: string;
+  timezone?: string;
+  hourlyRate?: number;
+  wheelchairAccessible?: boolean;
+  hearingLoop?: boolean;
+  brailleSignage?: boolean;
+  stepFreeAccess?: boolean;
 }
 
 export interface RoomStats {

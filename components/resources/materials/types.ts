@@ -11,6 +11,9 @@ export interface MaterialFormData {
   name: string;
   type: MaterialType;
   quantityAvailable: number;
+  lowStockThreshold?: number;
+  unitCost?: number;
+  vendorName?: string;
 }
 
 export interface MaterialStats {

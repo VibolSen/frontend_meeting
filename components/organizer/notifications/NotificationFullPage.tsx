@@ -278,6 +278,11 @@ export function NotificationFullPage() {
                         <span className="text-[10px] font-bold px-2 py-0.2 rounded-full bg-slate-100 text-slate-600 border border-slate-200 uppercase">
                           {n.type}
                         </span>
+                        {n.channel && (
+                          <span className="text-[10px] font-bold px-2 py-0.2 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 uppercase">
+                            {n.channel}
+                          </span>
+                        )}
                         {isUnread ? (
                           <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
                             <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />

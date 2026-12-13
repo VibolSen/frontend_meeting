@@ -159,6 +159,13 @@ export function RoomManagementView({
       location: "",
       capacity: 10,
       status: "ACTIVE",
+      siteName: "HQ Campus",
+      timezone: "Asia/Phnom_Penh",
+      hourlyRate: 25,
+      wheelchairAccessible: true,
+      hearingLoop: false,
+      brailleSignage: false,
+      stepFreeAccess: true,
     });
     setFormModalOpen(true);
   };
@@ -171,6 +178,13 @@ export function RoomManagementView({
       location: room.location,
       capacity: room.capacity,
       status: room.status,
+      siteName: room.siteName || "HQ Campus",
+      timezone: room.timezone || "Asia/Phnom_Penh",
+      hourlyRate: room.hourlyRate ?? 25,
+      wheelchairAccessible: room.wheelchairAccessible ?? true,
+      hearingLoop: Boolean(room.hearingLoop),
+      brailleSignage: Boolean(room.brailleSignage),
+      stepFreeAccess: room.stepFreeAccess ?? true,
     });
     setFormModalOpen(true);
   };
@@ -195,6 +209,13 @@ export function RoomManagementView({
           location: formData.location,
           capacity: Number(formData.capacity),
           status: formData.status,
+          siteName: formData.siteName,
+          timezone: formData.timezone,
+          hourlyRate: Number(formData.hourlyRate ?? 25),
+          wheelchairAccessible: formData.wheelchairAccessible,
+          hearingLoop: formData.hearingLoop,
+          brailleSignage: formData.brailleSignage,
+          stepFreeAccess: formData.stepFreeAccess,
         });
         toast.success("Room Updated", `${formData.name} saved successfully.`);
       } else {
@@ -203,6 +224,13 @@ export function RoomManagementView({
           location: formData.location,
           capacity: Number(formData.capacity),
           status: formData.status,
+          siteName: formData.siteName,
+          timezone: formData.timezone,
+          hourlyRate: Number(formData.hourlyRate ?? 25),
+          wheelchairAccessible: formData.wheelchairAccessible,
+          hearingLoop: formData.hearingLoop,
+          brailleSignage: formData.brailleSignage,
+          stepFreeAccess: formData.stepFreeAccess,
         });
         toast.success("Room Created", `${formData.name} added to facilities.`);
       }

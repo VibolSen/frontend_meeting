@@ -33,7 +33,10 @@ export function AuthPage({ initialMode = "signin" }: AuthPageProps) {
   const returnUrl = searchParams.get("returnUrl");
   const isLogout = searchParams.get("logout") === "true";
   const toast = useToast();
-  const { login, logout, user: currentUser } = useAuth();
+  const { login, logout, user: currentUser, initialized } = useAuth();
+  const showDemoPresets =
+    process.env.NODE_ENV === "development" ||
+    process.env.NEXT_PUBLIC_ENABLE_DEMO_LOGIN === "true";
 
   // Interactive Technology Background Spotlight
   const [mousePos, setMousePos] = useState({ x: -1000, y: -1000 });
@@ -61,15 +64,15 @@ export function AuthPage({ initialMode = "signin" }: AuthPageProps) {
   const [signInEmail, setSignInEmail] = useState("");
   const [signInPassword, setSignInPassword] = useState("");
 
-  // Redirect if already logged in (and not logging out)
+  // Redirect if already logged in (and not logging out), only after token hydration finishes
   useEffect(() => {
-    if (currentUser && !isLogout) {
+    if (initialized && currentUser && !isLogout) {
       handleRedirect(currentUser.role);
     }
-  }, [currentUser, isLogout]);
+  }, [initialized, currentUser, isLogout]);
 
   const handleRedirect = (role: UserRole) => {
-    if (returnUrl) {
+    if (returnUrl && returnUrl.startsWith("/") && !returnUrl.startsWith("//")) {
       router.push(returnUrl);
       return;
     }
@@ -77,6 +80,8 @@ export function AuthPage({ initialMode = "signin" }: AuthPageProps) {
       router.push("/admin/dashboard");
     } else if (role === "ORGANIZER") {
       router.push("/organizer/dashboard");
+    } else if (role === "SUPPORT_STAFF") {
+      router.push("/support-staff/dashboard");
     } else {
       router.push("/employee/dashboard");
     }
@@ -349,12 +354,13 @@ export function AuthPage({ initialMode = "signin" }: AuthPageProps) {
                 </p>
               </div>
 
-              {/* Quick Role Fill Presets */}
+              {/* Quick Role Fill Presets (Development Only) */}
+              {showDemoPresets && (
               <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
                 <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider text-center">
-                  Quick Role Sign In Presets
+                  Quick Role Sign In Presets (Dev Only)
                 </p>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <button
                     type="button"
                     onClick={() => handleQuickFill("vibolsen2002@gmail.com", "Vibol@2020")}
@@ -379,6 +385,17 @@ export function AuthPage({ initialMode = "signin" }: AuthPageProps) {
 
                   <button
                     type="button"
+                    onClick={() => handleQuickFill("support@meeting.com", "Support@2020")}
+                    className="p-2.5 rounded-xl border border-amber-200/90 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-left transition-colors cursor-pointer group"
+                  >
+                    <span className="block text-[10px] font-bold text-amber-700 dark:text-amber-300 uppercase">
+                      Support
+                    </span>
+                    <span className="block text-[10px] text-slate-600 dark:text-slate-400 truncate">John Miller</span>
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={() => handleQuickFill("alice@meeting.com", "Alice@2020")}
                     className="p-2.5 rounded-xl border border-violet-200/90 dark:border-violet-900/60 bg-violet-50/70 dark:bg-violet-950/40 hover:bg-violet-100 dark:hover:bg-violet-900/60 text-left transition-colors cursor-pointer group"
                   >
@@ -389,6 +406,7 @@ export function AuthPage({ initialMode = "signin" }: AuthPageProps) {
                   </button>
                 </div>
               </div>
+              )}
             </form>
           </div>
         </div>
