@@ -4,12 +4,13 @@ A modern enterprise web application engineered with **Next.js 16 (App Router)**,
 
 ---
 
-## 🔗 Companion Backend Repository
+## 🔗 Companion Backend Repository & Guides
 
 This frontend connects to the companion Spring Boot REST API:
 
-- **GitHub Repository**: 👉 **[VibolSen/backend_meeting](https://github.com/VibolSen/backend_meeting)**
-- **Local Workspace Path**: `../backend_meeting`
+- **Backend Repository**: 👉 **[VibolSen/backend_meeting](https://github.com/VibolSen/backend_meeting)** (Local: `../backend_meeting`)
+- **End-User Guide**: 👉 **[`docs/USER_GUIDE.md`](./docs/USER_GUIDE.md)**
+- **Backend Admin, Security & Deployment Guide**: 👉 **[`docs/ADMIN_AND_API_GUIDE.md`](https://github.com/VibolSen/backend_meeting/blob/master/docs/ADMIN_AND_API_GUIDE.md)**
 - **Stack**: Spring Boot 4.2.0 (Java 25), Hibernate ORM 7.4.x, Spring Security (JWT + Kiosk Token), MySQL 8.0+
 - **Default API Base URL**: `http://localhost:8080/api` (configured via `NEXT_PUBLIC_API_URL` in `.env.local`)
 - **Quick Start**:
