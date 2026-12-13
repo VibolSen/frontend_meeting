@@ -20,8 +20,8 @@ const geistMono = Geist_Mono({
 
 const notoSansKhmer = Noto_Sans_Khmer({
   variable: "--font-khmer",
-  subsets: ["khmer"],
-  weight: ["400", "500", "600", "700"],
+  subsets: ["khmer", "latin"],
+  weight: ["300", "400", "500", "600", "700", "800"],
   display: "swap",
 });
 
@@ -56,6 +56,10 @@ export default function RootLayout({
                     document.documentElement.classList.add('dark');
                   } else {
                     document.documentElement.classList.remove('dark');
+                  }
+                  var savedLang = localStorage.getItem('mms-lang');
+                  if (savedLang === 'km' || savedLang === 'en') {
+                    document.documentElement.lang = savedLang;
                   }
                 } catch (e) {}
               })();
