@@ -4,6 +4,7 @@ import React, { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, LayoutDashboard, BarChart3, CheckSquare, IdCard } from "lucide-react";
 import { api, DashboardSummary, User, Meeting } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n";
 import { MeetingDetailsModal } from "@/components/meetings/MeetingDetailsModal";
 import { BookingModal } from "@/components/BookingModal";
 import { EventAndVisitorCenter } from "@/components/events/EventAndVisitorCenter";
@@ -23,6 +24,7 @@ interface DashboardViewProps {
 
 export function DashboardView({ currentUser, onNavigate }: DashboardViewProps) {
   const router = useRouter();
+  const { t } = useLanguage();
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -44,7 +46,7 @@ export function DashboardView({ currentUser, onNavigate }: DashboardViewProps) {
       const data = await api.dashboard.getSummary();
       setSummary(data);
     } catch (err: any) {
-      setApiError(err?.message || "Could not connect to backend API (http://localhost:8080/api).");
+      setApiError(err?.message || t("dash.apiConnectError"));
     } finally {
       setLoading(false);
     }
@@ -84,7 +86,7 @@ export function DashboardView({ currentUser, onNavigate }: DashboardViewProps) {
       setSelectedMeeting(null);
       await loadData();
     } catch (err: any) {
-      alert(err?.message || "Failed to approve meeting.");
+      alert(err?.message || t("dash.approveFailed"));
     } finally {
       setActionLoading(false);
     }
@@ -103,7 +105,7 @@ export function DashboardView({ currentUser, onNavigate }: DashboardViewProps) {
           <div className="flex items-center gap-2.5">
             <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
             <span>
-              <strong>API Notice:</strong> {apiError} Ensure your Spring Boot backend is running.
+              <strong>{t("dash.apiNotice")}</strong> {apiError} {t("dash.apiEnsureBackend")}
             </span>
           </div>
           <button
@@ -111,7 +113,7 @@ export function DashboardView({ currentUser, onNavigate }: DashboardViewProps) {
             onClick={loadData}
             className="px-2.5 py-1 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-900 font-semibold cursor-pointer shrink-0 text-xs transition-colors"
           >
-            Retry
+            {t("dash.retry")}
           </button>
         </div>
       )}
@@ -136,7 +138,7 @@ export function DashboardView({ currentUser, onNavigate }: DashboardViewProps) {
           }`}
         >
           <LayoutDashboard className="w-3.5 h-3.5" />
-          <span>Operations Overview</span>
+          <span>{t("dash.tabOverview")}</span>
         </button>
 
         <button
@@ -149,7 +151,7 @@ export function DashboardView({ currentUser, onNavigate }: DashboardViewProps) {
           }`}
         >
           <BarChart3 className="w-3.5 h-3.5" />
-          <span>Facility Utilization & Heatmap</span>
+          <span>{t("dash.tabAnalytics")}</span>
         </button>
 
         <button
@@ -162,7 +164,7 @@ export function DashboardView({ currentUser, onNavigate }: DashboardViewProps) {
           }`}
         >
           <IdCard className="w-3.5 h-3.5" />
-          <span>Events, Visitors &amp; Safety</span>
+          <span>{t("dash.tabEvents")}</span>
         </button>
 
         <button
@@ -175,7 +177,7 @@ export function DashboardView({ currentUser, onNavigate }: DashboardViewProps) {
           }`}
         >
           <CheckSquare className="w-3.5 h-3.5" />
-          <span>My Action Items</span>
+          <span>{t("dash.tabActions")}</span>
         </button>
       </div>
 

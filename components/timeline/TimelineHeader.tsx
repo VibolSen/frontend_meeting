@@ -9,6 +9,7 @@ import {
   Calendar as CalendarIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/lib/i18n";
 import { TimelineHeaderProps } from "./types";
 
 export function TimelineHeader({
@@ -26,6 +27,7 @@ export function TimelineHeader({
   onViewModeChange,
   onRefresh,
 }: TimelineHeaderProps) {
+  const { t } = useLanguage();
   return (
     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-4 rounded-2xl border border-slate-200 bg-white shadow-xs">
       {/* Left: Date Navigation & Picker */}
@@ -37,7 +39,7 @@ export function TimelineHeader({
             size="icon"
             onClick={onPrevDay}
             className="h-7.5 w-7.5 text-slate-600 hover:text-slate-900 rounded-lg hover:bg-white transition-colors"
-            title="Previous Day"
+            title={t("timeline.prevDay")}
           >
             <ChevronLeft className="w-4 h-4" />
           </Button>
@@ -48,7 +50,7 @@ export function TimelineHeader({
             onClick={onToday}
             className="h-7.5 px-2.5 text-xs font-bold text-slate-700 hover:text-slate-900 rounded-lg hover:bg-white transition-colors"
           >
-            Today
+            {t("empSched.tf.today")}
           </Button>
 
           <Button
@@ -56,7 +58,7 @@ export function TimelineHeader({
             size="icon"
             onClick={onNextDay}
             className="h-7.5 w-7.5 text-slate-600 hover:text-slate-900 rounded-lg hover:bg-white transition-colors"
-            title="Next Day"
+            title={t("timeline.nextDay")}
           >
             <ChevronRight className="w-4 h-4" />
           </Button>
@@ -87,10 +89,10 @@ export function TimelineHeader({
             onChange={(e) => onFilterRoomChange(e.target.value)}
             className="h-8.5 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none focus:border-indigo-500 shadow-xs cursor-pointer"
           >
-            <option value="ALL">All Rooms ({rooms.length})</option>
+            <option value="ALL">{t("timeline.allRooms", { count: rooms.length })}</option>
             {rooms.map((room) => (
               <option key={room.roomId} value={room.roomId}>
-                {room.name} (Cap: {room.capacity})
+                {room.name} ({t("orgMeetings.capLabel", { count: room.capacity })})
               </option>
             ))}
           </select>
@@ -107,7 +109,7 @@ export function TimelineHeader({
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            Timeline
+            {t("timeline.modeTimeline")}
           </button>
           <button
             type="button"
@@ -118,7 +120,7 @@ export function TimelineHeader({
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            Agenda
+            {t("timeline.modeAgenda")}
           </button>
         </div>
 
@@ -129,7 +131,7 @@ export function TimelineHeader({
           onClick={onRefresh}
           isLoading={loading}
           className="h-8.5 w-8.5 bg-white text-slate-600 hover:text-slate-900"
-          title="Refresh Schedule"
+          title={t("timeline.refreshSchedule")}
         >
           <RefreshCw className="w-3.5 h-3.5" />
         </Button>

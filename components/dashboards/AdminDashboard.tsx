@@ -9,10 +9,12 @@ import { RoomScheduleView } from "@/components/RoomScheduleView";
 import { BookingWizard } from "@/components/BookingWizard";
 import { api, User } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useLanguage } from "@/lib/i18n";
 import { NavTab } from "@/components/headers/Navigation";
 
 export function AdminDashboard() {
   const { user: authUser } = useAuth();
+  const { t } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab") as NavTab | null;
@@ -61,7 +63,7 @@ export function AdminDashboard() {
       {users.length === 0 && (
         <div className="bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2 text-center text-xs text-amber-900 flex items-center justify-center gap-2 shadow-xs">
           <span>
-            Connecting to Backend API (<code>http://localhost:8080/api</code>)... Please verify your Spring Boot backend service is running.
+            {t("dash.connectingBackend", { url: "http://localhost:8080/api" })}
           </span>
         </div>
       )}

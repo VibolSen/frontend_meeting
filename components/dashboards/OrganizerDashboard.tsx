@@ -14,9 +14,11 @@ import { MeetingsListView } from "@/components/MeetingsListView";
 import { RoomScheduleView } from "@/components/RoomScheduleView";
 import { api, User } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useLanguage } from "@/lib/i18n";
 
 export function OrganizerDashboard() {
   const { user: authUser } = useAuth();
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<NavTab>("dashboard");
   const [users, setUsers] = useState<User[]>([]);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -66,7 +68,7 @@ export function OrganizerDashboard() {
       {/* Dynamic API Status Indicator if no users loaded */}
       {users.length === 0 && (
         <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 text-center text-xs text-amber-900 flex items-center justify-center gap-2">
-          <span>Connecting to Backend API (<code>http://localhost:8080/api</code>)... Please verify your Spring Boot backend service is running.</span>
+          <span>{t("dash.connectingBackend", { url: "http://localhost:8080/api" })}</span>
         </div>
       )}
 
@@ -79,13 +81,13 @@ export function OrganizerDashboard() {
             </span>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-slate-900">Organizer Workspace</h2>
+                <h2 className="text-base font-bold text-slate-900">{t("portal.organizer")}</h2>
                 <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                  Role: ORGANIZER
+                  {t("dash.roleBadge", { role: t("role.ORGANIZER") })}
                 </span>
               </div>
               <p className="text-xs text-slate-500">
-                Schedule new conferences, check room real-time availability, and coordinate equipment/staff.
+                {t("dash.organizerSubtitle")}
               </p>
             </div>
           </div>
@@ -96,7 +98,7 @@ export function OrganizerDashboard() {
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 hover:text-slate-900 transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Main Portal</span>
+              <span>{t("dash.backToMainPortal")}</span>
             </Link>
           </div>
         </div>

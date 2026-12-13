@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Calendar, CheckCircle2, Clock, Building } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
 
 interface OrganizerKPICardsProps {
   totalOrganized: number;
@@ -18,35 +19,36 @@ export function OrganizerKPICards({
   availableRooms,
   loading = false,
 }: OrganizerKPICardsProps) {
+  const { t } = useLanguage();
   const cards = [
     {
-      title: "My Total Meetings",
+      title: t("orgDash.kpi.totalMeetings"),
       value: totalOrganized,
-      description: "Conferences organized by you",
+      description: t("orgDash.kpi.totalMeetingsDesc"),
       icon: <Calendar className="w-5 h-5 text-indigo-600" />,
       bgIcon: "bg-indigo-50 text-indigo-600 border border-indigo-100",
       accentBorder: "hover:border-indigo-300",
     },
     {
-      title: "Confirmed & Active",
+      title: t("orgDash.kpi.confirmedActive"),
       value: confirmedCount,
-      description: "Scheduled without conflicts",
+      description: t("orgDash.kpi.confirmedActiveDesc"),
       icon: <CheckCircle2 className="w-5 h-5 text-blue-600" />,
       bgIcon: "bg-blue-50 text-blue-600 border border-blue-100",
       accentBorder: "hover:border-blue-300",
     },
     {
-      title: "Pending Approvals",
+      title: t("orgDash.kpi.pendingApprovals"),
       value: pendingCount,
-      description: "Awaiting boardroom confirmation",
+      description: t("orgDash.kpi.pendingApprovalsDesc"),
       icon: <Clock className="w-5 h-5 text-amber-600" />,
       bgIcon: "bg-amber-50 text-amber-600 border border-amber-100",
       accentBorder: "hover:border-amber-300",
     },
     {
-      title: "Active Spaces",
+      title: t("orgDash.kpi.activeSpaces"),
       value: availableRooms,
-      description: "Available system rooms",
+      description: t("orgDash.kpi.activeSpacesDesc"),
       icon: <Building className="w-5 h-5 text-indigo-600" />,
       bgIcon: "bg-indigo-50 text-indigo-600 border border-indigo-100",
       accentBorder: "hover:border-indigo-300",

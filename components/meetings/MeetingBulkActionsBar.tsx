@@ -4,6 +4,7 @@ import React from "react";
 import { CheckCircle2, Ban, X } from "lucide-react";
 import { RiFileExcel2Line } from "react-icons/ri";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/lib/i18n";
 
 interface MeetingBulkActionsBarProps {
   selectedCount: number;
@@ -22,6 +23,7 @@ export function MeetingBulkActionsBar({
   onBulkExport,
   actionLoading,
 }: MeetingBulkActionsBarProps) {
+  const { t } = useLanguage();
   if (selectedCount === 0) return null;
 
   return (
@@ -31,7 +33,7 @@ export function MeetingBulkActionsBar({
           {selectedCount}
         </span>
         <span className="text-xs font-semibold hidden sm:inline text-slate-200">
-          {selectedCount === 1 ? "Meeting Selected" : "Meetings Selected"}
+          {selectedCount === 1 ? t("meetings.bulk.selectedOne") : t("meetings.bulk.selectedMany")}
         </span>
       </div>
 
@@ -46,7 +48,7 @@ export function MeetingBulkActionsBar({
           leftIcon={<CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />}
           className="text-xs text-slate-200 hover:text-white hover:bg-slate-800 h-8 px-2.5"
         >
-          Approve
+          {t("common.approve")}
         </Button>
 
         {/* Bulk Cancel */}
@@ -59,7 +61,7 @@ export function MeetingBulkActionsBar({
           leftIcon={<Ban className="w-3.5 h-3.5 text-rose-400 shrink-0" />}
           className="text-xs text-rose-300 hover:text-rose-100 hover:bg-rose-950/50 h-8 px-2.5"
         >
-          Cancel
+          {t("common.cancel")}
         </Button>
 
         {/* Export Selected */}
@@ -72,7 +74,7 @@ export function MeetingBulkActionsBar({
           leftIcon={<RiFileExcel2Line className="w-3.5 h-3.5 text-emerald-400 shrink-0" />}
           className="text-xs text-slate-200 hover:text-white hover:bg-slate-800 h-8 px-2.5"
         >
-          Export
+          {t("common.export")}
         </Button>
 
         {/* Clear Selection */}
@@ -80,7 +82,7 @@ export function MeetingBulkActionsBar({
           type="button"
           onClick={onClearSelection}
           className="text-slate-400 hover:text-white p-1 rounded-lg transition-colors cursor-pointer ml-1"
-          title="Clear Selection"
+          title={t("meetings.bulk.clearSelection")}
         >
           <X className="w-4 h-4" />
         </button>

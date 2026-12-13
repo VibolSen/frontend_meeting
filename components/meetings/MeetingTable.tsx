@@ -16,6 +16,7 @@ import {
 import { Meeting, MeetingStatus, AttendeeResponseStatus, User } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/lib/i18n";
 
 interface MeetingTableProps {
   meetings: Meeting[];
@@ -48,18 +49,19 @@ export function MeetingTable({
   onRequestCancelMeeting,
   onRSVP,
 }: MeetingTableProps) {
+  const { t } = useLanguage();
   const getStatusBadge = (status: MeetingStatus) => {
     switch (status) {
       case "CONFIRMED":
-        return <Badge variant="confirmed">Confirmed</Badge>;
+        return <Badge variant="confirmed">{t("status.CONFIRMED")}</Badge>;
       case "PENDING":
-        return <Badge variant="pending">Pending Approval</Badge>;
+        return <Badge variant="pending">{t("status.PENDING")}</Badge>;
       case "CANCELLED":
-        return <Badge variant="cancelled">Cancelled</Badge>;
+        return <Badge variant="cancelled">{t("status.CANCELLED")}</Badge>;
       case "COMPLETED":
-        return <Badge variant="completed">Completed</Badge>;
+        return <Badge variant="completed">{t("status.COMPLETED")}</Badge>;
       default:
-        return <Badge variant="neutral">{status}</Badge>;
+        return <Badge variant="neutral">{t(`status.${status}`, status)}</Badge>;
     }
   };
 
@@ -113,16 +115,16 @@ export function MeetingTable({
                     onChange={onToggleSelectAll}
                     disabled={loading || meetings.length === 0}
                     className="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 cursor-pointer"
-                    title="Select All"
+                    title={t("meetings.table.selectAll")}
                   />
                 </th>
               )}
-              <th className="p-3 pl-4 font-bold text-slate-700">Meeting & Purpose</th>
-              <th className="p-3 font-bold text-slate-700">Schedule</th>
-              <th className="p-3 font-bold text-slate-700">Room Facility</th>
-              <th className="p-3 font-bold text-slate-700">Logistics</th>
-              <th className="p-3 font-bold text-slate-700">Status</th>
-              <th className="p-3 pr-4 text-right font-bold text-slate-700">Actions</th>
+              <th className="p-3 pl-4 font-bold text-slate-700">{t("meetings.table.meetingPurpose")}</th>
+              <th className="p-3 font-bold text-slate-700">{t("meetings.table.schedule")}</th>
+              <th className="p-3 font-bold text-slate-700">{t("meetings.table.roomFacility")}</th>
+              <th className="p-3 font-bold text-slate-700">{t("orgMeetings.col.logistics")}</th>
+              <th className="p-3 font-bold text-slate-700">{t("common.status")}</th>
+              <th className="p-3 pr-4 text-right font-bold text-slate-700">{t("common.actions")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 text-slate-600 font-normal">
@@ -145,8 +147,8 @@ export function MeetingTable({
                     <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 mb-3">
                       <Inbox className="w-6 h-6" />
                     </div>
-                    <p className="text-sm font-bold text-slate-700">No meetings found</p>
-                    <p className="text-xs text-slate-400 mt-1">Try adjusting your search criteria or schedule a new meeting.</p>
+                    <p className="text-sm font-bold text-slate-700">{t("meetings.emptyTitle")}</p>
+                    <p className="text-xs text-slate-400 mt-1">{t("meetings.table.emptyDesc")}</p>
                   </div>
                 </td>
               </tr>
@@ -191,7 +193,7 @@ export function MeetingTable({
                           </button>
                           {isOrganizer && (
                             <span className="px-1.5 py-0.2 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-semibold">
-                              You organized
+                              {t("meetings.table.youOrganized")}
                             </span>
                           )}
                         </div>
@@ -201,7 +203,7 @@ export function MeetingTable({
                           </p>
                         )}
                         <span className="text-[10px] text-slate-400 mt-0.5">
-                          By: {m.organizer?.name || "System"}
+                          {t("meetings.byOrganizer", { name: m.organizer?.name || t("meetings.system") })}
                         </span>
                       </div>
                     </td>
@@ -229,8 +231,8 @@ export function MeetingTable({
                       <div className="flex items-center gap-1.5">
                         <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                         <div>
-                          <p className="font-semibold text-slate-800">{m.room?.name || "Unassigned"}</p>
-                          <p className="text-[10px] text-slate-400">{m.room?.location || "No location"}</p>
+                          <p className="font-semibold text-slate-800">{m.room?.name || t("orgMeetings.unassigned")}</p>
+                          <p className="text-[10px] text-slate-400">{m.room?.location || t("meetings.noLocation")}</p>
                         </div>
                       </div>
                     </td>
@@ -241,7 +243,7 @@ export function MeetingTable({
                         {/* Attendees */}
                         <span
                           className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-medium"
-                          title={`${attendeeCount} Attendees invited`}
+                          title={t("meetings.table.attendeesInvited", { count: attendeeCount })}
                         >
                           <Users className="w-3 h-3 text-slate-400" />
                           <span className="font-mono">{attendeeCount}</span>
@@ -251,7 +253,7 @@ export function MeetingTable({
                         {materialCount > 0 && (
                           <span
                             className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-cyan-50 border border-cyan-200/80 text-cyan-700 text-[11px] font-medium"
-                            title={`${materialCount} Equipment items allocated`}
+                            title={t("meetings.table.equipAllocated", { count: materialCount })}
                           >
                             <Package className="w-3 h-3 text-cyan-600" />
                             <span className="font-mono">{materialCount}</span>
@@ -262,7 +264,7 @@ export function MeetingTable({
                         {staffCount > 0 && (
                           <span
                             className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-violet-50 border border-violet-200/80 text-violet-700 text-[11px] font-medium"
-                            title={`${staffCount} Staff members assigned`}
+                            title={t("meetings.table.staffAssigned", { count: staffCount })}
                           >
                             <UserCheck className="w-3 h-3 text-violet-600" />
                             <span className="font-mono">{staffCount}</span>
@@ -286,7 +288,7 @@ export function MeetingTable({
                           size="icon-sm"
                           onClick={() => onViewMeeting(m)}
                           className="text-slate-400 hover:text-indigo-600 hover:bg-indigo-50"
-                          title="View Meeting Details"
+                          title={t("meetings.table.viewDetails")}
                         >
                           <Eye className="w-3.5 h-3.5" />
                         </Button>
@@ -300,7 +302,7 @@ export function MeetingTable({
                             onClick={() => onApproveMeeting(m.meetingId)}
                             disabled={actionLoading}
                             className="text-slate-400 hover:text-emerald-600 hover:bg-emerald-50"
-                            title="Approve Meeting"
+                            title={t("meetings.table.approveMeeting")}
                           >
                             <Check className="w-3.5 h-3.5 text-emerald-600" />
                           </Button>
@@ -316,7 +318,7 @@ export function MeetingTable({
                               onClick={() => onRequestCancelMeeting(m)}
                               disabled={actionLoading}
                               className="text-slate-400 hover:text-rose-600 hover:bg-rose-50"
-                              title="Cancel Meeting"
+                              title={t("orgMeetings.cancelMeeting")}
                             >
                               <Ban className="w-3.5 h-3.5 text-rose-500" />
                             </Button>

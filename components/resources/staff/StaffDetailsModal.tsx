@@ -14,6 +14,7 @@ import { Staff } from "@/lib/api";
 import { Modal } from "@/components/ui/modal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/lib/i18n";
 
 interface StaffDetailsModalProps {
   isOpen: boolean;
@@ -34,6 +35,7 @@ export function StaffDetailsModal({
   onToggleStatus,
   actionLoading,
 }: StaffDetailsModalProps) {
+  const { t } = useLanguage();
   if (!staff) return null;
 
   const getInitials = (name: string) => {
@@ -49,8 +51,8 @@ export function StaffDetailsModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Support Staff Profile"
-      description="Personnel qualifications, logistical assignments, and current operational status."
+      title={t("b3.staff.details.title")}
+      description={t("b3.staff.details.description")}
       maxWidth="md"
     >
       <div className="space-y-4">
@@ -64,10 +66,10 @@ export function StaffDetailsModal({
               <h3 className="text-lg font-bold text-slate-900 dark:text-white">{staff.name}</h3>
               <div className="inline-flex items-center gap-1.5 mt-1 text-[11px] font-semibold tracking-wider uppercase text-violet-700 bg-violet-100/70 px-2 py-0.5 rounded-md">
                 <Briefcase className="w-3 h-3" />
-                {staff.role}
+                {t(`b3.staff.roleShort.${staff.role}`, staff.role)}
               </div>
               <div className="text-[11px] text-slate-400 font-mono mt-1">
-                Staff ID: #{staff.staffId}
+                {t("b3.staff.details.staffId", { id: staff.staffId })}
               </div>
             </div>
           </div>
@@ -82,10 +84,10 @@ export function StaffDetailsModal({
             }
           >
             {staff.availabilityStatus === "AVAILABLE"
-              ? "Available"
+              ? t("status.AVAILABLE")
               : staff.availabilityStatus === "ASSIGNED"
-              ? "Assigned"
-              : "Off Duty"}
+              ? t("b3.staff.assigned")
+              : t("b3.staff.offDuty")}
           </Badge>
         </div>
 
@@ -93,10 +95,10 @@ export function StaffDetailsModal({
         <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 uppercase tracking-wider">
             <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-            <span>Skills & Specializations</span>
+            <span>{t("b3.staff.skillsAndSpec")}</span>
           </div>
           <p className="text-sm font-medium text-slate-800">
-            {staff.skill || "Standard operations & meeting logistics support"}
+            {staff.skill || t("b3.staff.standardOpsLong")}
           </p>
         </div>
 
@@ -104,9 +106,9 @@ export function StaffDetailsModal({
         <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 flex items-start gap-2.5">
           <Shield className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
           <div>
-            <div className="font-bold">Logistics Resource Designation</div>
+            <div className="font-bold">{t("b3.staff.details.logisticsTitle")}</div>
             <div className="text-[11px] text-blue-800/90 mt-0.5">
-              Staff members are scheduled to provide hands-on technical or hosting support for meetings. They do not hold software user accounts and are managed as event assets.
+              {t("b3.staff.details.logisticsDesc")}
             </div>
           </div>
         </div>
@@ -133,7 +135,7 @@ export function StaffDetailsModal({
                   : "text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100"
               }`}
             >
-              {staff.availabilityStatus === "AVAILABLE" ? "Mark Off Duty" : "Mark Available"}
+              {staff.availabilityStatus === "AVAILABLE" ? t("b3.staff.markOffDuty") : t("b3.staff.markAvailable")}
             </Button>
           ) : (
             <div></div>
@@ -152,7 +154,7 @@ export function StaffDetailsModal({
                 leftIcon={<Edit2 className="w-3.5 h-3.5 text-slate-500 shrink-0" />}
                 className="text-xs text-slate-700 border-slate-200 hover:bg-slate-50"
               >
-                Edit
+                {t("common.edit")}
               </Button>
             )}
             <Button
@@ -162,7 +164,7 @@ export function StaffDetailsModal({
               onClick={onClose}
               className="text-xs"
             >
-              Close
+              {t("common.close")}
             </Button>
           </div>
         </div>

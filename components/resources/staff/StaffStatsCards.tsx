@@ -3,12 +3,14 @@
 import React from "react";
 import { UserCheck, CheckCircle2, Clock, Moon } from "lucide-react";
 import { StaffStats } from "./types";
+import { useLanguage } from "@/lib/i18n";
 
 interface StaffStatsCardsProps {
   stats: StaffStats;
 }
 
 export function StaffStatsCards({ stats }: StaffStatsCardsProps) {
+  const { t } = useLanguage();
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
       {/* Total Staff */}
@@ -18,13 +20,13 @@ export function StaffStatsCards({ stats }: StaffStatsCardsProps) {
         </div>
         <div>
           <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">
-            Total Roster
+            {t("b3.staff.stats.totalRoster")}
           </p>
           <div className="flex items-baseline gap-1.5 mt-0.5">
             <span className="text-2xl font-bold font-mono text-slate-900">
               {stats.total}
             </span>
-            <span className="text-xs text-slate-400">personnel</span>
+            <span className="text-xs text-slate-400">{t("b3.staff.stats.personnel")}</span>
           </div>
         </div>
       </div>
@@ -36,13 +38,13 @@ export function StaffStatsCards({ stats }: StaffStatsCardsProps) {
         </div>
         <div>
           <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">
-            Available
+            {t("status.AVAILABLE")}
           </p>
           <div className="flex items-baseline gap-1.5 mt-0.5">
             <span className="text-2xl font-bold font-mono text-emerald-600">
               {stats.available}
             </span>
-            <span className="text-xs text-emerald-600/70">on-duty</span>
+            <span className="text-xs text-emerald-600/70">{t("b3.staff.stats.onDuty")}</span>
           </div>
         </div>
       </div>
@@ -54,13 +56,13 @@ export function StaffStatsCards({ stats }: StaffStatsCardsProps) {
         </div>
         <div>
           <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">
-            Assigned
+            {t("b3.staff.assigned")}
           </p>
           <div className="flex items-baseline gap-1.5 mt-0.5">
             <span className="text-2xl font-bold font-mono text-amber-600">
               {stats.assigned}
             </span>
-            <span className="text-xs text-amber-600/70">in meetings</span>
+            <span className="text-xs text-amber-600/70">{t("b3.staff.stats.inMeetings")}</span>
           </div>
         </div>
       </div>
@@ -72,13 +74,13 @@ export function StaffStatsCards({ stats }: StaffStatsCardsProps) {
         </div>
         <div>
           <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">
-            Off Duty
+            {t("b3.staff.offDuty")}
           </p>
           <div className="flex items-baseline gap-1.5 mt-0.5">
             <span className="text-2xl font-bold font-mono text-slate-600">
               {stats.offDuty}
             </span>
-            <span className="text-xs text-slate-400">inactive</span>
+            <span className="text-xs text-slate-400">{t("b3.staff.stats.inactive")}</span>
           </div>
         </div>
       </div>

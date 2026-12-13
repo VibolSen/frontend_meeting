@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { ProfileEditModal } from "./ProfileEditModal";
 import { ProfileSecurityModal } from "./ProfileSecurityModal";
 import { useToast } from "@/components/Toast";
+import { useLanguage } from "@/lib/i18n";
 import {
   Edit3,
   KeyRound,
@@ -28,6 +29,7 @@ interface ProfileViewProps {
 export function ProfileView({ initialUser, preferredRole }: ProfileViewProps = {}) {
   const { user: authUser } = useAuth();
   const toast = useToast();
+  const { t } = useLanguage();
 
   const [currentUser, setCurrentUser] = useState<User | null>(initialUser || authUser);
   const [loading, setLoading] = useState(true);
@@ -64,11 +66,11 @@ export function ProfileView({ initialUser, preferredRole }: ProfileViewProps = {
         setCurrentUser(usersData[0]);
       }
     } catch {
-      toast.error("Data Load Error", "Error loading profile details from server");
+      toast.error(t("profile.toastLoadErr"), t("profile.toastLoadErrDesc"));
     } finally {
       setLoading(false);
     }
-  }, [authUser, initialUser, preferredRole, toast]);
+  }, [authUser, initialUser, preferredRole, toast, t]);
 
   useEffect(() => {
     loadData();
@@ -76,15 +78,15 @@ export function ProfileView({ initialUser, preferredRole }: ProfileViewProps = {
 
   const handleUserUpdated = (updated: User) => {
     setCurrentUser(updated);
-    toast.success("Profile Updated", "Your profile details have been saved successfully");
+    toast.success(t("profile.toastUpdated"), t("profile.toastUpdatedDesc"));
   };
 
   // Department name resolution
   const departmentName = useMemo(() => {
-    if (!currentUser) return "General Operations";
+    if (!currentUser) return t("profile.generalOps");
     const dept = departments.find((d) => d.departmentId === currentUser.departmentId);
-    return dept?.name || currentUser.departmentName || "General Operations";
-  }, [currentUser, departments]);
+    return dept?.name || currentUser.departmentName || t("profile.generalOps");
+  }, [currentUser, departments, t]);
 
   if (loading && !currentUser) {
     return (
@@ -101,13 +103,13 @@ export function ProfileView({ initialUser, preferredRole }: ProfileViewProps = {
   if (!currentUser) {
     return (
       <div className="p-12 text-center bg-white rounded-2xl border border-slate-200 shadow-xs max-w-lg mx-auto">
-        <h3 className="text-sm font-bold text-slate-800">Profile Not Found</h3>
-        <p className="text-xs text-slate-500 mt-1">Please sign in to view your profile information.</p>
+        <h3 className="text-sm font-bold text-slate-800">{t("profile.notFound")}</h3>
+        <p className="text-xs text-slate-500 mt-1">{t("profile.signInPrompt")}</p>
         <Link
           href="/login"
           className="mt-4 inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold shadow-xs hover:bg-indigo-700 transition-colors"
         >
-          Sign In
+          {t("profile.signIn")}
         </Link>
       </div>
     );
@@ -133,7 +135,7 @@ export function ProfileView({ initialUser, preferredRole }: ProfileViewProps = {
                 type="button"
                 onClick={() => setEditModalOpen(true)}
                 className="absolute -bottom-1 -right-1 p-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs border-2 border-white transition-transform active:scale-95 cursor-pointer"
-                title="Edit Profile Avatar"
+                title={t("profile.editAvatarTitle")}
               >
                 <Edit3 className="w-3.5 h-3.5" />
               </button>
@@ -170,7 +172,7 @@ export function ProfileView({ initialUser, preferredRole }: ProfileViewProps = {
               className="h-9 text-xs px-3 bg-white"
               leftIcon={<KeyRound className="w-3.5 h-3.5" />}
             >
-              Change Password
+              {t("profile.changePassword")}
             </Button>
 
             <Button
@@ -180,7 +182,7 @@ export function ProfileView({ initialUser, preferredRole }: ProfileViewProps = {
               className="h-9 text-xs px-3.5 shadow-indigo-600/20"
               leftIcon={<Edit3 className="w-3.5 h-3.5" />}
             >
-              Edit Profile
+              {t("profile.editProfile")}
             </Button>
           </div>
         </div>
@@ -196,8 +198,8 @@ export function ProfileView({ initialUser, preferredRole }: ProfileViewProps = {
                 <UserIcon className="w-4 h-4" />
               </div>
               <div>
-                <h2 className="text-sm font-bold text-slate-900">Personal Information</h2>
-                <p className="text-[11px] text-slate-400">Basic identification details</p>
+                <h2 className="text-sm font-bold text-slate-900">{t("profile.personalInfo")}</h2>
+                <p className="text-[11px] text-slate-400">{t("profile.personalInfoSub")}</p>
               </div>
             </div>
             <button
@@ -205,55 +207,55 @@ export function ProfileView({ initialUser, preferredRole }: ProfileViewProps = {
               onClick={() => setEditModalOpen(true)}
               className="text-xs text-indigo-600 hover:text-indigo-700 font-semibold cursor-pointer"
             >
-              Edit
+              {t("common.edit")}
             </button>
           </div>
 
           <div className="space-y-3.5 text-xs">
             <div className="flex items-center justify-between py-1.5 border-b border-slate-50">
-              <span className="text-slate-500 font-medium">Full Name</span>
+              <span className="text-slate-500 font-medium">{t("profile.fullName")}</span>
               <span className="font-semibold text-slate-900">{currentUser.name}</span>
             </div>
 
             <div className="flex items-center justify-between py-1.5 border-b border-slate-50">
-              <span className="text-slate-500 font-medium">Email Address</span>
+              <span className="text-slate-500 font-medium">{t("profile.emailAddress")}</span>
               <span className="font-semibold text-slate-900 font-mono text-[11px]">{currentUser.email}</span>
             </div>
 
             <div className="flex items-center justify-between py-1.5 border-b border-slate-50">
-              <span className="text-slate-500 font-medium">Department</span>
+              <span className="text-slate-500 font-medium">{t("profile.department")}</span>
               <span className="font-semibold text-slate-900">{departmentName}</span>
             </div>
 
             <div className="flex items-center justify-between py-1.5 border-b border-slate-50">
-              <span className="text-slate-500 font-medium">Account Role</span>
+              <span className="text-slate-500 font-medium">{t("profile.accountRole")}</span>
               <UserRoleBadge role={currentUser.role} />
             </div>
 
             <div className="flex items-center justify-between py-1.5 border-b border-slate-50">
-              <span className="text-slate-500 font-medium">Account Status</span>
+              <span className="text-slate-500 font-medium">{t("profile.accountStatus")}</span>
               <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                {currentUser.status || "ACTIVE"}
+                {t(`status.${currentUser.status || "ACTIVE"}`, currentUser.status || "ACTIVE")}
               </span>
             </div>
 
             <div className="flex items-center justify-between py-1.5 border-b border-slate-50">
-              <span className="text-slate-500 font-medium">Telegram Bot</span>
+              <span className="text-slate-500 font-medium">{t("profile.telegramBot")}</span>
               {currentUser.telegramChatId ? (
                 <span className="inline-flex items-center gap-1.5 font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full border border-sky-200">
                   <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
                   ID: {currentUser.telegramChatId} {currentUser.telegramUsername ? `(@${currentUser.telegramUsername})` : ""}
                 </span>
               ) : (
-                <span className="text-slate-400 font-medium">Not Linked</span>
+                <span className="text-slate-400 font-medium">{t("profile.notLinked")}</span>
               )}
             </div>
 
             <div className="flex items-center justify-between py-1.5">
-              <span className="text-slate-500 font-medium">Countdown Alert</span>
+              <span className="text-slate-500 font-medium">{t("profile.countdownAlert")}</span>
               <span className="font-semibold text-slate-800">
-                {currentUser.telegramReminderMinutes ?? 10} min before meeting
+                {t("profile.minBeforeMeeting", { mins: currentUser.telegramReminderMinutes ?? 10 })}
               </span>
             </div>
           </div>
@@ -267,8 +269,8 @@ export function ProfileView({ initialUser, preferredRole }: ProfileViewProps = {
                 <Lock className="w-4 h-4" />
               </div>
               <div>
-                <h2 className="text-sm font-bold text-slate-900">Security & Credentials</h2>
-                <p className="text-[11px] text-slate-400">Password and authentication settings</p>
+                <h2 className="text-sm font-bold text-slate-900">{t("profile.securityCredentials")}</h2>
+                <p className="text-[11px] text-slate-400">{t("profile.securityCredentialsSub")}</p>
               </div>
             </div>
             <button
@@ -276,14 +278,14 @@ export function ProfileView({ initialUser, preferredRole }: ProfileViewProps = {
               onClick={() => setSecurityModalOpen(true)}
               className="text-xs text-indigo-600 hover:text-indigo-700 font-semibold cursor-pointer"
             >
-              Update
+              {t("common.update")}
             </button>
           </div>
 
           <div className="space-y-3.5 text-xs">
             <div className="flex items-center justify-between py-1.5 border-b border-slate-50">
               <div>
-                <span className="text-slate-500 font-medium block">Account Password</span>
+                <span className="text-slate-500 font-medium block">{t("profile.accountPassword")}</span>
                 <span className="text-[11px] text-slate-400 font-mono tracking-widest">••••••••••••</span>
               </div>
               <Button
@@ -292,37 +294,37 @@ export function ProfileView({ initialUser, preferredRole }: ProfileViewProps = {
                 onClick={() => setSecurityModalOpen(true)}
                 className="h-7 text-[11px] px-2.5"
               >
-                Change
+                {t("profile.change")}
               </Button>
             </div>
 
             <div className="flex items-center justify-between py-1.5 border-b border-slate-50">
-              <span className="text-slate-500 font-medium">Auth Provider</span>
-              <span className="font-semibold text-slate-800">Email & Password (JWT)</span>
+              <span className="text-slate-500 font-medium">{t("profile.authProvider")}</span>
+              <span className="font-semibold text-slate-800">{t("profile.authProviderVal")}</span>
             </div>
 
             <div className="flex items-center justify-between py-1.5 border-b border-slate-50">
-              <span className="text-slate-500 font-medium">Session Status</span>
+              <span className="text-slate-500 font-medium">{t("profile.sessionStatus")}</span>
               <span className="inline-flex items-center gap-1.5 text-emerald-700 font-semibold">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                Active Session
+                {t("profile.activeSession")}
               </span>
             </div>
 
             <div className="py-2">
-              <span className="text-slate-500 font-medium block mb-1">Role Permissions Scope</span>
+              <span className="text-slate-500 font-medium block mb-1">{t("profile.roleScope")}</span>
               <p className="text-[11px] text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 leading-relaxed">
                 {currentUser.role === "ADMIN" && (
-                  <><strong>Administrator:</strong> Full system administrative authority, including user management, department configuration, resource inventory, and boardroom approvals.</>
+                  <><strong>{t("role.ADMIN")}:</strong> {t("profile.scopeAdmin")}</>
                 )}
                 {currentUser.role === "ORGANIZER" && (
-                  <><strong>Organizer:</strong> Permissions to schedule meetings, check boardroom availability, manage attendee invitations, and coordinate conference sessions.</>
+                  <><strong>{t("role.ORGANIZER")}:</strong> {t("profile.scopeOrganizer")}</>
                 )}
                 {currentUser.role === "SUPPORT_STAFF" && (
-                  <><strong>Support Staff:</strong> Access to assigned meeting logistics, setup/teardown checklists, support task status updates, and room readiness alerts.</>
+                  <><strong>{t("role.SUPPORT_STAFF")}:</strong> {t("profile.scopeSupport")}</>
                 )}
                 {currentUser.role === "EMPLOYEE" && (
-                  <><strong>Employee:</strong> Access to view organization meeting schedules, receive calendar invitations, and submit RSVP responses.</>
+                  <><strong>{t("role.EMPLOYEE")}:</strong> {t("profile.scopeEmployee")}</>
                 )}
               </p>
             </div>

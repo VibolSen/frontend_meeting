@@ -6,6 +6,7 @@ import { Meeting, User } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Calendar, Clock, MapPin, Users, ArrowRight, CheckCircle2 } from "lucide-react";
 import { UserAvatar } from "@/components/users/UserAvatar";
+import { useLanguage } from "@/lib/i18n";
 
 interface EmployeeTodayScheduleProps {
   todayMeetings: Meeting[];
@@ -18,6 +19,7 @@ export function EmployeeTodaySchedule({
   currentUser,
   onSelectMeeting,
 }: EmployeeTodayScheduleProps) {
+  const { t } = useLanguage();
   const formatTime = (timeStr?: string) => {
     if (!timeStr) return "";
     try {
@@ -35,8 +37,8 @@ export function EmployeeTodaySchedule({
             <Calendar className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Today's Schedule</h3>
-            <p className="text-[11px] text-slate-400">Chronological agenda for today</p>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">{t("empDash.today.title")}</h3>
+            <p className="text-[11px] text-slate-400">{t("empDash.today.subtitle")}</p>
           </div>
         </div>
 
@@ -44,7 +46,7 @@ export function EmployeeTodaySchedule({
           href="/employee/my-schedule"
           className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 flex items-center gap-1 group"
         >
-          <span>Full Agenda</span>
+          <span>{t("empDash.today.fullAgenda")}</span>
           <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
         </Link>
       </div>
@@ -54,9 +56,9 @@ export function EmployeeTodaySchedule({
           <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-800/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto shadow-xs">
             <CheckCircle2 className="w-6 h-6" />
           </div>
-          <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200">Clear Agenda Today</h4>
+          <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200">{t("empDash.today.clearTitle")}</h4>
           <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
-            You don't have any conferences or sessions scheduled for today. Enjoy your focused work time!
+            {t("empDash.today.clearDesc")}
           </p>
         </div>
       ) : (
@@ -80,7 +82,7 @@ export function EmployeeTodaySchedule({
                       <span>{formatTime(meeting.startTime)}</span>
                     </div>
                     <span className="text-[10px] text-indigo-400 dark:text-indigo-400 font-normal block">
-                      to {formatTime(meeting.endTime)}
+                      {t("empDash.today.toTime", { time: formatTime(meeting.endTime) })}
                     </span>
                   </div>
 
@@ -92,19 +94,19 @@ export function EmployeeTodaySchedule({
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
                       <span className="flex items-center gap-1 font-medium text-slate-700 dark:text-slate-300">
                         <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-                        <span className="truncate">{meeting.room?.name || "Room"}</span>
+                        <span className="truncate">{meeting.room?.name || t("meetings.roomFallback")}</span>
                       </span>
 
                       <span className="flex items-center gap-1 text-slate-400">
-                        <span>Organizer:</span>
+                        <span>{t("empDash.today.organizerLabel")}</span>
                         <strong className="text-slate-600 dark:text-slate-300 font-semibold truncate">
-                          {meeting.organizer?.name || "Organizer"}
+                          {meeting.organizer?.name || t("role.ORGANIZER")}
                         </strong>
                       </span>
 
                       <span className="flex items-center gap-1 text-slate-400">
                         <Users className="w-3 h-3" />
-                        <span>{meeting.attendees?.length || 0} attendees</span>
+                        <span>{t("dash.attendeesCount", { count: meeting.attendees?.length || 0 })}</span>
                       </span>
                     </div>
                   </div>
@@ -120,7 +122,7 @@ export function EmployeeTodaySchedule({
                         : "pending"
                     }
                   >
-                    RSVP: {rsvpStatus}
+                    {t("empDash.today.rsvpBadge", { status: t(`status.${rsvpStatus}`, rsvpStatus) })}
                   </Badge>
                   <ArrowRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all" />
                 </div>

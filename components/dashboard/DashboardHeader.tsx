@@ -3,6 +3,7 @@
 import React from "react";
 import { Sparkles, RefreshCw, Plus, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/lib/i18n";
 import { DashboardHeaderProps } from "./types";
 
 export function DashboardHeader({
@@ -11,8 +12,9 @@ export function DashboardHeader({
   onRefresh,
   onScheduleMeeting,
 }: DashboardHeaderProps) {
+  const { t, lang } = useLanguage();
   // Format current date nicely
-  const currentDateStr = new Intl.DateTimeFormat("en-US", {
+  const currentDateStr = new Intl.DateTimeFormat(lang === "km" ? "km-KH" : "en-US", {
     weekday: "long",
     month: "short",
     day: "numeric",
@@ -26,7 +28,7 @@ export function DashboardHeader({
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-semibold">
               <Sparkles className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
-              <span>Real-Time Operational Overview</span>
+              <span>{t("dash.realtimeBadge")}</span>
             </span>
             <span className="text-[11px] text-slate-400 font-medium hidden sm:inline">
               •
@@ -38,18 +40,18 @@ export function DashboardHeader({
 
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-              Welcome back, {currentUser?.name || "Team Member"}
+              {t("dash.welcomeBack", { name: currentUser?.name || t("dash.teamMember") })}
             </h1>
             {currentUser?.role && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                 <ShieldCheck className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
-                {currentUser.role}
+                {t(`role.${currentUser.role}`, currentUser.role)}
               </span>
             )}
           </div>
 
           <p className="text-xs sm:text-sm text-slate-600 max-w-xl leading-relaxed">
-            Monitor live room utilization, coordinate equipment logistics, and manage conflict-free meeting reservations.
+            {t("dash.headerSubtitle")}
           </p>
         </div>
 
@@ -62,7 +64,7 @@ export function DashboardHeader({
             className="h-8.5 text-xs px-3 bg-white"
             leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
           >
-            Refresh
+            {t("common.refresh")}
           </Button>
 
           <Button
@@ -72,7 +74,7 @@ export function DashboardHeader({
             className="h-8.5 text-xs px-3.5 shadow-indigo-600/20"
             leftIcon={<Plus className="w-3.5 h-3.5" />}
           >
-            Schedule Meeting
+            {t("common.scheduleMeeting")}
           </Button>
         </div>
       </div>

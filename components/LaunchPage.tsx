@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { useLanguage } from "@/lib/i18n";
 import {
   ShieldCheck,
   Sparkles,
@@ -14,6 +15,7 @@ import {
 } from "lucide-react";
 
 export function LaunchPage() {
+  const { lang, setLang, t } = useLanguage();
   const [mousePos, setMousePos] = useState({ x: -1000, y: -1000 });
 
   useEffect(() => {
@@ -131,7 +133,7 @@ export function LaunchPage() {
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium hidden sm:block">
-                Centralized Room Booking & Facility Logistics
+                {t("launch.brandTagline")}
               </p>
             </div>
           </div>
@@ -141,9 +143,38 @@ export function LaunchPage() {
             {/* Live Telemetry & System Status Badge */}
             <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300 text-xs font-semibold">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span>System Operational</span>
+              <span>{t("launch.systemOperational")}</span>
               <span className="text-emerald-300 dark:text-emerald-700">•</span>
               <span className="font-mono text-[10px] text-emerald-600 dark:text-emerald-400">v1.5.0</span>
+            </div>
+
+            {/* Bilingual Language Switcher (EN / ខ្មែរ) */}
+            <div
+              className="flex items-center rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-0.5 shadow-xs"
+              title="Switch Language / ប្តូរភាសា"
+            >
+              <button
+                type="button"
+                onClick={() => setLang("en")}
+                className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                  lang === "en"
+                    ? "bg-indigo-600 text-white shadow-2xs"
+                    : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLang("km")}
+                className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                  lang === "km"
+                    ? "bg-indigo-600 text-white shadow-2xs"
+                    : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                }`}
+              >
+                ខ្មែរ
+              </button>
             </div>
 
             {/* Dark / Light Theme Toggle */}
@@ -154,7 +185,7 @@ export function LaunchPage() {
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-md shadow-indigo-600/20 hover:shadow-indigo-600/35 transition-all cursor-pointer"
             >
               <ShieldCheck className="w-4 h-4" />
-              <span>Sign In</span>
+              <span>{t("launch.signIn")}</span>
             </Link>
           </div>
         </div>
@@ -173,8 +204,8 @@ export function LaunchPage() {
               <Zap className="w-4 h-4" />
             </div>
             <div className="text-left">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Conflict Engine</p>
-              <p className="text-xs font-bold text-slate-800 dark:text-slate-200">Zero Overlap Booking</p>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{t("launch.conflictEngine")}</p>
+              <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{t("launch.zeroOverlap")}</p>
             </div>
           </div>
 
@@ -184,8 +215,8 @@ export function LaunchPage() {
               <Radio className="w-4 h-4 animate-pulse" />
             </div>
             <div className="text-left">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Room Kiosks</p>
-              <p className="text-xs font-bold text-slate-800 dark:text-slate-200">Live Status Sync</p>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{t("launch.roomKiosks")}</p>
+              <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{t("launch.liveStatusSync")}</p>
             </div>
           </div>
 
@@ -193,18 +224,18 @@ export function LaunchPage() {
           <section className="text-center space-y-5 sm:space-y-6 my-auto py-4">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50/90 dark:bg-indigo-950/70 border border-indigo-200/90 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-xs font-semibold shadow-xs backdrop-blur-xs">
               <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-              <span>Official Launchpad & Technology Gateway</span>
+              <span>{t("launch.heroBadge")}</span>
             </div>
 
             <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-slate-900 dark:text-white tracking-tight leading-[1.12]">
-              Master Every Meeting. <br />
+              {t("launch.heroTitle1")} <br />
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 via-indigo-700 to-violet-600 dark:from-indigo-400 dark:via-indigo-300 dark:to-violet-400">
-                Zero Conflicts.
+                {t("launch.heroTitle2")}
               </span>
             </h1>
 
             <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl mx-auto font-normal">
-              Eliminate double-booking conflicts, automate equipment allocation, and coordinate support personnel seamlessly across all corporate conference rooms.
+              {t("launch.heroDesc")}
             </p>
 
             <div className="pt-2 flex flex-col items-center gap-3">
@@ -213,7 +244,7 @@ export function LaunchPage() {
                 className="group relative inline-flex items-center gap-2.5 px-6 py-3 rounded-2xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-600/25 hover:shadow-indigo-600/40 hover:-translate-y-0.5 transition-all cursor-pointer"
               >
                 <ShieldCheck className="w-4.5 h-4.5" />
-                <span>Sign In to Access MMS</span>
+                <span>{t("launch.signInCta")}</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </Link>
             </div>
@@ -222,15 +253,15 @@ export function LaunchPage() {
             <div className="pt-3 flex items-center justify-center gap-6 sm:gap-8 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
               <div className="flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                <span>Real-Time Engine</span>
+                <span>{t("launch.specRealtime")}</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
-                <span>Smart Resource Logistics</span>
+                <span>{t("launch.specLogistics")}</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-violet-500" />
-                <span>Enterprise RBAC</span>
+                <span>{t("launch.specRbac")}</span>
               </div>
             </div>
           </section>
@@ -249,25 +280,25 @@ export function LaunchPage() {
               className="w-5 h-5 object-contain"
             />
             <span className="font-semibold text-slate-700 dark:text-slate-200">
-              Meeting Management System (MMS)
+              {t("launch.footerBrand")}
             </span>
             <span>•</span>
             <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono">
-              Enterprise v1.5.0
+              {t("launch.enterpriseVersion")}
             </span>
           </div>
 
           <div className="flex items-center gap-3 font-medium">
             <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="text-[11px] font-semibold">Systems Operational</span>
+              <span className="text-[11px] font-semibold">{t("launch.systemsOperational")}</span>
             </div>
             <span>•</span>
             <Link
               href="/login"
               className="text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors font-semibold"
             >
-              Sign In
+              {t("launch.signIn")}
             </Link>
           </div>
         </div>

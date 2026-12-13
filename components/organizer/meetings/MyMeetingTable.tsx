@@ -12,6 +12,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import { Meeting } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n";
 
 interface MyMeetingTableProps {
   meetings: Meeting[];
@@ -26,6 +27,7 @@ export function MyMeetingTable({
   onInspect,
   onCancel,
 }: MyMeetingTableProps) {
+  const { t } = useLanguage();
   const formatTime = (timeStr?: string) => {
     if (!timeStr) return "";
     try {
@@ -56,31 +58,31 @@ export function MyMeetingTable({
       case "CONFIRMED":
         return (
           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-            CONFIRMED
+            {t("status.CONFIRMED")}
           </span>
         );
       case "PENDING":
         return (
           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
-            PENDING APPROVAL
+            {t("status.PENDING")}
           </span>
         );
       case "CANCELLED":
         return (
           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
-            CANCELLED
+            {t("status.CANCELLED")}
           </span>
         );
       case "COMPLETED":
         return (
           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-            COMPLETED
+            {t("status.COMPLETED")}
           </span>
         );
       default:
         return (
           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-50 text-slate-600 border border-slate-200">
-            {status}
+            {t(`status.${status}`, status)}
           </span>
         );
     }
@@ -104,9 +106,9 @@ export function MyMeetingTable({
         <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
           <Calendar className="w-6 h-6" />
         </div>
-        <h4 className="text-sm font-bold text-slate-900">No Meetings Found</h4>
+        <h4 className="text-sm font-bold text-slate-900">{t("meetings.emptyTitle")}</h4>
         <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-          No organized meetings matched your search criteria or filter query.
+          {t("orgMeetings.emptyTableDesc")}
         </p>
       </div>
     );
@@ -118,13 +120,13 @@ export function MyMeetingTable({
         <table className="w-full text-left text-xs border-collapse">
           <thead>
             <tr className="bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-              <th className="py-3 px-4">Title & Purpose</th>
-              <th className="py-3 px-4">Room Location</th>
-              <th className="py-3 px-4">Scheduled Date & Time</th>
-              <th className="py-3 px-4">Attendees</th>
-              <th className="py-3 px-4">Logistics</th>
-              <th className="py-3 px-4">Status</th>
-              <th className="py-3 px-4 text-right">Actions</th>
+              <th className="py-3 px-4">{t("orgMeetings.col.titlePurpose")}</th>
+              <th className="py-3 px-4">{t("orgMeetings.sort.room")}</th>
+              <th className="py-3 px-4">{t("orgMeetings.col.scheduledDateTime")}</th>
+              <th className="py-3 px-4">{t("orgMeetings.col.attendees")}</th>
+              <th className="py-3 px-4">{t("orgMeetings.col.logistics")}</th>
+              <th className="py-3 px-4">{t("common.status")}</th>
+              <th className="py-3 px-4 text-right">{t("common.actions")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
@@ -153,10 +155,10 @@ export function MyMeetingTable({
                   <td className="py-3.5 px-4 whitespace-nowrap">
                     <div className="flex items-center gap-1.5 font-semibold text-slate-800">
                       <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span>{meeting.room?.name || "Unassigned"}</span>
+                      <span>{meeting.room?.name || t("orgMeetings.unassigned")}</span>
                     </div>
                     <div className="text-[11px] text-slate-400 pl-5">
-                      {meeting.room?.location || "Main HQ"} (Cap: {meeting.room?.capacity || 0})
+                      {meeting.room?.location || t("orgDash.feed.mainHq")} ({t("orgMeetings.capLabel", { count: meeting.room?.capacity || 0 })})
                     </div>
                   </td>
 
@@ -178,7 +180,7 @@ export function MyMeetingTable({
                   <td className="py-3.5 px-4 whitespace-nowrap">
                     <div className="flex items-center gap-1.5 font-semibold text-slate-800">
                       <Users className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span>{meeting.attendees?.length || 0} Participants</span>
+                      <span>{t("orgMeetings.participantsCount", { count: meeting.attendees?.length || 0 })}</span>
                     </div>
                   </td>
 
@@ -187,14 +189,14 @@ export function MyMeetingTable({
                     <div className="flex items-center gap-3 text-[11px] text-slate-500">
                       <span
                         className="flex items-center gap-1 font-medium"
-                        title="Materials reserved"
+                        title={t("orgMeetings.materialsReserved")}
                       >
                         <Package className="w-3.5 h-3.5 text-slate-400" />
                         {meeting.materials?.length || 0}
                       </span>
                       <span
                         className="flex items-center gap-1 font-medium"
-                        title="Support staff allocated"
+                        title={t("orgMeetings.staffAllocated")}
                       >
                         <UserCheck className="w-3.5 h-3.5 text-slate-400" />
                         {meeting.staffAssignments?.length || 0}
@@ -214,7 +216,7 @@ export function MyMeetingTable({
                         type="button"
                         onClick={() => onInspect(meeting)}
                         className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-indigo-700 hover:border-indigo-300 hover:bg-indigo-50/40 transition-all shadow-2xs cursor-pointer"
-                        title="Inspect Meeting Details"
+                        title={t("orgMeetings.inspectDetails")}
                       >
                         <Eye className="w-3.5 h-3.5" />
                       </button>
@@ -224,7 +226,7 @@ export function MyMeetingTable({
                           type="button"
                           onClick={() => onCancel(meeting)}
                           className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-rose-700 hover:border-rose-300 hover:bg-rose-50/40 transition-all shadow-2xs cursor-pointer"
-                          title="Cancel Meeting"
+                          title={t("orgMeetings.cancelMeeting")}
                         >
                           <Ban className="w-3.5 h-3.5" />
                         </button>

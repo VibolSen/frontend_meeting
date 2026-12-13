@@ -12,6 +12,7 @@ import {
 } from "@/lib/api";
 import { useToast } from "@/components/Toast";
 import { useAuth } from "@/lib/auth";
+import { useLanguage } from "@/lib/i18n";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ResourcePagination } from "@/components/resources/shared/ResourcePagination";
 
@@ -44,6 +45,7 @@ export function MeetingsListView({
   const toast = useToast();
   const router = useRouter();
   const { user: authUser } = useAuth();
+  const { t } = useLanguage();
   const effectiveUser = currentUser || authUser;
   const isAdmin = effectiveUser?.role === "ADMIN";
 
@@ -105,7 +107,7 @@ export function MeetingsListView({
       setMeetings(meetingsData || []);
       setRooms(roomsData || []);
     } catch {
-      toast.error("Failed to load meetings", "Check backend server status.");
+      toast.error(t("meetings.toast.loadFailed"), t("meetings.toast.checkBackend"));
     } finally {
       setLoading(false);
     }
@@ -210,13 +212,13 @@ export function MeetingsListView({
     setActionLoading(true);
     try {
       await api.meetings.approve(meetingId, comments);
-      toast.success("Meeting Approved", "Boardroom reservation is confirmed.");
+      toast.success(t("meetings.toast.approvedTitle"), t("meetings.toast.approvedDesc"));
       if (selectedMeetingForDetail?.meetingId === meetingId) {
         setSelectedMeetingForDetail({ ...selectedMeetingForDetail, status: "CONFIRMED" });
       }
       await loadData();
     } catch {
-      toast.error("Approval Failed", "Could not approve the meeting reservation.");
+      toast.error(t("meetings.toast.approveFailed"), t("meetings.toast.approveFailedDesc"));
     } finally {
       setActionLoading(false);
     }
@@ -226,13 +228,13 @@ export function MeetingsListView({
     setActionLoading(true);
     try {
       await api.meetings.reject(meetingId, comments);
-      toast.success("Meeting Rejected", "Request was rejected and resources released.");
+      toast.success(t("meetings.toast.rejectedTitle"), t("meetings.toast.rejectedDesc"));
       if (selectedMeetingForDetail?.meetingId === meetingId) {
         setSelectedMeetingForDetail({ ...selectedMeetingForDetail, status: "CANCELLED" });
       }
       await loadData();
     } catch {
-      toast.error("Rejection Failed", "Could not reject the meeting request.");
+      toast.error(t("meetings.toast.rejectFailed"), t("meetings.toast.rejectFailedDesc"));
     } finally {
       setActionLoading(false);
     }
@@ -249,7 +251,7 @@ export function MeetingsListView({
     setActionLoading(true);
     try {
       await api.meetings.cancel(meetingToCancel.meetingId, cancelReason);
-      toast.success("Meeting Cancelled", "Equipment inventory stock has been restored.");
+      toast.success(t("meetings.toast.cancelledTitle"), t("meetings.toast.cancelledDesc"));
       setCancelModalOpen(false);
       setCancelReason("");
       setMeetingToCancel(null);
@@ -258,7 +260,7 @@ export function MeetingsListView({
       }
       await loadData();
     } catch {
-      toast.error("Cancellation Failed", "Could not cancel meeting.");
+      toast.error(t("meetings.toast.cancelFailed"), t("meetings.toast.cancelFailedDesc"));
     } finally {
       setActionLoading(false);
     }
@@ -270,8 +272,8 @@ export function MeetingsListView({
     try {
       await api.meetings.updateRSVP(meetingId, effectiveUser.userId, status);
       toast.success(
-        status === "ACCEPTED" ? "RSVP Accepted" : "RSVP Declined",
-        "Your attendance response was recorded."
+        status === "ACCEPTED" ? t("meetings.toast.rsvpAccepted") : t("meetings.toast.rsvpDeclined"),
+        t("meetings.toast.rsvpRecorded")
       );
       if (selectedMeetingForDetail && selectedMeetingForDetail.meetingId === meetingId) {
         const updated = await api.meetings.getById(meetingId);
@@ -279,7 +281,7 @@ export function MeetingsListView({
       }
       await loadData();
     } catch {
-      toast.error("RSVP Failed", "Could not update attendance status.");
+      toast.error(t("meetings.toast.rsvpFailed"), t("meetings.toast.rsvpFailedDesc"));
     } finally {
       setActionLoading(false);
     }
@@ -310,7 +312,7 @@ export function MeetingsListView({
       (m) => selectedMeetingIds.has(m.meetingId) && m.status === "PENDING"
     );
     if (eligible.length === 0) {
-      toast.warning("No Pending Meetings", "None of the selected meetings are awaiting approval.");
+      toast.warning(t("meetings.toast.noPendingTitle"), t("meetings.toast.noPendingDesc"));
       return;
     }
 
@@ -323,7 +325,7 @@ export function MeetingsListView({
       } catch {}
     }
     setActionLoading(false);
-    toast.success(`Approved ${count} meetings successfully.`);
+    toast.success(t("meetings.toast.bulkApproved", { count }));
     setSelectedMeetingIds(new Set());
     await loadData();
   };
@@ -333,27 +335,27 @@ export function MeetingsListView({
       (m) => selectedMeetingIds.has(m.meetingId) && (m.status === "PENDING" || m.status === "CONFIRMED")
     );
     if (eligible.length === 0) {
-      toast.warning("No Active Meetings", "None of the selected meetings can be cancelled.");
+      toast.warning(t("meetings.toast.noActiveTitle"), t("meetings.toast.noActiveDesc"));
       return;
     }
 
     setConfirmDialog({
       isOpen: true,
-      title: `Cancel ${eligible.length} Selected Meetings`,
-      message: `Are you sure you want to cancel ${eligible.length} meetings? This will release reserved rooms and restore equipment back into inventory.`,
+      title: t("meetings.bulk.cancelTitle", { count: eligible.length }),
+      message: t("meetings.bulk.cancelMsg", { count: eligible.length }),
       variant: "danger",
-      confirmText: `Cancel ${eligible.length} Meetings`,
+      confirmText: t("meetings.bulk.cancelConfirm", { count: eligible.length }),
       onConfirm: async () => {
         setActionLoading(true);
         let count = 0;
         for (const m of eligible) {
           try {
-            await api.meetings.cancel(m.meetingId, "Bulk administrative cancellation");
+            await api.meetings.cancel(m.meetingId, t("meetings.bulk.adminCancelReason"));
             count++;
           } catch {}
         }
         setActionLoading(false);
-        toast.success(`Cancelled ${count} meetings.`);
+        toast.success(t("meetings.toast.bulkCancelled", { count }));
         setSelectedMeetingIds(new Set());
         setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
         await loadData();
@@ -365,16 +367,16 @@ export function MeetingsListView({
     const selected = meetings.filter((m) => selectedMeetingIds.has(m.meetingId));
     if (selected.length === 0) return;
     exportMeetingsToExcel(selected, "Selected_Meetings_Schedule.xlsx");
-    toast.success("Excel Exported", `Saved ${selected.length} meetings to spreadsheet.`);
+    toast.success(t("meetings.toast.excelExported"), t("meetings.toast.excelSaved", { count: selected.length }));
   };
 
   const handleExportFilteredExcel = () => {
     if (filteredAndSortedMeetings.length === 0) {
-      toast.warning("Export Warning", "No meetings to export.");
+      toast.warning(t("meetings.toast.exportWarn"), t("meetings.toast.exportEmpty"));
       return;
     }
     exportMeetingsToExcel(filteredAndSortedMeetings, "Meetings_Schedule_Export.xlsx");
-    toast.success("Excel Exported", `Saved ${filteredAndSortedMeetings.length} meetings to spreadsheet.`);
+    toast.success(t("meetings.toast.excelExported"), t("meetings.toast.excelSaved", { count: filteredAndSortedMeetings.length }));
   };
 
   const exportMeetingsToExcel = (list: Meeting[], filename: string) => {
@@ -507,7 +509,7 @@ export function MeetingsListView({
           totalItems={filteredAndSortedMeetings.length}
           onPageChange={setCurrentPage}
           onPageSizeChange={setPageSize}
-          itemLabel="meetings"
+          itemLabel={t("meetings.paginationLabel")}
         />
       </div>
 

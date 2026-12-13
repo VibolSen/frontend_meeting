@@ -17,6 +17,7 @@ import { Room } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/lib/i18n";
 
 interface RoomCardGridProps {
   rooms: Room[];
@@ -43,6 +44,7 @@ export function RoomCardGrid({
   onToggleRoomStatus,
   onDeleteRoom,
 }: RoomCardGridProps) {
+  const { t } = useLanguage();
   if (loading) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -66,9 +68,9 @@ export function RoomCardGrid({
         <div className="mx-auto w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 mb-3">
           <Inbox className="w-6 h-6" />
         </div>
-        <h3 className="text-sm font-bold text-slate-800">No rooms found</h3>
+        <h3 className="text-sm font-bold text-slate-800">{t("b3.rooms.empty.title")}</h3>
         <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-          No meeting rooms match your search or filter criteria. Try adjusting filters or create a new room.
+          {t("b3.rooms.empty.subtitle")}
         </p>
       </div>
     );
@@ -123,10 +125,10 @@ export function RoomCardGrid({
                   }
                 >
                   {room.status === "ACTIVE"
-                    ? "Available"
+                    ? t("status.AVAILABLE")
                     : room.status === "UNDER_MAINTENANCE"
-                    ? "Maintenance"
-                    : "Inactive"}
+                    ? t("b3.rooms.stats.maintenance")
+                    : t("common.inactive")}
                 </Badge>
               </div>
 
@@ -134,10 +136,10 @@ export function RoomCardGrid({
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between text-xs">
                 <span className="text-slate-500 flex items-center gap-1.5 font-medium">
                   <Users className="w-3.5 h-3.5 text-indigo-600" />
-                  Seating Capacity
+                  {t("b3.rooms.seatingCapacity")}
                 </span>
                 <span className="font-bold text-slate-900 font-mono text-sm">
-                  {room.capacity} Persons
+                  {t("b3.rooms.personsCount", { count: room.capacity })}
                 </span>
               </div>
 
@@ -145,7 +147,7 @@ export function RoomCardGrid({
               {isBoardroom && (
                 <div className="flex items-center gap-1.5 text-[11px] text-amber-800 bg-amber-50 px-2.5 py-1.5 rounded-lg border border-amber-200 font-medium">
                   <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-amber-600" />
-                  <span>Executive Boardroom &bull; Requires Admin Approval</span>
+                  <span>{t("b3.rooms.boardroomNotice")}</span>
                 </div>
               )}
             </div>
@@ -172,7 +174,7 @@ export function RoomCardGrid({
                       : "text-slate-600 hover:text-emerald-700 hover:bg-emerald-50"
                   }`}
                 >
-                  {room.status === "ACTIVE" ? "Maintenance" : "Set Active"}
+                  {room.status === "ACTIVE" ? t("b3.rooms.stats.maintenance") : t("b3.rooms.setActive")}
                 </Button>
               ) : (
                 <span className="text-slate-400 text-[11px] font-mono">ID: #{room.roomId}</span>
@@ -185,7 +187,7 @@ export function RoomCardGrid({
                   size="icon-sm"
                   onClick={() => onViewRoom(room)}
                   className="text-slate-400 hover:text-indigo-600 hover:bg-indigo-50"
-                  title="View Details"
+                  title={t("b3.shared.viewDetails")}
                 >
                   <Eye className="w-3.5 h-3.5" />
                 </Button>
@@ -195,7 +197,7 @@ export function RoomCardGrid({
                   target="_blank"
                   rel="noopener noreferrer"
                   className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors inline-flex items-center justify-center cursor-pointer"
-                  title="Launch Wall Tablet Display Kiosk"
+                  title={t("b3.rooms.launchKiosk")}
                 >
                   <Tv className="w-3.5 h-3.5" />
                 </a>
@@ -208,7 +210,7 @@ export function RoomCardGrid({
                       size="icon-sm"
                       onClick={() => onEditRoom(room)}
                       className="text-slate-400 hover:text-slate-700 hover:bg-slate-100"
-                      title="Edit Room"
+                      title={t("b3.rooms.editRoom")}
                     >
                       <Edit2 className="w-3.5 h-3.5" />
                     </Button>
@@ -219,7 +221,7 @@ export function RoomCardGrid({
                       onClick={() => onDeleteRoom(room.roomId)}
                       disabled={actionLoading}
                       className="text-slate-400 hover:text-rose-600 hover:bg-rose-50"
-                      title="Delete Room"
+                      title={t("b3.rooms.deleteRoom")}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </Button>

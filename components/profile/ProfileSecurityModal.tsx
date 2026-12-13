@@ -5,6 +5,7 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { User, api } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n";
 import { KeyRound, ShieldCheck, Lock, CheckCircle2 } from "lucide-react";
 
 interface ProfileSecurityModalProps {
@@ -18,6 +19,7 @@ export function ProfileSecurityModal({
   onClose,
   user,
 }: ProfileSecurityModalProps) {
+  const { t } = useLanguage();
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -27,11 +29,11 @@ export function ProfileSecurityModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPassword || newPassword.length < 6) {
-      setError("New password must be at least 6 characters long.");
+      setError(t("profile.errPwLength"));
       return;
     }
     if (newPassword !== confirmPassword) {
-      setError("Passwords do not match.");
+      setError(t("profile.errPwMismatch"));
       return;
     }
 
@@ -56,7 +58,7 @@ export function ProfileSecurityModal({
         onClose();
       }, 1500);
     } catch (err: any) {
-      setError(err?.message || "Failed to update password. Please try again.");
+      setError(err?.message || t("profile.errPwUpdate"));
     } finally {
       setSubmitting(false);
     }
@@ -72,8 +74,8 @@ export function ProfileSecurityModal({
             <KeyRound className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-slate-900">Security Credentials</h3>
-            <p className="text-xs text-slate-400">Update your account password & access key</p>
+            <h3 className="text-base font-bold text-slate-900">{t("profile.secModalTitle")}</h3>
+            <p className="text-xs text-slate-400">{t("profile.secModalSub")}</p>
           </div>
         </div>
       }
@@ -82,9 +84,9 @@ export function ProfileSecurityModal({
       {success ? (
         <div className="py-8 text-center space-y-2">
           <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
-          <h4 className="text-sm font-bold text-slate-800">Password Updated Successfully</h4>
+          <h4 className="text-sm font-bold text-slate-800">{t("profile.pwUpdatedTitle")}</h4>
           <p className="text-xs text-slate-400">
-            Your new security credentials have been saved.
+            {t("profile.pwUpdatedDesc")}
           </p>
         </div>
       ) : (
@@ -97,13 +99,13 @@ export function ProfileSecurityModal({
 
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">
-              New Password
+              {t("profile.newPassword")}
             </label>
             <Input
               type="password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Minimum 6 characters"
+              placeholder={t("profile.min6Chars")}
               required
               className="text-xs"
             />
@@ -111,23 +113,23 @@ export function ProfileSecurityModal({
 
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">
-              Confirm New Password
+              {t("profile.confirmPassword")}
             </label>
             <Input
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Re-enter password"
+              placeholder={t("profile.reenterPassword")}
               required
               className="text-xs"
             />
           </div>
 
           <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-[11px] text-slate-500 space-y-1">
-            <p className="font-bold text-slate-700">Security Checklist:</p>
-            <p>• Minimum 6 characters required</p>
-            <p>• Avoid using predictable personal names</p>
-            <p>• Role privileges remain tied to #{user.userId}</p>
+            <p className="font-bold text-slate-700">{t("profile.checklistTitle")}</p>
+            <p>{t("profile.check1")}</p>
+            <p>{t("profile.check2")}</p>
+            <p>{t("profile.check3", { id: user.userId })}</p>
           </div>
 
           <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
@@ -139,7 +141,7 @@ export function ProfileSecurityModal({
               disabled={submitting}
               className="text-xs"
             >
-              Cancel
+              {t("common.cancel")}
             </Button>
 
             <Button
@@ -149,7 +151,7 @@ export function ProfileSecurityModal({
               disabled={submitting}
               className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-xs"
             >
-              {submitting ? "Updating..." : "Update Password"}
+              {submitting ? t("profile.updating") : t("profile.updatePassword")}
             </Button>
           </div>
         </form>

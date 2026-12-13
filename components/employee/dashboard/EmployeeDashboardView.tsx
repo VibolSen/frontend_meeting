@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { User, Meeting, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useLanguage } from "@/lib/i18n";
 import { useToast } from "@/components/Toast";
 import { EmployeeWelcomeHeader } from "./EmployeeWelcomeHeader";
 import { EmployeePendingAlert } from "./EmployeePendingAlert";
@@ -14,6 +15,7 @@ import { BookingModal } from "@/components/BookingModal";
 
 export function EmployeeDashboardView() {
   const { user: authUser } = useAuth();
+  const { t } = useLanguage();
   const toast = useToast();
 
   const [currentUser, setCurrentUser] = useState<User | null>(authUser);
@@ -45,11 +47,11 @@ export function EmployeeDashboardView() {
         setCurrentUser(emp);
       }
     } catch {
-      toast.error("Data Load Error", "Error loading employee dashboard data");
+      toast.error(t("empDash.loadErrorTitle"), t("empDash.loadErrorDesc"));
     } finally {
       setLoading(false);
     }
-  }, [authUser, toast]);
+  }, [authUser, toast, t]);
 
   useEffect(() => {
     loadData();

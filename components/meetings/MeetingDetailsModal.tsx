@@ -59,6 +59,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CalendarSyncDropdown } from "@/components/meetings/CalendarSyncDropdown";
 import { useToast } from "@/components/Toast";
+import { useLanguage } from "@/lib/i18n";
 
 type MeetingTab = "overview" | "agenda" | "minutes" | "actions" | "polls" | "feedback" | "chat" | "attachments";
 
@@ -90,6 +91,7 @@ export function MeetingDetailsModal({
   onCheckIn,
 }: MeetingDetailsModalProps) {
   const toast = useToast();
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<MeetingTab>("overview");
   const [checkingIn, setCheckingIn] = useState(false);
   const [localCheckedIn, setLocalCheckedIn] = useState(false);
@@ -210,15 +212,15 @@ export function MeetingDetailsModal({
   const getStatusBadge = (status: MeetingStatus) => {
     switch (status) {
       case "CONFIRMED":
-        return <Badge variant="confirmed">Confirmed</Badge>;
+        return <Badge variant="confirmed">{t("status.CONFIRMED")}</Badge>;
       case "PENDING":
-        return <Badge variant="pending">Pending Approval</Badge>;
+        return <Badge variant="pending">{t("status.PENDING")}</Badge>;
       case "CANCELLED":
-        return <Badge variant="cancelled">Cancelled</Badge>;
+        return <Badge variant="cancelled">{t("status.CANCELLED")}</Badge>;
       case "COMPLETED":
-        return <Badge variant="completed">Completed</Badge>;
+        return <Badge variant="completed">{t("status.COMPLETED")}</Badge>;
       default:
-        return <Badge variant="neutral">{status}</Badge>;
+        return <Badge variant="neutral">{t(`status.${status}`, status)}</Badge>;
     }
   };
 
@@ -228,14 +230,14 @@ export function MeetingDetailsModal({
         return (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">
             <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-            Accepted
+            {t("status.ACCEPTED")}
           </span>
         );
       case "DECLINED":
         return (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-semibold">
             <XCircle className="w-3 h-3 text-rose-600" />
-            Declined
+            {t("status.DECLINED")}
           </span>
         );
       case "PENDING":
@@ -243,7 +245,7 @@ export function MeetingDetailsModal({
         return (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-semibold">
             <HelpCircle className="w-3 h-3 text-amber-600" />
-            Awaiting Response
+            {t("meetingDetail.awaitingResponse")}
           </span>
         );
     }
@@ -260,10 +262,10 @@ export function MeetingDetailsModal({
       });
       setMinutes(res);
       setIsEditingMinutes(false);
-      toast.success("Minutes Published!", "Meeting minutes and executive summary have been recorded.");
+      toast.success(t("meetingDetail.toast.minutesSaved"), t("meetingDetail.toast.minutesSavedDesc"));
     } catch (err: unknown) {
       const errorObj = err as { message?: string };
-      toast.error("Save Failed", errorObj?.message || "Failed to save meeting minutes.");
+      toast.error(t("meetingDetail.toast.saveFailed"), errorObj?.message || t("meetingDetail.toast.minutesFailedDesc"));
     } finally {
       setSavingMinutes(false);
     }
@@ -288,10 +290,10 @@ export function MeetingDetailsModal({
       setStaffId(undefined);
       setDueDate("");
       setShowAddAction(false);
-      toast.success("Task Added", "Task assigned and recorded.");
+      toast.success(t("meetingDetail.toast.taskAdded"), t("meetingDetail.toast.taskAddedDesc"));
     } catch (err: unknown) {
       const errorObj = err as { message?: string };
-      toast.error("Failed to add task", errorObj?.message || "Could not save action item.");
+      toast.error(t("meetingDetail.toast.addTaskFailed"), errorObj?.message || t("meetingDetail.toast.addTaskFailedDesc"));
     } finally {
       setSavingAction(false);
     }
@@ -310,9 +312,9 @@ export function MeetingDetailsModal({
       setActionItems((prev) =>
         prev.map((i) => (i.itemId === item.itemId ? updated : i))
       );
-      toast.success("Status Updated", `Task marked as ${nextStatus}`);
+      toast.success(t("meetingDetail.toast.statusUpdated"), t("meetingDetail.toast.statusUpdatedDesc", { status: t(`status.${nextStatus}`, nextStatus) }));
     } catch {
-      toast.error("Update Failed", "Could not change task status.");
+      toast.error(t("dash.actions.updateFailed"), t("dash.actions.updateFailedDesc"));
     }
   };
 
@@ -320,9 +322,9 @@ export function MeetingDetailsModal({
     try {
       await api.actionItems.delete(itemId);
       setActionItems((prev) => prev.filter((i) => i.itemId !== itemId));
-      toast.success("Task Removed", "Action item deleted.");
+      toast.success(t("meetingDetail.toast.taskRemoved"), t("meetingDetail.toast.taskRemovedDesc"));
     } catch {
-      toast.error("Delete Failed", "Could not delete action item.");
+      toast.error(t("cost.deleteFailed"), t("meetingDetail.toast.deleteTaskFailed"));
     }
   };
 
@@ -332,13 +334,13 @@ export function MeetingDetailsModal({
       const carried = await api.meetings.carryOverActionItems(meeting.meetingId);
       if (carried && carried.length > 0) {
         setActionItems((prev) => [...prev, ...carried]);
-        toast.success("Tasks Carried Over", `Copied ${carried.length} open task(s) from the previous session.`);
+        toast.success(t("meetingDetail.toast.carriedTitle"), t("meetingDetail.toast.carriedDesc", { count: carried.length }));
       } else {
-        toast.info("Nothing to Carry Over", "No unfinished tasks found in the previous occurrence.");
+        toast.info(t("meetingDetail.toast.nothingCarryTitle"), t("meetingDetail.toast.nothingCarryDesc"));
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Could not carry over tasks.";
-      toast.error("Carry Over Failed", msg);
+      const msg = err instanceof Error ? err.message : t("meetingDetail.toast.carryFailDesc");
+      toast.error(t("meetingDetail.toast.carryFailTitle"), msg);
     } finally {
       setCarryingOver(false);
     }
@@ -357,9 +359,9 @@ export function MeetingDetailsModal({
       setAgendaItems((prev) => [...prev, created]);
       setNewAgendaTitle("");
       setNewAgendaPresenter("");
-      toast.success("Agenda Item Added");
+      toast.success(t("meetingDetail.toast.agendaAdded"));
     } catch {
-      toast.error("Failed", "Could not add agenda item.");
+      toast.error(t("cost.failed"), t("meetingDetail.toast.agendaAddFail"));
     } finally {
       setSavingAgenda(false);
     }
@@ -370,7 +372,7 @@ export function MeetingDetailsModal({
       await api.meetings.deleteAgendaItem(agendaItemId);
       setAgendaItems((prev) => prev.filter((a) => a.agendaItemId !== agendaItemId));
     } catch {
-      toast.error("Failed", "Could not remove agenda item.");
+      toast.error(t("cost.failed"), t("meetingDetail.toast.agendaRemoveFail"));
     }
   };
 
@@ -378,7 +380,7 @@ export function MeetingDetailsModal({
     e.preventDefault();
     const options = newPollOptionsText.split("\n").map((s) => s.trim()).filter(Boolean);
     if (!newPollQuestion.trim() || options.length < 2) {
-      toast.warning("Poll Incomplete", "Provide a question and at least 2 options.");
+      toast.warning(t("meetingDetail.toast.pollIncomplete"), t("meetingDetail.toast.pollIncompleteDesc"));
       return;
     }
     setSavingPoll(true);
@@ -389,9 +391,9 @@ export function MeetingDetailsModal({
       });
       setPolls((prev) => [created, ...prev]);
       setNewPollQuestion("");
-      toast.success("Poll Created", "Attendees can now vote.");
+      toast.success(t("meetingDetail.toast.pollCreated"), t("meetingDetail.toast.pollCreatedDesc"));
     } catch {
-      toast.error("Poll Failed", "Could not create poll.");
+      toast.error(t("meetingDetail.toast.pollFailed"), t("meetingDetail.toast.pollFailedDesc"));
     } finally {
       setSavingPoll(false);
     }
@@ -402,7 +404,7 @@ export function MeetingDetailsModal({
       const updated = await api.meetings.votePoll(pollId, optionId);
       setPolls((prev) => prev.map((p) => (p.pollId === pollId ? updated : p)));
     } catch (err: unknown) {
-      toast.error("Vote Failed", err instanceof Error ? err.message : "Could not record vote.");
+      toast.error(t("meetingDetail.toast.voteFailed"), err instanceof Error ? err.message : t("meetingDetail.toast.voteFailedDesc"));
     }
   };
 
@@ -410,9 +412,9 @@ export function MeetingDetailsModal({
     try {
       const updated = await api.meetings.closePoll(pollId);
       setPolls((prev) => prev.map((p) => (p.pollId === pollId ? updated : p)));
-      toast.success("Poll Closed");
+      toast.success(t("meetingDetail.toast.pollClosed"));
     } catch {
-      toast.error("Failed", "Could not close poll.");
+      toast.error(t("cost.failed"), t("meetingDetail.toast.pollCloseFail"));
     }
   };
 
@@ -425,9 +427,9 @@ export function MeetingDetailsModal({
         comments: myFeedbackComment.trim() || undefined,
       });
       setFeedbackSummary(summary);
-      toast.success("Feedback Submitted", "Thank you for rating this session.");
+      toast.success(t("meetingDetail.toast.feedbackSaved"), t("meetingDetail.toast.feedbackSavedDesc"));
     } catch {
-      toast.error("Feedback Failed", "Could not save your rating.");
+      toast.error(t("meetingDetail.toast.feedbackFail"), t("meetingDetail.toast.feedbackFailDesc"));
     } finally {
       setSavingFeedback(false);
     }
@@ -445,10 +447,10 @@ export function MeetingDetailsModal({
       );
       setAttachments((prev) => [...prev, uploaded]);
       setShowAddAttachment(false);
-      toast.success("File Uploaded", `"${file.name}" attached to meeting.`);
+      toast.success(t("meetingDetail.toast.fileUploaded"), t("meetingDetail.toast.fileUploadedDesc", { name: file.name }));
     } catch (err: unknown) {
       const errorObj = err as { message?: string };
-      toast.error("Upload Failed", errorObj?.message || "Could not upload file.");
+      toast.error(t("meetingDetail.toast.uploadFail"), errorObj?.message || t("meetingDetail.toast.uploadFailDesc"));
     } finally {
       setSavingAttachment(false);
       e.target.value = "";
@@ -470,10 +472,10 @@ export function MeetingDetailsModal({
       setFileName("");
       setFileUrl("");
       setShowAddAttachment(false);
-      toast.success("Attachment Added", "Document linked to meeting.");
+      toast.success(t("meetingDetail.toast.attAdded"), t("meetingDetail.toast.attAddedDesc"));
     } catch (err: unknown) {
       const errorObj = err as { message?: string };
-      toast.error("Attachment Failed", errorObj?.message || "Could not attach document.");
+      toast.error(t("meetingDetail.toast.attFail"), errorObj?.message || t("meetingDetail.toast.attFailDesc"));
     } finally {
       setSavingAttachment(false);
     }
@@ -483,9 +485,9 @@ export function MeetingDetailsModal({
     try {
       await api.attachments.delete(attachmentId);
       setAttachments((prev) => prev.filter((a) => a.attachmentId !== attachmentId));
-      toast.success("Attachment Removed", "File unlinked from meeting.");
+      toast.success(t("meetingDetail.toast.attRemoved"), t("meetingDetail.toast.attRemovedDesc"));
     } catch {
-      toast.error("Delete Failed", "Could not remove attachment.");
+      toast.error(t("cost.deleteFailed"), t("meetingDetail.toast.attRemoveFail"));
     }
   };
 
@@ -495,11 +497,11 @@ export function MeetingDetailsModal({
     try {
       await api.meetings.checkIn(meeting.meetingId);
       setLocalCheckedIn(true);
-      toast.success("Check-In Confirmed", "Meeting room presence has been verified.");
+      toast.success(t("meetingDetail.toast.checkInOk"), t("meetingDetail.toast.checkInOkDesc"));
       if (onCheckIn) onCheckIn(meeting.meetingId);
     } catch (err: unknown) {
-      const errorMsg = err instanceof Error ? err.message : "Failed to record check-in.";
-      toast.error("Check-In Error", errorMsg);
+      const errorMsg = err instanceof Error ? err.message : t("meetingDetail.toast.checkInFailDesc");
+      toast.error(t("meetingDetail.toast.checkInFail"), errorMsg);
     } finally {
       setCheckingIn(false);
     }
@@ -510,8 +512,8 @@ export function MeetingDetailsModal({
       try {
         await downloadAuthenticatedFile(att.fileUrl, att.fileName || "attachment");
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : "Failed to download attachment.";
-        toast.error("Download Failed", msg);
+        const msg = err instanceof Error ? err.message : t("meetingDetail.toast.downloadFailDesc");
+        toast.error(t("calSync.downloadFailedTitle"), msg);
       }
     } else {
       window.open(att.fileUrl, "_blank", "noopener,noreferrer");
@@ -531,18 +533,18 @@ export function MeetingDetailsModal({
           {localCheckedIn ? (
             <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
               <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-              Checked In
+              {t("meetingDetail.checkedIn")}
             </span>
           ) : meeting.status === "CONFIRMED" ? (
             <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
               <Clock className="w-3 h-3 text-amber-600" />
-              Awaiting Check-in
+              {t("meetingDetail.awaitingCheckIn")}
             </span>
           ) : null}
           {meeting.seriesId && (
             <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
               <CalendarCheck className="w-3 h-3" />
-              Series #{meeting.seriesId}
+              {t("meetingDetail.seriesTag", { id: meeting.seriesId })}
             </span>
           )}
         </div>
@@ -562,7 +564,7 @@ export function MeetingDetailsModal({
             }`}
           >
             <Clock className="w-3.5 h-3.5" />
-            <span>Overview</span>
+            <span>{t("meetingDetail.tab.overview")}</span>
           </button>
 
           <button
@@ -575,7 +577,7 @@ export function MeetingDetailsModal({
             }`}
           >
             <ListChecks className="w-3.5 h-3.5" />
-            <span>Agenda ({agendaItems.length})</span>
+            <span>{t("meetingDetail.tab.agenda", { count: agendaItems.length })}</span>
           </button>
 
           <button
@@ -588,7 +590,7 @@ export function MeetingDetailsModal({
             }`}
           >
             <FileText className="w-3.5 h-3.5" />
-            <span>Minutes</span>
+            <span>{t("meetingDetail.tab.minutes")}</span>
             {minutes && (
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
             )}
@@ -604,7 +606,7 @@ export function MeetingDetailsModal({
             }`}
           >
             <CheckSquare className="w-3.5 h-3.5" />
-            <span>Tasks ({actionItems.length})</span>
+            <span>{t("meetingDetail.tab.tasks", { count: actionItems.length })}</span>
           </button>
 
           <button
@@ -617,7 +619,7 @@ export function MeetingDetailsModal({
             }`}
           >
             <BarChart2 className="w-3.5 h-3.5" />
-            <span>Polls ({polls.length})</span>
+            <span>{t("meetingDetail.tab.polls", { count: polls.length })}</span>
           </button>
 
           <button
@@ -630,7 +632,7 @@ export function MeetingDetailsModal({
             }`}
           >
             <Star className="w-3.5 h-3.5" />
-            <span>Feedback ({feedbackSummary?.totalResponses || 0})</span>
+            <span>{t("meetingDetail.tab.feedback", { count: feedbackSummary?.totalResponses || 0 })}</span>
           </button>
 
           <button
@@ -643,7 +645,7 @@ export function MeetingDetailsModal({
             }`}
           >
             <MessageCircle className="w-3.5 h-3.5" />
-            <span>Chat ({chatMessages.length})</span>
+            <span>{t("meetingDetail.tab.chat", { count: chatMessages.length })}</span>
           </button>
 
           <button
@@ -656,7 +658,7 @@ export function MeetingDetailsModal({
             }`}
           >
             <Paperclip className="w-3.5 h-3.5" />
-            <span>Files ({attachments.length})</span>
+            <span>{t("meetingDetail.tab.files", { count: attachments.length })}</span>
           </button>
         </div>
 
@@ -669,7 +671,7 @@ export function MeetingDetailsModal({
                 <div className="space-y-1">
                   <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
                     <Clock className="w-3 h-3 text-indigo-500" />
-                    Schedule Window
+                    {t("meetingDetail.scheduleWindow")}
                   </span>
                   <p className="text-slate-800 font-semibold font-mono">
                     {meeting.startTime.replace("T", " ").slice(0, 16)} &rarr;{" "}
@@ -680,10 +682,10 @@ export function MeetingDetailsModal({
                 <div className="space-y-1">
                   <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
                     <MapPin className="w-3 h-3 text-indigo-500" />
-                    Room Facility
+                    {t("meetings.table.roomFacility")}
                   </span>
                   <p className="text-slate-800 font-semibold">
-                    {meeting.room?.name || "Facility unassigned"}
+                    {meeting.room?.name || t("meetings.facilityUnassigned")}
                     {meeting.room?.location && (
                       <span className="text-slate-500 font-normal"> ({meeting.room.location})</span>
                     )}
@@ -694,8 +696,8 @@ export function MeetingDetailsModal({
               <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between text-slate-500 text-[11px]">
                 <div className="flex items-center gap-1.5">
                   <UserIcon className="w-3.5 h-3.5 text-slate-400" />
-                  <span>Organizer:</span>
-                  <strong className="text-slate-700">{meeting.organizer?.name || "System"}</strong>
+                  <span>{t("empDash.today.organizerLabel")}</span>
+                  <strong className="text-slate-700">{meeting.organizer?.name || t("meetings.system")}</strong>
                   {meeting.organizer?.email && (
                     <span className="text-slate-400">({meeting.organizer.email})</span>
                   )}
@@ -703,7 +705,7 @@ export function MeetingDetailsModal({
 
                 {meeting.room?.capacity && (
                   <span className="font-medium text-slate-600">
-                    Seating Capacity: {meeting.room.capacity}
+                    {t("meetingDetail.seatingCapacity", { count: meeting.room.capacity })}
                   </span>
                 )}
               </div>
@@ -712,7 +714,7 @@ export function MeetingDetailsModal({
                 <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 text-sky-700 font-semibold">
                     <Video className="w-3.5 h-3.5" />
-                    <span>Hybrid Video ({meeting.videoProvider || "VIDEO"}):</span>
+                    <span>{t("meetingDetail.hybridVideo", { provider: meeting.videoProvider || "VIDEO" })}</span>
                   </div>
                   <a
                     href={meeting.meetingLink}
@@ -721,7 +723,7 @@ export function MeetingDetailsModal({
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-sky-700 hover:bg-sky-100 text-[11px] font-semibold"
                   >
                     <ExternalLink className="w-3 h-3" />
-                    <span>Join Online</span>
+                    <span>{t("meetingDetail.joinOnline")}</span>
                   </a>
                 </div>
               )}
@@ -731,7 +733,7 @@ export function MeetingDetailsModal({
             {meeting.purpose && (
               <div className="space-y-1.5">
                 <h4 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                  Agenda & Purpose
+                  {t("meetingDetail.agendaPurpose")}
                 </h4>
                 <div className="p-3 rounded-xl bg-white border border-slate-200 text-slate-700 whitespace-pre-wrap leading-relaxed">
                   {meeting.purpose}
@@ -744,13 +746,13 @@ export function MeetingDetailsModal({
               <div className="flex items-center justify-between">
                 <h4 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5 text-indigo-500" />
-                  Attendees ({meeting.attendees?.length || 0})
+                  {t("meetingDetail.attendeesHeader", { count: meeting.attendees?.length || 0 })}
                 </h4>
 
                 {/* Current user RSVP quick-toggle if they are an attendee */}
                 {userAttendee && onRSVP && (
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] text-slate-500">Your RSVP:</span>
+                    <span className="text-[11px] text-slate-500">{t("meetingDetail.yourRsvp")}</span>
                     <Button
                       variant={userAttendee.responseStatus === "ACCEPTED" ? "success" : "outline"}
                       size="sm"
@@ -759,7 +761,7 @@ export function MeetingDetailsModal({
                       disabled={actionLoading}
                       className="h-7 text-xs px-2.5"
                     >
-                      Accept
+                      {t("common.accept")}
                     </Button>
                     <Button
                       variant={userAttendee.responseStatus === "DECLINED" ? "danger" : "outline"}
@@ -769,7 +771,7 @@ export function MeetingDetailsModal({
                       disabled={actionLoading}
                       className="h-7 text-xs px-2.5"
                     >
-                      Decline
+                      {t("common.decline")}
                     </Button>
                   </div>
                 )}
@@ -777,7 +779,7 @@ export function MeetingDetailsModal({
 
               <div className="max-h-36 overflow-y-auto rounded-xl border border-slate-200 bg-white divide-y divide-slate-100">
                 {!meeting.attendees || meeting.attendees.length === 0 ? (
-                  <p className="p-3 text-center text-slate-400 italic">No attendees added.</p>
+                  <p className="p-3 text-center text-slate-400 italic">{t("meetingDetail.noAttendees")}</p>
                 ) : (
                   meeting.attendees.map((attendee) => (
                     <div
@@ -806,12 +808,12 @@ export function MeetingDetailsModal({
               <div className="space-y-1.5">
                 <h4 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
                   <Package className="w-3.5 h-3.5 text-cyan-600" />
-                  Equipment Allocated ({meeting.materials?.length || 0})
+                  {t("meetingDetail.equipAllocated", { count: meeting.materials?.length || 0 })}
                 </h4>
                 <div className="max-h-28 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 space-y-1">
                   {!meeting.materials || meeting.materials.length === 0 ? (
                     <p className="text-slate-400 text-center py-2 italic text-[11px]">
-                      No equipment reserved.
+                      {t("meetingDetail.noEquipment")}
                     </p>
                   ) : (
                     meeting.materials.map((mat) => (
@@ -821,7 +823,7 @@ export function MeetingDetailsModal({
                       >
                         <span className="font-medium text-slate-800">{mat.name}</span>
                         <span className="font-mono font-bold text-cyan-700">
-                          {mat.quantityRequested} units
+                          {t("meetingDetail.unitsCount", { count: mat.quantityRequested })}
                         </span>
                       </div>
                     ))
@@ -833,12 +835,12 @@ export function MeetingDetailsModal({
               <div className="space-y-1.5">
                 <h4 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
                   <UserCheck className="w-3.5 h-3.5 text-violet-600" />
-                  Staff Assigned ({meeting.staffAssignments?.length || 0})
+                  {t("meetingDetail.staffAssigned", { count: meeting.staffAssignments?.length || 0 })}
                 </h4>
                 <div className="max-h-28 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 space-y-1">
                   {!meeting.staffAssignments || meeting.staffAssignments.length === 0 ? (
                     <p className="text-slate-400 text-center py-2 italic text-[11px]">
-                      No support staff requested.
+                      {t("meetingDetail.noStaff")}
                     </p>
                   ) : (
                     meeting.staffAssignments.map((st) => (
@@ -862,7 +864,7 @@ export function MeetingDetailsModal({
               <div className="space-y-1.5 pt-1">
                 <h4 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                  Approval Decision History ({approvals.length})
+                  {t("meetingDetail.approvalHistory", { count: approvals.length })}
                 </h4>
                 <div className="rounded-xl border border-slate-200 bg-white divide-y divide-slate-100">
                   {approvals.map((ap) => (
@@ -878,10 +880,10 @@ export function MeetingDetailsModal({
                                 : "bg-rose-50 text-rose-700 border-rose-200"
                             }`}
                           >
-                            {ap.decision}
+                            {t(`meetingDetail.decision.${ap.decision}`, ap.decision)}
                           </span>
                           <span className="font-semibold text-slate-800">
-                            {ap.approverName || "System"}
+                            {ap.approverName || t("meetings.system")}
                           </span>
                         </div>
                         {ap.comments && <p className="text-[11px] text-slate-500">{ap.comments}</p>}
@@ -904,10 +906,10 @@ export function MeetingDetailsModal({
               <div>
                 <h3 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
                   <FileText className="w-4 h-4 text-indigo-600" />
-                  Meeting Minutes (MOM) & Decisions
+                  {t("meetingDetail.minutes.title")}
                 </h3>
                 <p className="text-[11px] text-slate-500">
-                  Document agenda topics, executive summary, and agreed outcomes.
+                  {t("meetingDetail.minutes.subtitle")}
                 </p>
               </div>
 
@@ -919,7 +921,7 @@ export function MeetingDetailsModal({
                   leftIcon={<Edit3 className="w-3.5 h-3.5" />}
                   className="h-7 text-xs"
                 >
-                  {minutes ? "Edit Minutes" : "Write Minutes"}
+                  {minutes ? t("meetingDetail.minutes.editBtn") : t("meetingDetail.minutes.writeBtn")}
                 </Button>
               )}
             </div>
@@ -928,39 +930,39 @@ export function MeetingDetailsModal({
               <div className="space-y-3 p-4 rounded-xl border border-indigo-200 bg-indigo-50/20">
                 <div>
                   <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                    Meeting Agenda
+                    {t("meetingDetail.minutes.agendaLabel")}
                   </label>
                   <textarea
                     rows={2}
                     value={agendaText}
                     onChange={(e) => setAgendaText(e.target.value)}
-                    placeholder="Key discussion topics covered..."
+                    placeholder={t("meetingDetail.minutes.agendaPlaceholder")}
                     className="w-full text-xs rounded-lg border border-slate-200 p-2 text-slate-800 bg-white"
                   />
                 </div>
 
                 <div>
                   <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                    Executive Summary
+                    {t("meetingDetail.minutes.summaryLabel")}
                   </label>
                   <textarea
                     rows={3}
                     value={summaryText}
                     onChange={(e) => setSummaryText(e.target.value)}
-                    placeholder="High-level overview of discussions and outcomes..."
+                    placeholder={t("meetingDetail.minutes.summaryPlaceholder")}
                     className="w-full text-xs rounded-lg border border-slate-200 p-2 text-slate-800 bg-white"
                   />
                 </div>
 
                 <div>
                   <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                    Key Decisions Made
+                    {t("meetingDetail.minutes.decisionsLabel")}
                   </label>
                   <textarea
                     rows={3}
                     value={keyDecisionsText}
                     onChange={(e) => setKeyDecisionsText(e.target.value)}
-                    placeholder="Enumerate key decisions agreed upon during this meeting..."
+                    placeholder={t("meetingDetail.minutes.decisionsPlaceholder")}
                     className="w-full text-xs rounded-lg border border-slate-200 p-2 text-slate-800 bg-white"
                   />
                 </div>
@@ -973,7 +975,7 @@ export function MeetingDetailsModal({
                     onClick={() => setIsEditingMinutes(false)}
                     className="h-7 text-xs"
                   >
-                    Cancel
+                    {t("common.cancel")}
                   </Button>
                   <Button
                     type="button"
@@ -984,7 +986,7 @@ export function MeetingDetailsModal({
                     leftIcon={<Send className="w-3.5 h-3.5" />}
                     className="h-7 text-xs"
                   >
-                    Publish Minutes
+                    {t("meetingDetail.minutes.publishBtn")}
                   </Button>
                 </div>
               </div>
@@ -992,44 +994,46 @@ export function MeetingDetailsModal({
               <div className="space-y-3">
                 <div className="p-3.5 rounded-xl border border-slate-200 bg-white space-y-2">
                   <h4 className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                    Executive Summary
+                    {t("meetingDetail.minutes.summaryLabel")}
                   </h4>
                   <p className="text-slate-800 leading-relaxed whitespace-pre-wrap">
-                    {minutes.summary || "No executive summary recorded."}
+                    {minutes.summary || t("meetingDetail.minutes.noSummary")}
                   </p>
                 </div>
 
                 <div className="p-3.5 rounded-xl border border-slate-200 bg-white space-y-2">
                   <h4 className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                    Key Decisions
+                    {t("meetingDetail.minutes.keyDecisions")}
                   </h4>
                   <p className="text-slate-800 leading-relaxed whitespace-pre-wrap font-medium">
-                    {minutes.keyDecisions || "No specific key decisions logged."}
+                    {minutes.keyDecisions || t("meetingDetail.minutes.noDecisions")}
                   </p>
                 </div>
 
                 <div className="p-3.5 rounded-xl border border-slate-200 bg-white space-y-2">
                   <h4 className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                    Meeting Agenda
+                    {t("meetingDetail.minutes.agendaLabel")}
                   </h4>
                   <p className="text-slate-600 leading-relaxed whitespace-pre-wrap">
-                    {minutes.agenda || "Standard agenda."}
+                    {minutes.agenda || t("meetingDetail.minutes.standardAgenda")}
                   </p>
                 </div>
 
                 {minutes.publishedAt && (
                   <p className="text-[10px] text-slate-400 text-right">
-                    Published on {new Date(minutes.publishedAt).toLocaleString()} by{" "}
-                    <strong>{minutes.publishedBy?.name || "Organizer"}</strong>
+                    {t("meetingDetail.minutes.publishedBy", {
+                      date: new Date(minutes.publishedAt).toLocaleString(),
+                      author: minutes.publishedBy?.name || t("role.ORGANIZER"),
+                    })}
                   </p>
                 )}
               </div>
             ) : (
               <div className="p-8 rounded-xl border border-dashed border-slate-200 text-center text-slate-400 space-y-2">
                 <FileText className="w-8 h-8 text-slate-300 mx-auto" />
-                <p className="font-semibold text-slate-600">No Minutes Published Yet</p>
+                <p className="font-semibold text-slate-600">{t("meetingDetail.minutes.emptyTitle")}</p>
                 <p className="text-[11px]">
-                  Minutes can be recorded by the meeting organizer or an administrator.
+                  {t("meetingDetail.minutes.emptyDesc")}
                 </p>
                 {canManageProductivity && (
                   <Button
@@ -1038,7 +1042,7 @@ export function MeetingDetailsModal({
                     onClick={() => setIsEditingMinutes(true)}
                     className="mt-2 text-xs"
                   >
-                    Write Meeting Minutes
+                    {t("meetingDetail.minutes.writeFullBtn")}
                   </Button>
                 )}
               </div>
@@ -1053,10 +1057,10 @@ export function MeetingDetailsModal({
               <div>
                 <h3 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
                   <CheckSquare className="w-4 h-4 text-indigo-600" />
-                  Follow-up Action Items
+                  {t("meetingDetail.actions.title")}
                 </h3>
                 <p className="text-[11px] text-slate-500">
-                  Assign post-meeting tasks, set due dates, and monitor progress.
+                  {t("meetingDetail.actions.subtitle")}
                 </p>
               </div>
 
@@ -1071,7 +1075,7 @@ export function MeetingDetailsModal({
                       leftIcon={<Repeat className="w-3.5 h-3.5" />}
                       className="h-7 text-xs"
                     >
-                      Carry Over Previous
+                      {t("meetingDetail.actions.carryOver")}
                     </Button>
                   )}
                   <Button
@@ -1081,7 +1085,7 @@ export function MeetingDetailsModal({
                     leftIcon={<Plus className="w-3.5 h-3.5" />}
                     className="h-7 text-xs"
                   >
-                    Add Task
+                    {t("meetingDetail.actions.addTask")}
                   </Button>
                 </div>
               )}
@@ -1095,14 +1099,14 @@ export function MeetingDetailsModal({
               >
                 <div>
                   <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                    Task Description
+                    {t("meetingDetail.actions.descLabel")}
                   </label>
                   <input
                     type="text"
                     required
                     value={taskDescription}
                     onChange={(e) => setTaskDescription(e.target.value)}
-                    placeholder="e.g. Prepare revised financial model for Q4 review"
+                    placeholder={t("meetingDetail.actions.descPlaceholder")}
                     className="w-full text-xs rounded-lg border border-slate-200 p-2 text-slate-800 bg-white"
                   />
                 </div>
@@ -1110,30 +1114,30 @@ export function MeetingDetailsModal({
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div>
                     <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                      Task Type
+                      {t("meetingDetail.actions.taskType")}
                     </label>
                     <select
                       value={taskType}
                       onChange={(e) => setTaskType(e.target.value as TaskType)}
                       className="w-full text-xs rounded-lg border border-slate-200 p-2 text-slate-800 bg-white"
                     >
-                      <option value="ACTION_ITEM">Action Item</option>
-                      <option value="SETUP">Setup Checklist</option>
-                      <option value="TEARDOWN">Teardown Checklist</option>
-                      <option value="SUPPORT">Support Task</option>
+                      <option value="ACTION_ITEM">{t("meetingDetail.actions.typeAction")}</option>
+                      <option value="SETUP">{t("meetingDetail.actions.typeSetup")}</option>
+                      <option value="TEARDOWN">{t("meetingDetail.actions.typeTeardown")}</option>
+                      <option value="SUPPORT">{t("meetingDetail.actions.typeSupport")}</option>
                     </select>
                   </div>
 
                   <div>
                     <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                      User Assignee
+                      {t("meetingDetail.actions.userAssignee")}
                     </label>
                     <select
                       value={assigneeId || ""}
                       onChange={(e) => setAssigneeId(e.target.value ? Number(e.target.value) : undefined)}
                       className="w-full text-xs rounded-lg border border-slate-200 p-2 text-slate-800 bg-white"
                     >
-                      <option value="">Unassigned</option>
+                      <option value="">{t("orgMeetings.unassigned")}</option>
                       {meeting.attendees?.map((a) => (
                         <option key={a.userId} value={a.userId}>
                           {a.name} ({a.email})
@@ -1144,14 +1148,14 @@ export function MeetingDetailsModal({
 
                   <div>
                     <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                      Support Staff (Optional)
+                      {t("meetingDetail.actions.staffOptional")}
                     </label>
                     <select
                       value={staffId || ""}
                       onChange={(e) => setStaffId(e.target.value ? Number(e.target.value) : undefined)}
                       className="w-full text-xs rounded-lg border border-slate-200 p-2 text-slate-800 bg-white"
                     >
-                      <option value="">None</option>
+                      <option value="">{t("common.none")}</option>
                       {meeting.staffAssignments?.map((s) => (
                         <option key={s.staffId} value={s.staffId}>
                           {s.name} ({s.assignedRole || s.role})
@@ -1162,7 +1166,7 @@ export function MeetingDetailsModal({
 
                   <div>
                     <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                      Due Date
+                      {t("meetingDetail.actions.dueDate")}
                     </label>
                     <input
                       type="date"
@@ -1181,7 +1185,7 @@ export function MeetingDetailsModal({
                     onClick={() => setShowAddAction(false)}
                     className="h-7 text-xs"
                   >
-                    Cancel
+                    {t("common.cancel")}
                   </Button>
                   <Button
                     type="submit"
@@ -1190,7 +1194,7 @@ export function MeetingDetailsModal({
                     isLoading={savingAction}
                     className="h-7 text-xs"
                   >
-                    Save Action Item
+                    {t("meetingDetail.actions.saveBtn")}
                   </Button>
                 </div>
               </form>
@@ -1201,8 +1205,8 @@ export function MeetingDetailsModal({
               {actionItems.length === 0 ? (
                 <div className="p-8 rounded-xl border border-dashed border-slate-200 text-center text-slate-400 space-y-1">
                   <CheckSquare className="w-8 h-8 text-slate-300 mx-auto" />
-                  <p className="font-semibold text-slate-600">No Action Items Recorded</p>
-                  <p className="text-[11px]">Keep projects moving by assigning follow-up tasks.</p>
+                  <p className="font-semibold text-slate-600">{t("meetingDetail.actions.emptyTitle")}</p>
+                  <p className="text-[11px]">{t("meetingDetail.actions.emptyDesc")}</p>
                 </div>
               ) : (
                 actionItems.map((item) => (
@@ -1221,7 +1225,7 @@ export function MeetingDetailsModal({
                             ? "bg-indigo-600 border-indigo-600 text-white"
                             : "border-slate-300 hover:border-slate-400"
                         }`}
-                        title="Click to cycle task status"
+                        title={t("dash.actions.cycleTitle")}
                       >
                         {item.status === "COMPLETED" && <Check className="w-3 h-3" />}
                         {item.status === "IN_PROGRESS" && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
@@ -1238,7 +1242,7 @@ export function MeetingDetailsModal({
                             item.dueDate < new Date().toISOString().slice(0, 10) && (
                               <span className="inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
                                 <AlertCircle className="w-2.5 h-2.5" />
-                                Overdue
+                                {t("status.OVERDUE")}
                               </span>
                             )}
                           <p
@@ -1266,7 +1270,7 @@ export function MeetingDetailsModal({
                           {item.dueDate && (
                             <span className="flex items-center gap-1 font-mono text-slate-500">
                               <Calendar className="w-3 h-3 text-slate-400" />
-                              Due: {item.dueDate}
+                              {t("dash.actions.duePrefix", { date: item.dueDate })}
                             </span>
                           )}
                         </div>
@@ -1284,7 +1288,7 @@ export function MeetingDetailsModal({
                             : "bg-slate-100 text-slate-600 border-slate-200"
                         }`}
                       >
-                        {item.status}
+                        {t(`status.${item.status}`, item.status)}
                       </span>
 
                       {canManageProductivity && (
@@ -1292,7 +1296,7 @@ export function MeetingDetailsModal({
                           type="button"
                           onClick={() => handleDeleteActionItem(item.itemId)}
                           className="p-1 rounded text-slate-400 hover:text-rose-600 transition-colors"
-                          title="Delete Action Item"
+                          title={t("meetingDetail.actions.deleteTitle")}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1312,10 +1316,10 @@ export function MeetingDetailsModal({
               <div>
                 <h3 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
                   <Paperclip className="w-4 h-4 text-indigo-600" />
-                  Meeting Documents & Slides
+                  {t("meetingDetail.files.title")}
                 </h3>
                 <p className="text-[11px] text-slate-500">
-                  Shared slide decks, spreadsheets, and conference materials.
+                  {t("meetingDetail.files.subtitle")}
                 </p>
               </div>
 
@@ -1327,7 +1331,7 @@ export function MeetingDetailsModal({
                   leftIcon={<Plus className="w-3.5 h-3.5" />}
                   className="h-7 text-xs"
                 >
-                  Add Document
+                  {t("meetingDetail.files.addDocBtn")}
                 </Button>
               )}
             </div>
@@ -1341,13 +1345,13 @@ export function MeetingDetailsModal({
                 {/* Direct File Upload */}
                 <div className="p-3 rounded-xl border border-dashed border-indigo-300 bg-white/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <p className="text-[11px] font-bold text-slate-800">Upload File Directly</p>
+                    <p className="text-[11px] font-bold text-slate-800">{t("meetingDetail.files.uploadDirect")}</p>
                     <p className="text-[10px] text-slate-500">
-                      PDF, DOCX, PPTX, XLSX, CSV, TXT, PNG, JPG (max 10MB)
+                      {t("meetingDetail.files.uploadTypes")}
                     </p>
                   </div>
                   <label className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold cursor-pointer text-center shrink-0">
-                    {savingAttachment ? "Uploading..." : "Choose File"}
+                    {savingAttachment ? t("meetingDetail.files.uploading") : t("meetingDetail.files.chooseFile")}
                     <input
                       type="file"
                       accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.png,.jpg,.jpeg,.webp"
@@ -1359,50 +1363,50 @@ export function MeetingDetailsModal({
                 </div>
 
                 <div className="text-center text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                  — or attach an external URL —
+                  {t("meetingDetail.files.orAttachUrl")}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                      Document Title
+                      {t("meetingDetail.files.docTitle")}
                     </label>
                     <input
                       type="text"
                       required
                       value={fileName}
                       onChange={(e) => setFileName(e.target.value)}
-                      placeholder="e.g. Q4 Strategy Presentation.pdf"
+                      placeholder={t("meetingDetail.files.docTitlePlaceholder")}
                       className="w-full text-xs rounded-lg border border-slate-200 p-2 text-slate-800 bg-white"
                     />
                   </div>
 
                   <div>
                     <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                      Document Category
+                      {t("meetingDetail.files.docCategory")}
                     </label>
                     <select
                       value={fileType}
                       onChange={(e) => setFileType(e.target.value)}
                       className="w-full text-xs rounded-lg border border-slate-200 p-2 text-slate-800 bg-white"
                     >
-                      <option value="SLIDES">Presentation Slides</option>
-                      <option value="DOCUMENT">Report / Agenda (PDF/DOC)</option>
-                      <option value="SPREADSHEET">Financial / Spreadsheet</option>
-                      <option value="LINK">Online Workspace Link</option>
+                      <option value="SLIDES">{t("meetingDetail.files.catSlides")}</option>
+                      <option value="DOCUMENT">{t("meetingDetail.files.catDoc")}</option>
+                      <option value="SPREADSHEET">{t("meetingDetail.files.catSheet")}</option>
+                      <option value="LINK">{t("meetingDetail.files.catLink")}</option>
                     </select>
                   </div>
                 </div>
 
                 <div>
                   <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                    Document URL or File Location
+                    {t("meetingDetail.files.docUrl")}
                   </label>
                   <input
                     type="text"
                     required
                     value={fileUrl}
                     onChange={(e) => setFileUrl(e.target.value)}
-                    placeholder="https://docs.company.internal/file or cloud storage URL"
+                    placeholder={t("meetingDetail.files.docUrlPlaceholder")}
                     className="w-full text-xs rounded-lg border border-slate-200 p-2 text-slate-800 bg-white"
                   />
                 </div>
@@ -1415,7 +1419,7 @@ export function MeetingDetailsModal({
                     onClick={() => setShowAddAttachment(false)}
                     className="h-7 text-xs"
                   >
-                    Cancel
+                    {t("common.cancel")}
                   </Button>
                   <Button
                     type="submit"
@@ -1424,7 +1428,7 @@ export function MeetingDetailsModal({
                     isLoading={savingAttachment}
                     className="h-7 text-xs"
                   >
-                    Attach Document
+                    {t("meetingDetail.files.attachBtn")}
                   </Button>
                 </div>
               </form>
@@ -1435,8 +1439,8 @@ export function MeetingDetailsModal({
               {attachments.length === 0 ? (
                 <div className="p-8 rounded-xl border border-dashed border-slate-200 text-center text-slate-400 space-y-1">
                   <Paperclip className="w-8 h-8 text-slate-300 mx-auto" />
-                  <p className="font-semibold text-slate-600">No Attachments Added</p>
-                  <p className="text-[11px]">Upload or link meeting slide decks, agendas, or notes.</p>
+                  <p className="font-semibold text-slate-600">{t("meetingDetail.files.emptyTitle")}</p>
+                  <p className="text-[11px]">{t("meetingDetail.files.emptyDesc")}</p>
                 </div>
               ) : (
                 attachments.map((att) => (
@@ -1451,7 +1455,7 @@ export function MeetingDetailsModal({
                       <div className="min-w-0">
                         <p className="font-semibold text-slate-800 truncate">{att.fileName}</p>
                         <p className="text-[10px] text-slate-400">
-                          {att.fileType || "DOCUMENT"} • Uploaded by {att.uploadedBy?.name || "Organizer"}
+                          {att.fileType || "DOCUMENT"} • {t("meetingDetail.files.uploadedBy", { name: att.uploadedBy?.name || t("role.ORGANIZER") })}
                         </p>
                       </div>
                     </div>
@@ -1467,7 +1471,7 @@ export function MeetingDetailsModal({
                         ) : (
                           <ExternalLink className="w-3 h-3" />
                         )}
-                        <span>{att.fileUrl.startsWith("/api/") ? "Download" : "Open"}</span>
+                        <span>{att.fileUrl.startsWith("/api/") ? t("common.download") : t("meetingDetail.files.openBtn")}</span>
                       </button>
 
                       {canManageProductivity && (
@@ -1475,7 +1479,7 @@ export function MeetingDetailsModal({
                           type="button"
                           onClick={() => handleDeleteAttachment(att.attachmentId)}
                           className="p-1 rounded text-slate-400 hover:text-rose-600 transition-colors"
-                          title="Delete Attachment"
+                          title={t("meetingDetail.files.deleteTitle")}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1495,10 +1499,10 @@ export function MeetingDetailsModal({
               <div>
                 <h3 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
                   <ListChecks className="w-4 h-4 text-indigo-600" />
-                  Time-Boxed Agenda Builder
+                  {t("meetingDetail.agenda.title")}
                 </h3>
                 <p className="text-[11px] text-slate-500">
-                  Total allocated: {agendaItems.reduce((acc, a) => acc + (a.durationMinutes || 0), 0)} min
+                  {t("meetingDetail.agenda.totalAllocated", { minutes: agendaItems.reduce((acc, a) => acc + (a.durationMinutes || 0), 0) })}
                 </p>
               </div>
             </div>
@@ -1510,14 +1514,14 @@ export function MeetingDetailsModal({
                   required
                   value={newAgendaTitle}
                   onChange={(e) => setNewAgendaTitle(e.target.value)}
-                  placeholder="Agenda topic (e.g., Q4 Budget Review)"
+                  placeholder={t("meetingDetail.agenda.topicPlaceholder")}
                   className="sm:col-span-6 text-xs rounded-lg border border-slate-200 p-2 bg-white text-slate-800"
                 />
                 <input
                   type="text"
                   value={newAgendaPresenter}
                   onChange={(e) => setNewAgendaPresenter(e.target.value)}
-                  placeholder="Presenter"
+                  placeholder={t("meetingDetail.agenda.presenterPlaceholder")}
                   className="sm:col-span-3 text-xs rounded-lg border border-slate-200 p-2 bg-white text-slate-800"
                 />
                 <input
@@ -1527,10 +1531,10 @@ export function MeetingDetailsModal({
                   value={newAgendaMinutes}
                   onChange={(e) => setNewAgendaMinutes(Number(e.target.value) || 10)}
                   className="sm:col-span-1 text-xs rounded-lg border border-slate-200 p-2 bg-white text-slate-800"
-                  title="Minutes"
+                  title={t("meetingDetail.agenda.minutesTitle")}
                 />
                 <Button type="submit" size="sm" variant="primary" isLoading={savingAgenda} className="sm:col-span-2 h-8 text-xs">
-                  Add
+                  {t("common.add")}
                 </Button>
               </form>
             )}
@@ -1538,7 +1542,7 @@ export function MeetingDetailsModal({
             <div className="space-y-2">
               {agendaItems.length === 0 ? (
                 <div className="p-6 rounded-xl border border-dashed border-slate-200 text-center text-slate-400">
-                  No time-boxed agenda items added yet.
+                  {t("meetingDetail.agenda.empty")}
                 </div>
               ) : (
                 agendaItems.map((ag, idx) => (
@@ -1549,12 +1553,12 @@ export function MeetingDetailsModal({
                       </span>
                       <div className="min-w-0">
                         <p className="font-semibold text-slate-800 truncate">{ag.title}</p>
-                        {ag.presenterName && <p className="text-[10px] text-slate-500">Presenter: {ag.presenterName}</p>}
+                        {ag.presenterName && <p className="text-[10px] text-slate-500">{t("meetingDetail.agenda.presenterLabel", { name: ag.presenterName })}</p>}
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-mono text-[10px] font-bold">
-                        {ag.durationMinutes} min
+                        {t("meetingDetail.agenda.minUnit", { count: ag.durationMinutes })}
                       </span>
                       {canManageProductivity && (
                         <button
@@ -1579,9 +1583,9 @@ export function MeetingDetailsModal({
             <div>
               <h3 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
                 <BarChart2 className="w-4 h-4 text-indigo-600" />
-                In-Meeting Quick Polls
+                {t("meetingDetail.polls.title")}
               </h3>
-              <p className="text-[11px] text-slate-500">Gather fast decisions from attendees in real time.</p>
+              <p className="text-[11px] text-slate-500">{t("meetingDetail.polls.subtitle")}</p>
             </div>
 
             {canManageProductivity && (
@@ -1591,19 +1595,19 @@ export function MeetingDetailsModal({
                   required
                   value={newPollQuestion}
                   onChange={(e) => setNewPollQuestion(e.target.value)}
-                  placeholder="Poll question (e.g., Approve vendor proposal B?)"
+                  placeholder={t("meetingDetail.polls.questionPlaceholder")}
                   className="w-full text-xs rounded-lg border border-slate-200 p-2 bg-white text-slate-800"
                 />
                 <textarea
                   rows={2}
                   value={newPollOptionsText}
                   onChange={(e) => setNewPollOptionsText(e.target.value)}
-                  placeholder="One option per line"
+                  placeholder={t("meetingDetail.polls.optionsPlaceholder")}
                   className="w-full text-xs rounded-lg border border-slate-200 p-2 bg-white text-slate-800"
                 />
                 <div className="flex justify-end">
                   <Button type="submit" size="sm" variant="primary" isLoading={savingPoll} className="h-7 text-xs">
-                    Launch Poll
+                    {t("meetingDetail.polls.launchBtn")}
                   </Button>
                 </div>
               </form>
@@ -1612,7 +1616,7 @@ export function MeetingDetailsModal({
             <div className="space-y-3">
               {polls.length === 0 ? (
                 <div className="p-6 rounded-xl border border-dashed border-slate-200 text-center text-slate-400">
-                  No polls launched for this meeting yet.
+                  {t("meetingDetail.polls.empty")}
                 </div>
               ) : (
                 polls.map((poll) => (
@@ -1620,11 +1624,16 @@ export function MeetingDetailsModal({
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <p className="font-bold text-slate-900">{poll.question}</p>
-                        <p className="text-[10px] text-slate-400">{poll.totalVotes} vote(s) • {poll.isClosed ? "Closed" : "Open"}</p>
+                        <p className="text-[10px] text-slate-400">
+                          {t("meetingDetail.polls.votesMeta", {
+                            count: poll.totalVotes,
+                            status: poll.isClosed ? t("status.CLOSED") : t("status.OPEN"),
+                          })}
+                        </p>
                       </div>
                       {canManageProductivity && !poll.isClosed && (
                         <Button size="sm" variant="outline" onClick={() => handleClosePoll(poll.pollId)} className="h-6 text-[10px] px-2">
-                          Close Poll
+                          {t("meetingDetail.polls.closeBtn")}
                         </Button>
                       )}
                     </div>
@@ -1665,17 +1674,20 @@ export function MeetingDetailsModal({
               <div>
                 <h3 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
                   <Star className="w-4 h-4 text-amber-500" />
-                  Post-Meeting Feedback
+                  {t("meetingDetail.feedback.title")}
                 </h3>
                 <p className="text-[11px] text-slate-500">
-                  Average rating: <strong>{feedbackSummary?.averageRating ?? 0} / 5</strong> ({feedbackSummary?.totalResponses ?? 0} responses)
+                  {t("meetingDetail.feedback.avgRating", {
+                    rating: feedbackSummary?.averageRating ?? 0,
+                    count: feedbackSummary?.totalResponses ?? 0,
+                  })}
                 </p>
               </div>
             </div>
 
             <form onSubmit={handleSubmitFeedback} className="p-3.5 rounded-xl border border-amber-200 bg-amber-50/30 space-y-2.5">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-slate-700">Your Rating:</span>
+                <span className="text-xs font-bold text-slate-700">{t("meetingDetail.feedback.yourRating")}</span>
                 {[1, 2, 3, 4, 5].map((star) => (
                   <button
                     key={star}
@@ -1691,12 +1703,12 @@ export function MeetingDetailsModal({
                 rows={2}
                 value={myFeedbackComment}
                 onChange={(e) => setMyFeedbackComment(e.target.value)}
-                placeholder="Share optional feedback on room quality, pacing, or outcomes..."
+                placeholder={t("meetingDetail.feedback.commentPlaceholder")}
                 className="w-full text-xs rounded-lg border border-slate-200 p-2 bg-white text-slate-800"
               />
               <div className="flex justify-end">
                 <Button type="submit" size="sm" variant="primary" isLoading={savingFeedback} className="h-7 text-xs">
-                  Submit Feedback
+                  {t("meetingDetail.feedback.submitBtn")}
                 </Button>
               </div>
             </form>
@@ -1704,7 +1716,7 @@ export function MeetingDetailsModal({
             <div className="space-y-2">
               {!feedbackSummary || feedbackSummary.items.length === 0 ? (
                 <div className="p-6 rounded-xl border border-dashed border-slate-200 text-center text-slate-400">
-                  No feedback submitted yet.
+                  {t("meetingDetail.feedback.empty")}
                 </div>
               ) : (
                 feedbackSummary.items.map((fb) => (
@@ -1728,10 +1740,10 @@ export function MeetingDetailsModal({
               <div>
                 <h3 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
                   <MessageCircle className="w-4 h-4 text-indigo-600" />
-                  Team & Support Staff Chat
+                  {t("meetingDetail.chat.title")}
                 </h3>
                 <p className="text-[11px] text-slate-500">
-                  Real-time coordination thread for attendees, organizers, and assigned AV/support personnel.
+                  {t("meetingDetail.chat.subtitle")}
                 </p>
               </div>
               <Button
@@ -1742,14 +1754,14 @@ export function MeetingDetailsModal({
                   api.meetings.getChat(meeting.meetingId).then((d) => setChatMessages(d || [])).catch(() => {});
                 }}
               >
-                Refresh
+                {t("common.refresh")}
               </Button>
             </div>
 
             <div className="h-64 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2.5">
               {chatMessages.length === 0 ? (
                 <div className="h-full flex items-center justify-center text-slate-400 text-xs">
-                  No messages yet. Start the coordination thread below.
+                  {t("meetingDetail.chat.empty")}
                 </div>
               ) : (
                 chatMessages.map((msg) => {
@@ -1763,7 +1775,7 @@ export function MeetingDetailsModal({
                       }`}>
                         <div className={`flex items-center gap-1.5 mb-0.5 text-[10px] ${isMine ? "text-indigo-100" : "text-slate-500"}`}>
                           <span className="font-bold">{msg.senderName}</span>
-                          <span>• {msg.senderRole}</span>
+                          <span>• {t(`role.${msg.senderRole}`, msg.senderRole)}</span>
                         </div>
                         <p className="whitespace-pre-wrap">{msg.content}</p>
                       </div>
@@ -1783,7 +1795,7 @@ export function MeetingDetailsModal({
                   setChatMessages((prev) => [...prev, saved]);
                   setNewChatText("");
                 } catch {
-                  toast.error("Failed", "Could not send message.");
+                  toast.error(t("cost.failed"), t("meetingDetail.chat.sendFail"));
                 } finally {
                   setSendingChat(false);
                 }
@@ -1794,11 +1806,11 @@ export function MeetingDetailsModal({
                 type="text"
                 value={newChatText}
                 onChange={(e) => setNewChatText(e.target.value)}
-                placeholder="Type an update or AV setup request..."
+                placeholder={t("meetingDetail.chat.inputPlaceholder")}
                 className="flex-1 h-9 rounded-xl border border-slate-200 px-3 text-xs bg-white text-slate-900"
               />
               <Button type="submit" size="sm" variant="primary" isLoading={sendingChat} leftIcon={<Send className="w-3.5 h-3.5" />}>
-                Send
+                {t("meetingDetail.chat.sendBtn")}
               </Button>
             </form>
           </div>
@@ -1814,7 +1826,7 @@ export function MeetingDetailsModal({
                   type="text"
                   value={approvalComment}
                   onChange={(e) => setApprovalComment(e.target.value)}
-                  placeholder="Approval/rejection note (optional)"
+                  placeholder={t("meetingDetail.approvalNotePlaceholder")}
                   className="h-8 px-2.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 w-44"
                 />
                 {onApprove && (
@@ -1826,7 +1838,7 @@ export function MeetingDetailsModal({
                     disabled={actionLoading}
                     leftIcon={<Check className="w-3.5 h-3.5 shrink-0" />}
                   >
-                    Approve
+                    {t("common.approve")}
                   </Button>
                 )}
                 {onReject && (
@@ -1839,7 +1851,7 @@ export function MeetingDetailsModal({
                     leftIcon={<XCircle className="w-3.5 h-3.5 text-rose-500 shrink-0" />}
                     className="text-xs text-rose-700 border-rose-200 hover:bg-rose-50"
                   >
-                    Reject
+                    {t("common.reject")}
                   </Button>
                 )}
               </div>
@@ -1856,7 +1868,7 @@ export function MeetingDetailsModal({
                 leftIcon={<CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white"
               >
-                {checkingIn ? "Checking In..." : "Check In"}
+                {checkingIn ? t("meetingDetail.checkingIn") : t("meetingDetail.checkIn")}
               </Button>
             )}
 
@@ -1873,7 +1885,7 @@ export function MeetingDetailsModal({
                   leftIcon={<Ban className="w-3.5 h-3.5 text-rose-500 shrink-0" />}
                   className="text-xs text-rose-700 border-rose-200 hover:bg-rose-50"
                 >
-                  Cancel Meeting
+                  {t("orgMeetings.cancelMeeting")}
                 </Button>
               )}
           </div>
@@ -1890,7 +1902,7 @@ export function MeetingDetailsModal({
               type="button"
               onClick={onClose}
             >
-              Close
+              {t("common.close")}
             </Button>
           </div>
         </div>

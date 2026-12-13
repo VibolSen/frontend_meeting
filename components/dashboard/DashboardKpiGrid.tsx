@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { useLanguage } from "@/lib/i18n";
 import { DashboardKpiGridProps } from "./types";
 
 export function DashboardKpiGrid({
@@ -17,76 +18,77 @@ export function DashboardKpiGrid({
   loading,
   onNavigate,
 }: DashboardKpiGridProps) {
+  const { t } = useLanguage();
   const kpis = [
     {
       id: "meetings",
-      label: "Total Meetings",
+      label: t("dash.kpi.totalMeetings"),
       value: summary?.totalMeetings ?? 0,
       icon: <Calendar className="w-4.5 h-4.5" />,
       iconBg: "bg-indigo-50 text-indigo-600 border-indigo-200",
       href: "/admin/meetings-approvals",
-      actionText: "Manage Meetings",
+      actionText: t("dash.kpi.manageMeetings"),
       renderSubContent: () => (
         <div className="flex items-center gap-1.5 text-[11px] truncate">
           <span className="text-emerald-700 font-semibold">
-            {summary?.confirmedMeetings ?? 0} Confirmed
+            {t("dash.kpi.confirmedCount", { count: summary?.confirmedMeetings ?? 0 })}
           </span>
           <span className="text-slate-300">•</span>
           <span className="inline-flex items-center gap-1 text-amber-700 font-semibold bg-amber-50 px-1.5 py-0.2 rounded border border-amber-200/60">
-            {summary?.pendingMeetings ?? 0} Pending
+            {t("dash.kpi.pendingCount", { count: summary?.pendingMeetings ?? 0 })}
           </span>
         </div>
       ),
     },
     {
       id: "rooms",
-      label: "Meeting Rooms",
+      label: t("dash.kpi.meetingRooms"),
       value: summary?.activeRooms ?? 0,
       total: summary?.totalRooms ?? 0,
       icon: <Building className="w-4.5 h-4.5" />,
       iconBg: "bg-emerald-50 text-emerald-600 border-emerald-200",
       href: "/admin/room-management",
-      actionText: "Manage Rooms",
+      actionText: t("dash.kpi.manageRooms"),
       renderSubContent: () => (
         <div className="flex items-center justify-between text-[11px] text-slate-600 w-full">
-          <span>Operational Ready</span>
+          <span>{t("dash.kpi.operationalReady")}</span>
           <Badge variant="available" size="sm">
-            Active
+            {t("common.active")}
           </Badge>
         </div>
       ),
     },
     {
       id: "staff",
-      label: "Support Staff",
+      label: t("dash.kpi.supportStaff"),
       value: summary?.availableStaff ?? 0,
       total: summary?.totalStaff ?? 0,
       icon: <UserCheck className="w-4.5 h-4.5" />,
       iconBg: "bg-violet-50 text-violet-600 border-violet-200",
       href: "/admin/staff-roster",
-      actionText: "Staff Roster",
+      actionText: t("dash.kpi.staffRoster"),
       renderSubContent: () => (
         <div className="flex items-center justify-between text-[11px] text-slate-600 w-full">
-          <span>Ready for Duty</span>
+          <span>{t("dash.kpi.readyForDuty")}</span>
           <Badge variant="confirmed" size="sm">
-            Available
+            {t("status.AVAILABLE")}
           </Badge>
         </div>
       ),
     },
     {
       id: "materials",
-      label: "Materials & Gear",
+      label: t("dash.kpi.materialsGear"),
       value: summary?.totalMaterials ?? 0,
       icon: <Package className="w-4.5 h-4.5" />,
       iconBg: "bg-amber-50 text-amber-600 border-amber-200",
       href: "/admin/equipment-inventory",
-      actionText: "View Inventory",
+      actionText: t("dash.kpi.viewInventory"),
       renderSubContent: () => (
         <div className="flex items-center justify-between text-[11px] text-slate-600 w-full">
-          <span>Tracked Units</span>
+          <span>{t("dash.kpi.trackedUnits")}</span>
           <span className="text-[11px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.2 rounded border border-amber-200/60">
-            Stock Tracked
+            {t("dash.kpi.stockTracked")}
           </span>
         </div>
       ),

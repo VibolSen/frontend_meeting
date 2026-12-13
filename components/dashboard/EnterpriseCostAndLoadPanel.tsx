@@ -23,9 +23,11 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/Toast";
+import { useLanguage } from "@/lib/i18n";
 
 export function EnterpriseCostAndLoadPanel({ timeRangeDays }: { timeRangeDays: number }) {
   const toast = useToast();
+  const { t } = useLanguage();
   const [tab, setTab] = useState<"cost" | "load" | "reports">("cost");
   const [costReport, setCostReport] = useState<CostChargebackReport | null>(null);
   const [loadList, setLoadList] = useState<EmployeeMeetingLoad[]>([]);
@@ -69,9 +71,9 @@ export function EnterpriseCostAndLoadPanel({ timeRangeDays }: { timeRangeDays: n
         `${api.analytics.exportCsvUrl.replace("/api", "")}`,
         `chargeback_report_${timeRangeDays}d.csv`
       );
-      toast.success("CSV Downloaded");
+      toast.success(t("cost.csvDownloaded"));
     } catch {
-      toast.error("Export Failed", "Could not download chargeback CSV.");
+      toast.error(t("analytics.exportFailTitle"), t("cost.csvFailed"));
     }
   };
 
@@ -86,20 +88,20 @@ export function EnterpriseCostAndLoadPanel({ timeRangeDays }: { timeRangeDays: n
         frequency: srFreq,
         recipientEmail: srEmail.trim(),
       });
-      toast.success("Scheduled Export Added");
+      toast.success(t("cost.reportAdded"));
       loadEnterpriseData();
     } catch {
-      toast.error("Failed", "Could not save scheduled export.");
+      toast.error(t("cost.failed"), t("cost.reportFailed"));
     }
   };
 
   const handleRunReport = async (id: number) => {
     try {
       await api.analytics.runScheduledReport(id);
-      toast.success("Report Dispatched", "Scheduled export executed and timestamp recorded.");
+      toast.success(t("cost.reportDispatched"), t("cost.reportDispatchedDesc"));
       loadEnterpriseData();
     } catch {
-      toast.error("Failed");
+      toast.error(t("cost.failed"));
     }
   };
 
@@ -108,7 +110,7 @@ export function EnterpriseCostAndLoadPanel({ timeRangeDays }: { timeRangeDays: n
       await api.analytics.deleteScheduledReport(id);
       loadEnterpriseData();
     } catch {
-      toast.error("Delete Failed");
+      toast.error(t("cost.deleteFailed"));
     }
   };
 
@@ -124,7 +126,7 @@ export function EnterpriseCostAndLoadPanel({ timeRangeDays }: { timeRangeDays: n
             }`}
           >
             <DollarSign className="w-3.5 h-3.5" />
-            <span>True Meeting Cost &amp; Chargeback</span>
+            <span>{t("cost.tabCost")}</span>
           </button>
           <button
             type="button"
@@ -134,7 +136,7 @@ export function EnterpriseCostAndLoadPanel({ timeRangeDays }: { timeRangeDays: n
             }`}
           >
             <Users className="w-3.5 h-3.5" />
-            <span>Employee Meeting Load</span>
+            <span>{t("cost.tabLoad")}</span>
           </button>
           <button
             type="button"
@@ -144,16 +146,16 @@ export function EnterpriseCostAndLoadPanel({ timeRangeDays }: { timeRangeDays: n
             }`}
           >
             <FileSpreadsheet className="w-3.5 h-3.5" />
-            <span>Scheduled Exports ({scheduledReports.length})</span>
+            <span>{t("cost.tabReports", { count: scheduledReports.length })}</span>
           </button>
         </div>
 
         <div className="flex items-center gap-2">
           <Button size="sm" variant="outline" onClick={handleDownloadCsv} leftIcon={<FileSpreadsheet className="w-3.5 h-3.5" />}>
-            Export Chargeback CSV
+            {t("cost.exportCsv")}
           </Button>
           <Button size="sm" variant="outline" onClick={() => window.print()} leftIcon={<Printer className="w-3.5 h-3.5" />}>
-            Print / PDF
+            {t("cost.printPdf")}
           </Button>
         </div>
       </div>
@@ -163,19 +165,19 @@ export function EnterpriseCostAndLoadPanel({ timeRangeDays }: { timeRangeDays: n
         <div className="space-y-4">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-              <p className="text-[11px] font-bold text-slate-500 uppercase">Room Facility Cost</p>
+              <p className="text-[11px] font-bold text-slate-500 uppercase">{t("cost.roomFacilityCost")}</p>
               <p className="text-xl font-black text-slate-900 mt-1">${costReport.totalRoomCost}</p>
             </div>
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-              <p className="text-[11px] font-bold text-slate-500 uppercase">Catering Spend</p>
+              <p className="text-[11px] font-bold text-slate-500 uppercase">{t("cost.cateringSpend")}</p>
               <p className="text-xl font-black text-slate-900 mt-1">${costReport.totalCateringCost}</p>
             </div>
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-              <p className="text-[11px] font-bold text-slate-500 uppercase">Attendee Time Opportunity</p>
+              <p className="text-[11px] font-bold text-slate-500 uppercase">{t("cost.laborCost")}</p>
               <p className="text-xl font-black text-slate-900 mt-1">${costReport.totalLaborCost}</p>
             </div>
             <div className="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200">
-              <p className="text-[11px] font-bold text-indigo-700 uppercase">Grand Total Chargeback</p>
+              <p className="text-[11px] font-bold text-indigo-700 uppercase">{t("cost.grandTotal")}</p>
               <p className="text-xl font-black text-indigo-900 mt-1">${costReport.grandTotalCost}</p>
             </div>
           </div>
@@ -184,13 +186,13 @@ export function EnterpriseCostAndLoadPanel({ timeRangeDays }: { timeRangeDays: n
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 text-[11px] font-bold text-slate-600 uppercase">
                 <tr>
-                  <th className="px-3 py-2.5">Department</th>
-                  <th className="px-3 py-2.5">Meetings</th>
-                  <th className="px-3 py-2.5">Hours / Quota</th>
-                  <th className="px-3 py-2.5">Room ($)</th>
-                  <th className="px-3 py-2.5">Catering ($)</th>
-                  <th className="px-3 py-2.5">Time Cost ($)</th>
-                  <th className="px-3 py-2.5">Total / Budget Quota</th>
+                  <th className="px-3 py-2.5">{t("cost.colDepartment")}</th>
+                  <th className="px-3 py-2.5">{t("cost.colMeetings")}</th>
+                  <th className="px-3 py-2.5">{t("cost.colHoursQuota")}</th>
+                  <th className="px-3 py-2.5">{t("cost.colRoomUsd")}</th>
+                  <th className="px-3 py-2.5">{t("cost.colCateringUsd")}</th>
+                  <th className="px-3 py-2.5">{t("cost.colTimeUsd")}</th>
+                  <th className="px-3 py-2.5">{t("cost.colTotalBudget")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -217,7 +219,7 @@ export function EnterpriseCostAndLoadPanel({ timeRangeDays }: { timeRangeDays: n
       {tab === "load" && (
         <div className="space-y-2.5">
           {loadList.length === 0 ? (
-            <p className="text-xs text-slate-500 text-center py-6">No employee load metrics in selected period.</p>
+            <p className="text-xs text-slate-500 text-center py-6">{t("cost.noLoadMetrics")}</p>
           ) : (
             loadList.map((emp) => (
               <div key={emp.userId} className="p-3 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
@@ -226,17 +228,17 @@ export function EnterpriseCostAndLoadPanel({ timeRangeDays }: { timeRangeDays: n
                     <span className="font-bold text-slate-900">{emp.name}</span>
                     <span className="text-slate-400">• {emp.departmentName}</span>
                     <Badge variant={emp.loadStatus === "OVERLOADED" ? "conflict" : emp.loadStatus === "HIGH" ? "pending" : "confirmed"}>
-                      {emp.loadStatus}
+                      {t(`cost.loadStatus.${emp.loadStatus}`, emp.loadStatus)}
                     </Badge>
                   </div>
                   <p className="text-[11px] text-slate-500 mt-0.5">
-                    {emp.totalMeetings} meetings • {emp.totalHours} total hrs ({emp.avgHoursPerWeek}h/week avg)
+                    {t("cost.empLoadSummary", { meetings: emp.totalMeetings, hours: emp.totalHours, avg: emp.avgHoursPerWeek })}
                   </p>
                 </div>
                 {emp.backToBackCount > 0 && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">
                     <AlertTriangle className="w-3 h-3" />
-                    {emp.backToBackCount} back-to-back sessions
+                    {t("cost.backToBack", { count: emp.backToBackCount })}
                   </span>
                 )}
               </div>
@@ -250,50 +252,50 @@ export function EnterpriseCostAndLoadPanel({ timeRangeDays }: { timeRangeDays: n
         <div className="space-y-4">
           <form onSubmit={handleCreateReport} className="grid grid-cols-1 sm:grid-cols-6 gap-2.5 items-end p-3 rounded-xl bg-slate-50 border border-slate-200">
             <div className="sm:col-span-2">
-              <label className="block text-[10px] font-bold text-slate-600 mb-1">Report Subscription Name</label>
+              <label className="block text-[10px] font-bold text-slate-600 mb-1">{t("cost.subName")}</label>
               <input type="text" value={srName} onChange={(e) => setSrName(e.target.value)} className="w-full h-8 rounded-lg border border-slate-200 px-2 text-xs bg-white" required />
             </div>
             <div>
-              <label className="block text-[10px] font-bold text-slate-600 mb-1">Dataset</label>
+              <label className="block text-[10px] font-bold text-slate-600 mb-1">{t("cost.dataset")}</label>
               <select value={srType} onChange={(e) => setSrType(e.target.value)} className="w-full h-8 rounded-lg border border-slate-200 px-2 text-xs bg-white">
-                <option value="COST_CHARGEBACK">Cost &amp; Chargeback</option>
-                <option value="MEETING_LOAD">Meeting Load</option>
-                <option value="FACILITY_UTILIZATION">Facility Utilization</option>
+                <option value="COST_CHARGEBACK">{t("cost.dsChargeback")}</option>
+                <option value="MEETING_LOAD">{t("cost.dsMeetingLoad")}</option>
+                <option value="FACILITY_UTILIZATION">{t("cost.dsFacilityUtil")}</option>
               </select>
             </div>
             <div>
-              <label className="block text-[10px] font-bold text-slate-600 mb-1">Format &amp; Cadence</label>
+              <label className="block text-[10px] font-bold text-slate-600 mb-1">{t("cost.formatCadence")}</label>
               <select value={srFormat} onChange={(e) => setSrFormat(e.target.value)} className="w-full h-8 rounded-lg border border-slate-200 px-2 text-xs bg-white">
-                <option value="CSV_EXCEL">Excel / CSV ({srFreq})</option>
-                <option value="PDF_PRINT">PDF Summary ({srFreq})</option>
+                <option value="CSV_EXCEL">{t("cost.fmtExcel", { freq: srFreq })}</option>
+                <option value="PDF_PRINT">{t("cost.fmtPdf", { freq: srFreq })}</option>
               </select>
             </div>
             <div>
-              <label className="block text-[10px] font-bold text-slate-600 mb-1">Recipient Email</label>
+              <label className="block text-[10px] font-bold text-slate-600 mb-1">{t("cost.recipientEmail")}</label>
               <input type="email" value={srEmail} onChange={(e) => setSrEmail(e.target.value)} className="w-full h-8 rounded-lg border border-slate-200 px-2 text-xs bg-white" />
             </div>
             <Button type="submit" size="sm" variant="primary" leftIcon={<Plus className="w-3.5 h-3.5" />}>
-              Schedule
+              {t("cost.scheduleBtn")}
             </Button>
           </form>
 
           <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
             {scheduledReports.length === 0 ? (
-              <p className="p-4 text-xs text-slate-500 text-center">No scheduled reports configured yet.</p>
+              <p className="p-4 text-xs text-slate-500 text-center">{t("cost.noScheduledReports")}</p>
             ) : (
               scheduledReports.map((sr) => (
                 <div key={sr.reportId} className="p-3 flex items-center justify-between text-xs">
                   <div>
                     <span className="font-bold text-slate-900">{sr.name}</span>
                     <span className="ml-2 text-slate-500">{sr.reportType} • {sr.format} • {sr.frequency} → {sr.recipientEmail}</span>
-                    {sr.lastSentAt && <span className="ml-2 text-[10px] text-emerald-700 font-semibold">Last sent: {new Date(sr.lastSentAt).toLocaleString()}</span>}
+                    {sr.lastSentAt && <span className="ml-2 text-[10px] text-emerald-700 font-semibold">{t("cost.lastSent", { date: new Date(sr.lastSentAt).toLocaleString() })}</span>}
                   </div>
                   <div className="flex gap-1.5">
                     <Button size="sm" variant="outline" onClick={() => sr.reportId && handleRunReport(sr.reportId)} leftIcon={<Send className="w-3 h-3" />}>
-                      Send Now
+                      {t("cost.sendNow")}
                     </Button>
                     <Button size="sm" variant="danger" onClick={() => sr.reportId && handleDeleteReport(sr.reportId)} leftIcon={<Trash2 className="w-3 h-3" />}>
-                      Remove
+                      {t("common.remove")}
                     </Button>
                   </div>
                 </div>

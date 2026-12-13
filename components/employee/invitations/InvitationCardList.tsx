@@ -5,6 +5,7 @@ import { Meeting, User, AttendeeResponseStatus } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CalendarSyncDropdown } from "@/components/meetings/CalendarSyncDropdown";
+import { useLanguage } from "@/lib/i18n";
 import {
   Calendar,
   Clock,
@@ -34,6 +35,7 @@ export function InvitationCardList({
   onUpdateRsvp,
   actionLoadingId,
 }: InvitationCardListProps) {
+  const { t } = useLanguage();
   const formatDateTime = (timeStr?: string) => {
     if (!timeStr) return { date: "", time: "" };
     try {
@@ -57,9 +59,9 @@ export function InvitationCardList({
         <div className="w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center mx-auto shadow-xs">
           <MailQuestion className="w-7 h-7" />
         </div>
-        <h3 className="text-sm font-bold text-slate-800">No Invitations Found</h3>
+        <h3 className="text-sm font-bold text-slate-800">{t("empInv.emptyTitle")}</h3>
         <p className="text-xs text-slate-400 max-w-sm mx-auto">
-          No meeting invitations match your selected tab or search query.
+          {t("empInv.emptyDesc")}
         </p>
       </div>
     );
@@ -106,7 +108,7 @@ export function InvitationCardList({
                       : "pending"
                   }
                 >
-                  {rsvpStatus}
+                  {t(`status.${rsvpStatus}`, rsvpStatus)}
                 </Badge>
               </div>
 
@@ -115,10 +117,10 @@ export function InvitationCardList({
                 <div className="p-3 rounded-xl bg-amber-100/70 border border-amber-300/80 text-amber-900 text-xs space-y-1">
                   <div className="flex items-center gap-1.5 font-bold text-amber-950">
                     <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                    <span>Time Overlap Detected!</span>
+                    <span>{t("empInv.timeOverlapTitle")}</span>
                   </div>
                   <p className="text-[11px] text-amber-800 leading-relaxed">
-                    You already accepted <strong>"{conflictingMeeting.title}"</strong> during this same timeframe.
+                    {t("empInv.timeOverlapDesc", { title: conflictingMeeting.title })}
                   </p>
                 </div>
               )}
@@ -143,21 +145,21 @@ export function InvitationCardList({
                 <div className="flex items-center gap-1.5 min-w-0">
                   <MapPin className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
                   <span className="font-semibold text-slate-700 truncate">
-                    {meeting.room?.name || "Room"}
+                    {meeting.room?.name || t("meetings.roomFallback")}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-1.5 min-w-0 justify-end">
                   <Users className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   <span className="text-slate-600 truncate">
-                    {meeting.attendees?.length || 0} participants
+                    {t("orgMeetings.participantsCount", { count: meeting.attendees?.length || 0 })}
                   </span>
                 </div>
 
                 <div className="col-span-2 flex items-center gap-1.5 text-[11px] text-slate-500">
-                  <span className="text-slate-400">Host:</span>
+                  <span className="text-slate-400">{t("empInv.hostLabel")}</span>
                   <span className="font-semibold text-slate-800 truncate">
-                    {meeting.organizer?.name || "Organizer"}
+                    {meeting.organizer?.name || t("role.ORGANIZER")}
                   </span>
                   {meeting.organizer?.departmentName && (
                     <span className="text-slate-400 truncate">
@@ -178,7 +180,7 @@ export function InvitationCardList({
                   className="h-8 text-xs px-2.5 bg-white"
                   leftIcon={<Eye className="w-3.5 h-3.5" />}
                 >
-                  Inspect
+                  {t("orgMeetings.inspect")}
                 </Button>
                 {rsvpStatus === "ACCEPTED" && (
                   <CalendarSyncDropdown
@@ -199,10 +201,10 @@ export function InvitationCardList({
                       ? "bg-rose-100 text-rose-800 border-rose-200 opacity-60 cursor-default"
                       : "bg-rose-50 text-rose-700 hover:bg-rose-100 border-rose-200"
                   }`}
-                  title="Decline Invitation"
+                  title={t("empInv.declineTitle")}
                 >
                   <X className="w-3.5 h-3.5" />
-                  <span>Decline</span>
+                  <span>{t("common.decline")}</span>
                 </button>
 
                 <button
@@ -214,10 +216,10 @@ export function InvitationCardList({
                       ? "bg-emerald-600 text-white opacity-80 cursor-default"
                       : "bg-emerald-600 hover:bg-emerald-500 text-white"
                   }`}
-                  title="Accept Invitation"
+                  title={t("empInv.acceptTitle")}
                 >
                   <Check className="w-3.5 h-3.5" />
-                  <span>{rsvpStatus === "ACCEPTED" ? "Accepted" : "Accept"}</span>
+                  <span>{rsvpStatus === "ACCEPTED" ? t("status.ACCEPTED") : t("common.accept")}</span>
                 </button>
               </div>
             </div>

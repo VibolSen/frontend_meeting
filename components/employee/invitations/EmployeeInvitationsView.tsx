@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { Meeting, User, AttendeeResponseStatus, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useLanguage } from "@/lib/i18n";
 import { useToast } from "@/components/Toast";
 import { InvitationStatsCards } from "./InvitationStatsCards";
 import { InvitationFilterBar, InvitationTab } from "./InvitationFilterBar";
@@ -11,6 +12,7 @@ import { MeetingDetailsModal } from "@/components/meetings/MeetingDetailsModal";
 
 export function EmployeeInvitationsView() {
   const { user: authUser } = useAuth();
+  const { t } = useLanguage();
   const toast = useToast();
 
   const [currentUser, setCurrentUser] = useState<User | null>(authUser);
@@ -44,11 +46,11 @@ export function EmployeeInvitationsView() {
         setCurrentUser(emp);
       }
     } catch {
-      toast.error("Data Load Error", "Error loading meeting invitations");
+      toast.error(t("empDash.loadErrorTitle"), t("empInv.loadErrorDesc"));
     } finally {
       setLoading(false);
     }
-  }, [authUser, toast]);
+  }, [authUser, toast, t]);
 
   useEffect(() => {
     loadData();
@@ -61,9 +63,12 @@ export function EmployeeInvitationsView() {
     try {
       await api.meetings.updateRSVP(meetingId, currentUser.userId, status);
       await loadData();
-      toast.success("RSVP Confirmed", `Your response has been registered as ${status}`);
+      toast.success(
+        t("empInv.rsvpConfirmedTitle"),
+        t("empInv.rsvpConfirmedDesc", { status: t(`status.${status}`, status) })
+      );
     } catch (err: any) {
-      toast.error("RSVP Error", err?.message || "Failed to submit RSVP response");
+      toast.error(t("empInv.rsvpErrorTitle"), err?.message || t("empInv.rsvpSubmitFailed"));
     } finally {
       setActionLoadingId(null);
     }
@@ -180,20 +185,20 @@ export function EmployeeInvitationsView() {
       <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-lg font-bold text-slate-900">Meeting Invitations & RSVP Hub</h1>
+            <h1 className="text-lg font-bold text-slate-900">{t("empInv.hubTitle")}</h1>
             <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200">
-              {stats.total} Total
+              {t("empInv.totalBadge", { count: stats.total })}
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-0.5">
-            Respond to conference invitations, track confirmations, and avoid schedule conflicts.
+            {t("empInv.hubSubtitle")}
           </p>
         </div>
 
         {stats.pending > 0 && (
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-800 self-start sm:self-center">
             <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-            <span>{stats.pending} Action Required</span>
+            <span>{t("empInv.actionRequiredBadge", { count: stats.pending })}</span>
           </div>
         )}
       </div>

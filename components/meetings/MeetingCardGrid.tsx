@@ -18,6 +18,7 @@ import { Meeting, MeetingStatus, AttendeeResponseStatus, User } from "@/lib/api"
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/lib/i18n";
 
 interface MeetingCardGridProps {
   meetings: Meeting[];
@@ -46,18 +47,19 @@ export function MeetingCardGrid({
   onRequestCancelMeeting,
   onRSVP,
 }: MeetingCardGridProps) {
+  const { t } = useLanguage();
   const getStatusBadge = (status: MeetingStatus) => {
     switch (status) {
       case "CONFIRMED":
-        return <Badge variant="confirmed">Confirmed</Badge>;
+        return <Badge variant="confirmed">{t("status.CONFIRMED")}</Badge>;
       case "PENDING":
-        return <Badge variant="pending">Pending Approval</Badge>;
+        return <Badge variant="pending">{t("status.PENDING")}</Badge>;
       case "CANCELLED":
-        return <Badge variant="cancelled">Cancelled</Badge>;
+        return <Badge variant="cancelled">{t("status.CANCELLED")}</Badge>;
       case "COMPLETED":
-        return <Badge variant="completed">Completed</Badge>;
+        return <Badge variant="completed">{t("status.COMPLETED")}</Badge>;
       default:
-        return <Badge variant="neutral">{status}</Badge>;
+        return <Badge variant="neutral">{t(`status.${status}`, status)}</Badge>;
     }
   };
 
@@ -116,9 +118,9 @@ export function MeetingCardGrid({
         <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 mx-auto mb-3">
           <Inbox className="w-6 h-6" />
         </div>
-        <p className="text-sm font-bold text-slate-700">No meetings found</p>
+        <p className="text-sm font-bold text-slate-700">{t("meetings.emptyTitle")}</p>
         <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-          Try changing your filter settings or search query.
+          {t("meetings.grid.emptyDesc")}
         </p>
       </div>
     );
@@ -159,7 +161,7 @@ export function MeetingCardGrid({
 
                 {isOrganizer && (
                   <span className="px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-semibold">
-                    Organizer
+                    {t("role.ORGANIZER")}
                   </span>
                 )}
               </div>
@@ -179,7 +181,7 @@ export function MeetingCardGrid({
                 </p>
               ) : (
                 <div className="min-h-[32px] text-[11px] text-slate-400 italic mt-1">
-                  No additional agenda description.
+                  {t("meetings.grid.noAgendaDesc")}
                 </div>
               )}
 
@@ -198,7 +200,7 @@ export function MeetingCardGrid({
 
                 <div className="flex items-center gap-1.5 text-slate-600 pt-1 border-t border-slate-200/60">
                   <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <strong className="text-slate-800 truncate">{m.room?.name || "Facility unassigned"}</strong>
+                  <strong className="text-slate-800 truncate">{m.room?.name || t("meetings.facilityUnassigned")}</strong>
                   {m.room?.location && (
                     <span className="text-[11px] text-slate-400 truncate">({m.room.location})</span>
                   )}
@@ -209,20 +211,20 @@ export function MeetingCardGrid({
               <div className="flex items-center gap-2 mt-3 pt-2 text-[11px] text-slate-500 border-t border-slate-100 flex-wrap">
                 <span className="flex items-center gap-1 font-medium text-slate-600">
                   <Users className="w-3 h-3 text-slate-400" />
-                  <span>{attendeeCount} Attendees</span>
+                  <span>{t("dash.attendeesCount", { count: attendeeCount })}</span>
                 </span>
 
                 {materialCount > 0 && (
                   <span className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-cyan-50 border border-cyan-200 text-cyan-700 font-medium text-[10px]">
                     <Package className="w-3 h-3 text-cyan-600" />
-                    <span>{materialCount} items</span>
+                    <span>{t("supDash.itemsCount", { count: materialCount })}</span>
                   </span>
                 )}
 
                 {staffCount > 0 && (
                   <span className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-violet-50 border border-violet-200 text-violet-700 font-medium text-[10px]">
                     <UserCheck className="w-3 h-3 text-violet-600" />
-                    <span>{staffCount} staff</span>
+                    <span>{t("dash.staffCount", { count: staffCount })}</span>
                   </span>
                 )}
               </div>
@@ -231,7 +233,7 @@ export function MeetingCardGrid({
             {/* Bottom Actions Bar */}
             <div className="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-100">
               <span className="text-[11px] text-slate-400 truncate max-w-[120px]">
-                By: {m.organizer?.name || "Admin"}
+                {t("meetings.byOrganizer", { name: m.organizer?.name || t("role.ADMIN") })}
               </span>
 
               <div className="flex items-center gap-1.5">
@@ -246,7 +248,7 @@ export function MeetingCardGrid({
                     leftIcon={<Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
                     className="text-xs h-8 font-semibold text-emerald-700 bg-emerald-50/80 border-emerald-200 hover:bg-emerald-100"
                   >
-                    Approve
+                    {t("common.approve")}
                   </Button>
                 )}
 
@@ -262,7 +264,7 @@ export function MeetingCardGrid({
                       leftIcon={<Ban className="w-3.5 h-3.5 text-rose-500 shrink-0" />}
                       className="text-xs h-8 font-semibold text-rose-700 border-rose-200 hover:bg-rose-50"
                     >
-                      Cancel
+                      {t("common.cancel")}
                     </Button>
                   )}
 
@@ -275,7 +277,7 @@ export function MeetingCardGrid({
                   leftIcon={<Eye className="w-3.5 h-3.5 text-slate-500 shrink-0" />}
                   className="text-xs h-8 font-semibold text-slate-700 border-slate-200 hover:bg-slate-50"
                 >
-                  Details
+                  {t("common.details")}
                 </Button>
               </div>
             </div>

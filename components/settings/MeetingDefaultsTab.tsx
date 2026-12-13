@@ -11,6 +11,7 @@ import {
   Check,
 } from "lucide-react";
 import { AppSettings } from "@/lib/settings";
+import { useLanguage } from "@/lib/i18n";
 
 interface MeetingDefaultsTabProps {
   settings: AppSettings;
@@ -51,7 +52,23 @@ export function MeetingDefaultsTab({
   onSystemSettingChange,
   isAdmin = false,
 }: MeetingDefaultsTabProps) {
+  const { t } = useLanguage();
   const [customMaterialInput, setCustomMaterialInput] = useState("");
+
+  const durationPresets = [
+    { value: 15, label: t("settings.meetings.dur15"), description: t("settings.meetings.dur15Desc") },
+    { value: 30, label: t("settings.meetings.dur30"), description: t("settings.meetings.dur30Desc") },
+    { value: 45, label: t("settings.meetings.dur45"), description: t("settings.meetings.dur45Desc") },
+    { value: 60, label: t("settings.meetings.dur60"), description: t("settings.meetings.dur60Desc") },
+    { value: 90, label: t("settings.meetings.dur90"), description: t("settings.meetings.dur90Desc") },
+  ];
+
+  const bufferPresets = [
+    { value: 0, label: t("settings.meetings.buf0"), description: t("settings.meetings.buf0Desc") },
+    { value: 5, label: t("settings.meetings.buf5"), description: t("settings.meetings.buf5Desc") },
+    { value: 10, label: t("settings.meetings.buf10"), description: t("settings.meetings.buf10Desc") },
+    { value: 15, label: t("settings.meetings.buf15"), description: t("settings.meetings.buf15Desc") },
+  ];
 
   const currentDuration = systemSettings["scheduling.default_duration_min"]
     ? Number(systemSettings["scheduling.default_duration_min"])
@@ -98,10 +115,10 @@ export function MeetingDefaultsTab({
     <div className="space-y-6 animate-in fade-in duration-150">
       <div>
         <h3 className="text-sm font-bold text-slate-900 tracking-tight">
-          Meeting & Scheduling Defaults
+          {t("settings.meetings.title")}
         </h3>
         <p className="text-xs text-slate-500 mt-0.5">
-          Pre-populate standard booking durations, safety buffers, and default room amenities.
+          {t("settings.meetings.desc")}
         </p>
       </div>
 
@@ -109,14 +126,14 @@ export function MeetingDefaultsTab({
       <div className="p-5 rounded-2xl border border-slate-200/90 bg-white shadow-xs space-y-3">
         <div className="flex items-center gap-2 text-slate-900">
           <Clock className="w-4 h-4 text-indigo-600" />
-          <h4 className="text-xs font-bold">Default Meeting Duration</h4>
+          <h4 className="text-xs font-bold">{t("settings.meetings.defaultDuration")}</h4>
         </div>
         <p className="text-[11px] text-slate-500">
-          Pre-selected meeting length when opening the calendar reservation wizard.
+          {t("settings.meetings.defaultDurationDesc")}
         </p>
 
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-          {DURATION_PRESETS.map((preset) => {
+          {durationPresets.map((preset) => {
             const isSelected = currentDuration === preset.value;
             return (
               <button
@@ -155,15 +172,15 @@ export function MeetingDefaultsTab({
       <div className="p-5 rounded-2xl border border-slate-200/90 bg-white shadow-xs space-y-3">
         <div className="flex items-center gap-2 text-slate-900">
           <CalendarClock className="w-4 h-4 text-indigo-600" />
-          <h4 className="text-xs font-bold">Turnaround Buffer Time</h4>
+          <h4 className="text-xs font-bold">{t("settings.meetings.bufferTitle")}</h4>
         </div>
         <p className="text-[11px] text-slate-500">
-          Enforce gap between reservations for room air circulation, cleaning, and AV equipment setup.
-          {!isAdmin && " (Admin-controlled policy)"}
+          {t("settings.meetings.bufferDesc")}
+          {!isAdmin && t("settings.meetings.adminControlled")}
         </p>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          {BUFFER_PRESETS.map((preset) => {
+          {bufferPresets.map((preset) => {
             const isSelected = currentBuffer === preset.value;
             return (
               <button
@@ -203,15 +220,15 @@ export function MeetingDefaultsTab({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-slate-900">
             <Boxes className="w-4 h-4 text-indigo-600" />
-            <h4 className="text-xs font-bold">Standard Room Amenities Checklist</h4>
+            <h4 className="text-xs font-bold">{t("settings.meetings.amenitiesTitle")}</h4>
           </div>
           <span className="text-[11px] text-slate-400">
-            {(settings.defaultMaterials || []).length} selected
+            {t("settings.meetings.selectedCount", { count: (settings.defaultMaterials || []).length })}
           </span>
         </div>
 
         <p className="text-[11px] text-slate-500">
-          Items checked below will be selected by default when initiating new booking reservations.
+          {t("settings.meetings.amenitiesDesc")}
         </p>
 
         {/* Suggested Equipment Tags */}
@@ -244,7 +261,7 @@ export function MeetingDefaultsTab({
         <form onSubmit={addCustomMaterial} className="flex gap-2 pt-2">
           <input
             type="text"
-            placeholder="Add custom required material (e.g. Laser Pointer)..."
+            placeholder={t("settings.meetings.customPlaceholder")}
             value={customMaterialInput}
             onChange={(e) => setCustomMaterialInput(e.target.value)}
             className="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all"
@@ -255,7 +272,7 @@ export function MeetingDefaultsTab({
             className="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Add Item</span>
+            <span>{t("settings.meetings.addItem")}</span>
           </button>
         </form>
       </div>

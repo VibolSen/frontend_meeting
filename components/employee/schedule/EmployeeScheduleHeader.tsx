@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Search, Calendar, CalendarPlus, Filter, Lock, Eye } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { User } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n";
 
 export type ScheduleTimeframe = "all" | "today" | "week" | "past";
 export type ScheduleRsvpFilter = "all" | "ACCEPTED" | "PENDING" | "DECLINED";
@@ -32,6 +33,7 @@ export function EmployeeScheduleHeader({
   onOpenBooking,
   currentUser,
 }: EmployeeScheduleHeaderProps) {
+  const { t } = useLanguage();
   const isViewOnly = currentUser?.bookingAccess === "VIEW_ONLY";
 
   return (
@@ -44,19 +46,19 @@ export function EmployeeScheduleHeader({
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-lg font-bold text-slate-900">My Schedule & Agenda</h1>
+              <h1 className="text-lg font-bold text-slate-900">{t("nav.mySchedule")}</h1>
               <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200">
-                {totalCount} Sessions
+                {t("empSched.sessionsBadge", { count: totalCount })}
               </span>
               {isViewOnly && (
                 <span className="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-300 px-2 py-0.5 rounded-full flex items-center gap-1">
                   <Eye className="w-3 h-3 text-amber-600" />
-                  <span>View Only (Probation)</span>
+                  <span>{t("empDash.viewOnlyProbation")}</span>
                 </span>
               )}
             </div>
             <p className="text-xs text-slate-500">
-              Meetings and conferences you are scheduled or invited to attend
+              {t("empSched.headerSubtitle")}
             </p>
           </div>
         </div>
@@ -74,19 +76,19 @@ export function EmployeeScheduleHeader({
               }`}
               title={
                 isViewOnly
-                  ? "Your account is in View Only mode (probation staff)"
-                  : "Book a new meeting"
+                  ? t("empDash.viewOnlyTitle")
+                  : t("empDash.bookNewMeetingTitle")
               }
             >
               {isViewOnly ? (
                 <>
                   <Lock className="w-3.5 h-3.5 text-amber-600" />
-                  <span>View Only (Probation)</span>
+                  <span>{t("empDash.viewOnlyProbation")}</span>
                 </>
               ) : (
                 <>
                   <CalendarPlus className="w-3.5 h-3.5" />
-                  <span>Book Meeting</span>
+                  <span>{t("orgDash.qa.bookMeeting")}</span>
                 </>
               )}
             </button>
@@ -101,7 +103,7 @@ export function EmployeeScheduleHeader({
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              All Upcoming
+              {t("empSched.tf.allUpcoming")}
             </button>
             <button
               onClick={() => onTimeframeChange("today")}
@@ -111,7 +113,7 @@ export function EmployeeScheduleHeader({
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              Today
+              {t("empSched.tf.today")}
             </button>
             <button
               onClick={() => onTimeframeChange("week")}
@@ -121,7 +123,7 @@ export function EmployeeScheduleHeader({
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              This Week
+              {t("empSched.tf.thisWeek")}
             </button>
             <button
               onClick={() => onTimeframeChange("past")}
@@ -131,7 +133,7 @@ export function EmployeeScheduleHeader({
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              Past
+              {t("empSched.tf.past")}
             </button>
           </div>
         </div>
@@ -145,7 +147,7 @@ export function EmployeeScheduleHeader({
           <Input
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search by meeting title, room, organizer..."
+            placeholder={t("empSched.searchPlaceholder")}
             className="pl-9 text-xs h-9"
           />
         </div>
@@ -154,7 +156,7 @@ export function EmployeeScheduleHeader({
         <div className="flex items-center gap-1.5 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
           <span className="text-[11px] font-semibold text-slate-400 flex items-center gap-1 mr-1">
             <Filter className="w-3 h-3" />
-            RSVP:
+            {t("empSched.rsvpLabel")}
           </span>
 
           <button
@@ -165,7 +167,7 @@ export function EmployeeScheduleHeader({
                 : "bg-slate-100 text-slate-600 hover:bg-slate-200"
             }`}
           >
-            All
+            {t("common.all")}
           </button>
           <button
             onClick={() => onRsvpFilterChange("ACCEPTED")}
@@ -175,7 +177,7 @@ export function EmployeeScheduleHeader({
                 : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200"
             }`}
           >
-            Accepted
+            {t("status.ACCEPTED")}
           </button>
           <button
             onClick={() => onRsvpFilterChange("PENDING")}
@@ -185,7 +187,7 @@ export function EmployeeScheduleHeader({
                 : "bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200"
             }`}
           >
-            Pending RSVP
+            {t("empSched.pendingRsvp")}
           </button>
           <button
             onClick={() => onRsvpFilterChange("DECLINED")}
@@ -195,7 +197,7 @@ export function EmployeeScheduleHeader({
                 : "bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200"
             }`}
           >
-            Declined
+            {t("status.DECLINED")}
           </button>
         </div>
       </div>

@@ -186,8 +186,8 @@ export function Header({
           type="button"
           onClick={onOpenMobileSidebar}
           className="lg:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors shadow-xs cursor-pointer"
-          aria-label="Open navigation menu"
-          title="Open menu"
+          aria-label={t("header.openNavMenu")}
+          title={t("header.openMenu")}
         >
           <Menu className="w-5 h-5" />
         </button>
@@ -266,8 +266,8 @@ export function Header({
           onClick={() => openGuidelines()}
           data-tour="help-tour"
           className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors shadow-xs cursor-pointer"
-          title="Help, Guidelines & Interactive Tour"
-          aria-label="Help, Guidelines & Interactive Tour"
+          title={t("header.helpGuide")}
+          aria-label={t("header.helpGuide")}
         >
           <HelpCircle className="w-4 h-4" />
         </button>
@@ -278,8 +278,8 @@ export function Header({
           onClick={onOpenNotifications}
           data-tour="notifications-bell"
           className="relative p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors shadow-xs cursor-pointer"
-          aria-label="Notifications"
-          title="Notifications"
+          aria-label={t("header.notifications")}
+          title={t("header.notifications")}
         >
           <Bell className="w-4 h-4" />
           {unreadCount > 0 && (
@@ -297,7 +297,7 @@ export function Header({
             className="flex items-center gap-2.5 p-1.5 pr-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all shadow-xs hover:shadow-sm cursor-pointer select-none group"
             aria-expanded={dropdownOpen}
             aria-haspopup="true"
-            aria-label="User profile and settings"
+            aria-label={t("header.userProfileSettings")}
           >
             {/* Real Dynamic User Avatar with status dot */}
             <UserAvatar
@@ -311,7 +311,7 @@ export function Header({
             {/* User Name & Role Badge (Visible on all desktop and tablet viewports) */}
             <div className="hidden xs:block text-left">
               <p className="text-xs font-bold text-slate-900 dark:text-slate-100 leading-tight truncate max-w-[130px] sm:max-w-[170px] group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                {authLoading ? "Loading..." : displayName}
+                {authLoading ? t("common.loading") : displayName}
               </p>
               <div className="flex items-center gap-1.5 mt-0.5">
                 <span
@@ -323,7 +323,7 @@ export function Header({
                       : "text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/70 border-violet-200 dark:border-violet-800"
                   }`}
                 >
-                  {user?.role || effectiveRole}
+                  {t(`role.${user?.role || effectiveRole}`, user?.role || effectiveRole)}
                 </span>
                 {user?.departmentName && (
                   <span className="hidden md:inline text-[9px] text-slate-400 dark:text-slate-500 truncate max-w-[100px]">
@@ -370,7 +370,9 @@ export function Header({
                           : "text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/70 border-violet-200 dark:border-violet-800"
                       }`}
                     >
-                      Role: {user?.role || effectiveRole}
+                      {t("header.roleLabel", {
+                        role: t(`role.${user?.role || effectiveRole}`, user?.role || effectiveRole),
+                      })}
                     </span>
                   </div>
                 </div>
@@ -392,7 +394,7 @@ export function Header({
                   className="flex items-center gap-2.5 px-4 py-2 text-xs font-bold text-slate-800 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50/70 dark:hover:bg-indigo-950/40 transition-colors"
                 >
                   <UserIcon className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                  <span>My Profile & Account</span>
+                  <span>{t("header.profileAndAccount")}</span>
                 </Link>
 
                 <Link
@@ -409,7 +411,7 @@ export function Header({
                   className="flex items-center gap-2.5 px-4 py-2 text-xs font-bold text-slate-800 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50/70 dark:hover:bg-indigo-950/40 transition-colors"
                 >
                   <Settings className="w-4 h-4 text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 shrink-0 transition-colors" />
-                  <span>Settings</span>
+                  <span>{t("header.settingsShort")}</span>
                 </Link>
               </div>
 
@@ -421,7 +423,7 @@ export function Header({
                   className="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition-colors text-left cursor-pointer"
                 >
                   <LogOut className="w-4 h-4" />
-                  <span>Sign Out</span>
+                  <span>{t("header.signOut")}</span>
                 </button>
               </div>
             </div>

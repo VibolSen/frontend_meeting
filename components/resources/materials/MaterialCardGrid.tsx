@@ -15,6 +15,7 @@ import { Material } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/lib/i18n";
 
 interface MaterialCardGridProps {
   materials: Material[];
@@ -41,6 +42,7 @@ export function MaterialCardGrid({
   onAdjustStock,
   onDeleteMaterial,
 }: MaterialCardGridProps) {
+  const { t } = useLanguage();
   if (loading) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -64,9 +66,9 @@ export function MaterialCardGrid({
         <div className="mx-auto w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 mb-3">
           <Inbox className="w-6 h-6" />
         </div>
-        <h3 className="text-sm font-bold text-slate-800">No materials found</h3>
+        <h3 className="text-sm font-bold text-slate-800">{t("b3.materials.empty.title")}</h3>
         <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-          No inventory items match your search or filter criteria. Try adjusting filters or add an item.
+          {t("b3.materials.empty.subtitle")}
         </p>
       </div>
     );
@@ -106,20 +108,20 @@ export function MaterialCardGrid({
                       {mat.name}
                     </h4>
                     <span className="inline-block mt-0.5 text-[10px] font-bold tracking-wider uppercase text-cyan-700 bg-cyan-50 px-2 py-0.5 rounded-md border border-cyan-200">
-                      {mat.type}
+                      {t(`b3.materials.catShort.${mat.type}`, mat.type)}
                     </span>
                   </div>
                 </div>
 
                 {isOutOfStock ? (
-                  <Badge variant="neutral">Out of Stock</Badge>
+                  <Badge variant="neutral">{t("b3.materials.status.outOfStock")}</Badge>
                 ) : isLowStock ? (
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
                     <AlertTriangle className="w-3 h-3 text-amber-600" />
-                    Low Stock
+                    {t("b3.materials.status.lowStock")}
                   </span>
                 ) : (
-                  <Badge variant="available">In Stock</Badge>
+                  <Badge variant="available">{t("b3.materials.status.inStock")}</Badge>
                 )}
               </div>
 
@@ -127,7 +129,7 @@ export function MaterialCardGrid({
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between text-xs">
                 <span className="text-slate-500 flex items-center gap-1.5 font-medium">
                   <Box className="w-3.5 h-3.5 text-cyan-600" />
-                  Units Available
+                  {t("b3.materials.unitsAvailable")}
                 </span>
                 <span className="text-base font-mono font-bold text-slate-900">
                   {mat.quantityAvailable}
@@ -140,13 +142,13 @@ export function MaterialCardGrid({
               {/* Quick +/- Stock Steppers */}
               {isAdmin ? (
                 <div className="flex items-center gap-1 bg-slate-50 px-2 py-0.5 rounded-lg border border-slate-200">
-                  <span className="text-slate-500 text-[11px] font-semibold mr-0.5">Stock:</span>
+                  <span className="text-slate-500 text-[11px] font-semibold mr-0.5">{t("b3.materials.stock")}:</span>
                   <button
                     type="button"
                     onClick={() => onAdjustStock(mat, -1)}
                     disabled={actionLoading || mat.quantityAvailable <= 0}
                     className="p-1 rounded-md hover:bg-slate-200 text-slate-700 disabled:opacity-30 cursor-pointer transition-colors"
-                    title="Deduct 1 Unit"
+                    title={t("b3.materials.deductOneUnit")}
                   >
                     <MinusCircle className="w-3.5 h-3.5" />
                   </button>
@@ -155,7 +157,7 @@ export function MaterialCardGrid({
                     onClick={() => onAdjustStock(mat, 1)}
                     disabled={actionLoading}
                     className="p-1 rounded-md hover:bg-slate-200 text-slate-700 cursor-pointer transition-colors"
-                    title="Add 1 Unit"
+                    title={t("b3.materials.addOneUnit")}
                   >
                     <PlusCircle className="w-3.5 h-3.5" />
                   </button>
@@ -171,7 +173,7 @@ export function MaterialCardGrid({
                   size="icon-sm"
                   onClick={() => onViewMaterial(mat)}
                   className="text-slate-400 hover:text-cyan-600 hover:bg-cyan-50"
-                  title="View Details"
+                  title={t("b3.shared.viewDetails")}
                 >
                   <Eye className="w-3.5 h-3.5" />
                 </Button>
@@ -184,7 +186,7 @@ export function MaterialCardGrid({
                       size="icon-sm"
                       onClick={() => onEditMaterial(mat)}
                       className="text-slate-400 hover:text-slate-700 hover:bg-slate-100"
-                      title="Edit Item"
+                      title={t("b3.materials.editItem")}
                     >
                       <Edit2 className="w-3.5 h-3.5" />
                     </Button>
@@ -195,7 +197,7 @@ export function MaterialCardGrid({
                       onClick={() => onDeleteMaterial(mat.materialId)}
                       disabled={actionLoading}
                       className="text-slate-400 hover:text-rose-600 hover:bg-rose-50"
-                      title="Delete Item"
+                      title={t("b3.materials.deleteItem")}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </Button>

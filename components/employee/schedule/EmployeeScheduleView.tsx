@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { Meeting, User, AttendeeResponseStatus, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useLanguage } from "@/lib/i18n";
 import { useToast } from "@/components/Toast";
 import {
   EmployeeScheduleHeader,
@@ -16,6 +17,7 @@ import { BookingModal } from "@/components/BookingModal";
 
 export function EmployeeScheduleView() {
   const { user: authUser } = useAuth();
+  const { t } = useLanguage();
   const toast = useToast();
 
   const [currentUser, setCurrentUser] = useState<User | null>(authUser);
@@ -51,11 +53,11 @@ export function EmployeeScheduleView() {
         setCurrentUser(emp);
       }
     } catch {
-      toast.error("Data Load Error", "Error loading schedule data");
+      toast.error(t("empDash.loadErrorTitle"), t("empSched.loadErrorDesc"));
     } finally {
       setLoading(false);
     }
-  }, [authUser, toast]);
+  }, [authUser, toast, t]);
 
   useEffect(() => {
     loadData();
@@ -68,9 +70,12 @@ export function EmployeeScheduleView() {
     try {
       await api.meetings.updateRSVP(meetingId, currentUser.userId, status);
       await loadData();
-      toast.success("RSVP Updated", `Your response has been marked as ${status}`);
+      toast.success(
+        t("empSched.rsvpUpdatedTitle"),
+        t("empSched.rsvpUpdatedDesc", { status: t(`status.${status}`, status) })
+      );
     } catch (err: any) {
-      toast.error("RSVP Error", err?.message || "Failed to update RSVP response");
+      toast.error(t("empInv.rsvpErrorTitle"), err?.message || t("empInv.rsvpUpdateFailed"));
     } finally {
       setRsvpActionLoadingId(null);
     }

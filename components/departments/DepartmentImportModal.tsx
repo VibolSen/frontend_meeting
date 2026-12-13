@@ -1,9 +1,12 @@
+"use client";
+
 import React, { useState, useRef } from "react";
 import * as XLSX from "xlsx";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { api, Department } from "@/lib/api";
 import { useToast } from "@/components/Toast";
+import { useLanguage } from "@/lib/i18n";
 import {
   Upload,
   ClipboardPaste,
@@ -38,6 +41,7 @@ export function DepartmentImportModal({
   onSuccess,
 }: DepartmentImportModalProps) {
   const toast = useToast();
+  const { t } = useLanguage();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [activeTab, setActiveTab] = useState<"file" | "paste">("file");
@@ -72,7 +76,7 @@ export function DepartmentImportModal({
   // Process rows matrix (from CSV, XLSX, or TSV paste)
   const processRawData = (rows: any[][]) => {
     if (rows.length < 2) {
-      toast.error("File is empty or contains only header.");
+      toast.error(t("b3.shared.import.emptyOrHeaderOnly"));
       return;
     }
 
@@ -86,7 +90,7 @@ export function DepartmentImportModal({
     );
 
     if (nameIdx === -1) {
-      toast.error("Required column 'Name' is missing from the header.");
+      toast.error(t("b3.depts.import.missingNameCol"));
       return;
     }
 
@@ -106,11 +110,11 @@ export function DepartmentImportModal({
       const errors: string[] = [];
 
       if (!name) {
-        errors.push("Missing department name");
+        errors.push(t("b3.depts.import.errMissingName"));
       } else if (seenNames.has(lowerName)) {
-        errors.push("Duplicate name in this import file");
+        errors.push(t("b3.depts.import.errDupFile"));
       } else if (existingDepartments.some((d) => d.name.toLowerCase() === lowerName)) {
-        errors.push("Department name already exists in system");
+        errors.push(t("b3.depts.import.errDupSystem"));
       }
 
       if (name && !seenNames.has(lowerName)) {
@@ -127,13 +131,13 @@ export function DepartmentImportModal({
     }
 
     if (results.length === 0) {
-      toast.error("No valid data rows found.");
+      toast.error(t("b3.shared.import.noValidDataRows"));
       return;
     }
 
     setParsedRows(results);
     const validCount = results.filter((r) => r.isValid).length;
-    toast.success(`Processed ${results.length} rows (${validCount} valid).`);
+    toast.success(t("b3.shared.import.processedRows", { total: results.length, valid: validCount }));
   };
 
   // Handle File Upload (.xlsx, .xls, .csv)
@@ -149,7 +153,7 @@ export function DepartmentImportModal({
       const data: any[][] = XLSX.utils.sheet_to_json(sheet, { header: 1 });
       processRawData(data);
     } catch {
-      toast.error("Failed to parse the file. Please ensure it is a valid Excel or CSV file.");
+      toast.error(t("b3.shared.import.parseFailedLong"));
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
@@ -170,14 +174,14 @@ export function DepartmentImportModal({
       const data: any[][] = XLSX.utils.sheet_to_json(sheet, { header: 1 });
       processRawData(data);
     } catch {
-      toast.error("Failed to parse dropped file.");
+      toast.error(t("b3.shared.import.dropParseFailed"));
     }
   };
 
   // Handle Paste from Google Sheets or Excel
   const handleParsePaste = () => {
     if (!pasteContent.trim()) {
-      toast.error("Please paste tabular data first.");
+      toast.error(t("b3.shared.import.pasteFirst"));
       return;
     }
 
@@ -187,7 +191,7 @@ export function DepartmentImportModal({
       .filter((line) => line.trim().length > 0);
 
     if (lines.length < 2) {
-      toast.error("Pasted content must include a header and at least one data row.");
+      toast.error(t("b3.shared.import.pasteHeaderRow"));
       return;
     }
 
@@ -212,7 +216,7 @@ export function DepartmentImportModal({
   const handleExecuteImport = async () => {
     const validRows = parsedRows.filter((r) => r.isValid);
     if (validRows.length === 0) {
-      toast.error("There are no valid rows to import.");
+      toast.error(t("b3.shared.import.noValidRowsToImport"));
       return;
     }
 
@@ -239,12 +243,12 @@ export function DepartmentImportModal({
     setImporting(false);
 
     if (successCount > 0) {
-      toast.success(`Successfully imported ${successCount} department${successCount > 1 ? "s" : ""}!`);
+      toast.success(t("b3.depts.import.successCount", { count: successCount }));
       onSuccess();
       onClose();
       handleReset();
     } else {
-      toast.error(`Import failed for all ${failCount} items.`);
+      toast.error(t("b3.shared.import.allFailed", { count: failCount }));
     }
   };
 
@@ -255,7 +259,7 @@ export function DepartmentImportModal({
     <Modal
       isOpen={isOpen}
       onClose={() => !importing && onClose()}
-      title="Import Departments from Excel / Google Sheets"
+      title={t("b3.depts.import.title")}
     >
       <div className="space-y-4">
         {/* Template Download Banner */}
@@ -263,7 +267,7 @@ export function DepartmentImportModal({
           <div className="flex items-center gap-2">
             <FileSpreadsheet className="w-4 h-4 text-indigo-600 shrink-0" />
             <span className="text-slate-700 font-medium">
-              Need the spreadsheet format? Download our pre-formatted template.
+              {t("b3.shared.import.templateBanner")}
             </span>
           </div>
           <Button
@@ -274,7 +278,7 @@ export function DepartmentImportModal({
             leftIcon={<Download className="w-3.5 h-3.5 text-indigo-600" />}
             className="text-[11px] font-semibold shrink-0"
           >
-            Template
+            {t("b3.shared.import.templateBtn")}
           </Button>
         </div>
 
@@ -290,7 +294,7 @@ export function DepartmentImportModal({
             }`}
           >
             <Upload className="w-3.5 h-3.5" />
-            Upload File (.xlsx, .csv)
+            {t("b3.shared.import.uploadFileTab")}
           </button>
           <button
             type="button"
@@ -302,7 +306,7 @@ export function DepartmentImportModal({
             }`}
           >
             <ClipboardPaste className="w-3.5 h-3.5" />
-            Paste from Google Sheets / Excel
+            {t("b3.shared.import.pasteTab")}
           </button>
         </div>
 
@@ -330,9 +334,9 @@ export function DepartmentImportModal({
             />
             <FileSpreadsheet className="w-10 h-10 text-indigo-500 mx-auto mb-2 stroke-[1.5]" />
             <p className="text-xs font-bold text-slate-800">
-              Drag & drop your Excel or CSV file here
+              {t("b3.shared.import.dragDropTitle")}
             </p>
-            <p className="text-[11px] text-slate-400 mt-0.5">Supports .xlsx, .xls, and .csv formats</p>
+            <p className="text-[11px] text-slate-400 mt-0.5">{t("b3.shared.import.supportsFormats")}</p>
             <Button
               type="button"
               variant="outline"
@@ -340,7 +344,7 @@ export function DepartmentImportModal({
               onClick={() => fileInputRef.current?.click()}
               className="mt-3 text-xs"
             >
-              Browse Files
+              {t("b3.shared.import.browseFiles")}
             </Button>
           </div>
         )}
@@ -350,7 +354,7 @@ export function DepartmentImportModal({
           <div className="space-y-2">
             <textarea
               rows={5}
-              placeholder={`Paste directly from Google Sheets or Excel...\nName\tDescription\nDesign\tUI/UX team\nEngineering\tSoftware development`}
+              placeholder={t("b3.depts.import.pastePlaceholder")}
               value={pasteContent}
               onChange={(e) => setPasteContent(e.target.value)}
               className="w-full text-xs font-mono bg-slate-50 border border-slate-200 rounded-lg p-2.5 focus:outline-none focus:border-indigo-500 focus:bg-white"
@@ -364,7 +368,7 @@ export function DepartmentImportModal({
                 leftIcon={<FileText className="w-3.5 h-3.5" />}
                 className="text-xs"
               >
-                Parse Pasted Rows
+                {t("b3.shared.import.parsePastedBtn")}
               </Button>
             </div>
           </div>
@@ -376,14 +380,14 @@ export function DepartmentImportModal({
             <div className="flex items-center justify-between text-xs">
               <div className="flex items-center gap-2">
                 <span className="font-bold text-slate-800">
-                  Preview ({parsedRows.length} Rows)
+                  {t("b3.shared.import.previewRows", { count: parsedRows.length })}
                 </span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  {validCount} Ready
+                  {t("b3.shared.import.readyCount", { count: validCount })}
                 </span>
                 {invalidCount > 0 && (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                    {invalidCount} Errors
+                    {t("b3.shared.import.errorCount", { count: invalidCount })}
                   </span>
                 )}
               </div>
@@ -393,7 +397,7 @@ export function DepartmentImportModal({
                 className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 flex items-center gap-1 cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />
-                Clear
+                {t("b3.shared.clear")}
               </button>
             </div>
 
@@ -402,9 +406,9 @@ export function DepartmentImportModal({
                 <thead className="bg-slate-50 sticky top-0 border-b border-slate-200 font-bold text-slate-600">
                   <tr>
                     <th className="p-2 w-8">#</th>
-                    <th className="p-2">Name</th>
-                    <th className="p-2">Description</th>
-                    <th className="p-2">Status</th>
+                    <th className="p-2">{t("b3.shared.name")}</th>
+                    <th className="p-2">{t("b3.shared.description")}</th>
+                    <th className="p-2">{t("common.status")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 bg-white">
@@ -416,13 +420,13 @@ export function DepartmentImportModal({
                       <td className="p-2 text-slate-400 font-mono">{r.rowNum}</td>
                       <td className="p-2 font-bold text-slate-800">{r.name}</td>
                       <td className="p-2 text-slate-600 truncate max-w-[200px]">
-                        {r.description || <span className="text-slate-300 italic">None</span>}
+                        {r.description || <span className="text-slate-300 italic">{t("common.none")}</span>}
                       </td>
                       <td className="p-2">
                         {r.isValid ? (
                           <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
                             <CheckCircle2 className="w-3.5 h-3.5" />
-                            Ready
+                            {t("b3.shared.import.ready")}
                           </span>
                         ) : (
                           <span
@@ -446,7 +450,7 @@ export function DepartmentImportModal({
         {importProgress && (
           <div className="space-y-1">
             <div className="flex justify-between text-[11px] font-semibold text-slate-600">
-              <span>Importing departments...</span>
+              <span>{t("b3.depts.import.importingProgress")}</span>
               <span>
                 {importProgress.current} / {importProgress.total}
               </span>
@@ -471,7 +475,7 @@ export function DepartmentImportModal({
             onClick={onClose}
             disabled={importing}
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             type="button"
@@ -482,7 +486,7 @@ export function DepartmentImportModal({
             isLoading={importing}
             leftIcon={importing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
           >
-            Import {validCount} Departments
+            {t("b3.depts.import.importBtn", { count: validCount })}
           </Button>
         </div>
       </div>

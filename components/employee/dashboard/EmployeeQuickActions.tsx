@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Calendar, CalendarPlus, MailCheck, CalendarDays, Bell, ArrowRight, Lock } from "lucide-react";
 import { User } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n";
 
 interface EmployeeQuickActionsProps {
   currentUser?: User | null;
@@ -11,46 +12,47 @@ interface EmployeeQuickActionsProps {
 }
 
 export function EmployeeQuickActions({ currentUser, onOpenBooking }: EmployeeQuickActionsProps = {}) {
+  const { t } = useLanguage();
   const isViewOnly = currentUser?.bookingAccess === "VIEW_ONLY";
 
   const actions = [
     {
-      title: isViewOnly ? "Book Meeting (Restricted)" : "Book New Meeting",
+      title: isViewOnly ? t("empDash.qa.bookRestricted") : t("nav.bookMeeting"),
       description: isViewOnly
-        ? "View-only probation mode active (restricted)"
-        : "Reserve a room & schedule a team conference",
+        ? t("empDash.qa.bookRestrictedDesc")
+        : t("empDash.qa.bookMeetingDesc"),
       href: "/employee/book-meeting",
       icon: isViewOnly ? <Lock className="w-4.5 h-4.5" /> : <CalendarPlus className="w-4.5 h-4.5" />,
       color: isViewOnly ? "amber" : "indigo",
       isBooking: true,
     },
     {
-      title: "My Schedule & Agenda",
-      description: "View day/week timetable & conference details",
+      title: t("nav.mySchedule"),
+      description: t("empDash.qa.myScheduleDesc"),
       href: "/employee/my-schedule",
       icon: <Calendar className="w-4.5 h-4.5" />,
       color: "emerald",
       isBooking: false,
     },
     {
-      title: "Respond to Invitations",
-      description: "Accept or decline pending meeting invites",
+      title: t("empDash.qa.respondInvitations"),
+      description: t("empDash.qa.respondInvitationsDesc"),
       href: "/employee/my-invitations",
       icon: <MailCheck className="w-4.5 h-4.5" />,
       color: "emerald",
       isBooking: false,
     },
     {
-      title: "Browse Room Schedule",
-      description: "Check corporate room availability matrix",
+      title: t("empDash.qa.browseRoomSchedule"),
+      description: t("empDash.qa.browseRoomScheduleDesc"),
       href: "/employee/room-schedule",
       icon: <CalendarDays className="w-4.5 h-4.5" />,
       color: "blue",
       isBooking: false,
     },
     {
-      title: "Notification Inbox",
-      description: "Review meeting alerts & cancellation notices",
+      title: t("empDash.qa.notificationInbox"),
+      description: t("empDash.qa.notificationInboxDesc"),
       href: "/employee/notifications",
       icon: <Bell className="w-4.5 h-4.5" />,
       color: "amber",
@@ -61,8 +63,8 @@ export function EmployeeQuickActions({ currentUser, onOpenBooking }: EmployeeQui
   return (
     <div className="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200/90 dark:border-slate-800 p-5 shadow-xs space-y-4">
       <div className="border-b border-slate-100 dark:border-slate-800 pb-3">
-        <h3 className="text-sm font-bold text-slate-900 dark:text-white">Quick Navigation</h3>
-        <p className="text-[11px] text-slate-400">Direct shortcuts to your daily tools</p>
+        <h3 className="text-sm font-bold text-slate-900 dark:text-white">{t("empDash.qa.title")}</h3>
+        <p className="text-[11px] text-slate-400">{t("empDash.qa.subtitle")}</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -92,7 +94,7 @@ export function EmployeeQuickActions({ currentUser, onOpenBooking }: EmployeeQui
               </div>
 
               <div className="mt-3 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] font-semibold text-slate-600 dark:text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                <span>{act.isBooking ? "Open Wizard" : "Open tool"}</span>
+                <span>{act.isBooking ? t("empDash.qa.openWizard") : t("empDash.qa.openTool")}</span>
                 <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
               </div>
             </>

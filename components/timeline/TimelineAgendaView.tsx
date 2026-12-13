@@ -13,6 +13,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Meeting } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n";
 import { TimelineAgendaViewProps } from "./types";
 
 export function TimelineAgendaView({
@@ -22,6 +23,7 @@ export function TimelineAgendaView({
   onBookSlot,
   onViewMeeting,
 }: TimelineAgendaViewProps) {
+  const { t } = useLanguage();
   const getBadgeVariant = (status: string) => {
     switch (status) {
       case "CONFIRMED":
@@ -44,10 +46,10 @@ export function TimelineAgendaView({
           <CalendarIcon className="w-6 h-6 stroke-[1.5]" />
         </div>
         <p className="text-slate-800 font-bold text-base">
-          No meetings scheduled for this day
+          {t("timeline.agendaEmptyTitle")}
         </p>
         <p className="text-slate-500 text-xs mt-1">
-          Select a different date or click below to schedule a new reservation.
+          {t("timeline.agendaEmptyDesc")}
         </p>
         <Button
           variant="primary"
@@ -59,7 +61,7 @@ export function TimelineAgendaView({
           className="mt-4 h-8 text-xs font-semibold px-3.5"
           leftIcon={<Plus className="w-3.5 h-3.5" />}
         >
-          Book Meeting Now
+          {t("timeline.bookMeetingNow")}
         </Button>
       </Card>
     );
@@ -85,7 +87,7 @@ export function TimelineAgendaView({
               <div className="space-y-1.5 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge size="sm" variant={getBadgeVariant(m.status)}>
-                    {m.status}
+                    {t(`status.${m.status}`, m.status)}
                   </Badge>
                   <h4 className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-indigo-600 transition-colors truncate">
                     {m.title}
@@ -101,19 +103,19 @@ export function TimelineAgendaView({
                   <span className="flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     <span className="truncate">
-                      {m.room?.name || "Room"} ({m.room?.location || "TBD"})
+                      {m.room?.name || t("meetings.roomFallback")} ({m.room?.location || t("timeline.tbd")})
                     </span>
                   </span>
 
                   <span className="flex items-center gap-1.5">
                     <Users className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    {m.attendees?.length || 0} attendees
+                    {t("dash.attendeesCount", { count: m.attendees?.length || 0 })}
                   </span>
 
                   <span className="text-slate-500">
-                    Organized by:{" "}
+                    {t("timeline.organizedBy")}{" "}
                     <strong className="text-slate-800 font-semibold">
-                      {m.organizer?.name || "Organizer"}
+                      {m.organizer?.name || t("role.ORGANIZER")}
                     </strong>
                   </span>
                 </div>
@@ -130,7 +132,7 @@ export function TimelineAgendaView({
                   className="h-8 text-xs font-semibold text-slate-700 hover:text-indigo-600 hover:border-indigo-300 bg-slate-50 hover:bg-white transition-colors"
                   leftIcon={<Eye className="w-3.5 h-3.5 text-slate-500 group-hover:text-indigo-600" />}
                 >
-                  View Details
+                  {t("orgDash.feed.viewDetails")}
                 </Button>
               </div>
             </div>

@@ -4,6 +4,7 @@ import React from "react";
 import { Meeting, User, AttendeeResponseStatus } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/lib/i18n";
 import {
   Calendar,
   Clock,
@@ -30,6 +31,7 @@ export function EmployeeScheduleList({
   onUpdateRsvp,
   rsvpActionLoadingId,
 }: EmployeeScheduleListProps) {
+  const { t, lang } = useLanguage();
   const formatTime = (timeStr?: string) => {
     if (!timeStr) return "";
     try {
@@ -54,14 +56,15 @@ export function EmployeeScheduleList({
       const dateOnly = new Date(date);
       dateOnly.setHours(0, 0, 0, 0);
 
+      const locale = lang === "km" ? "km-KH" : undefined;
       if (dateOnly.getTime() === today.getTime()) {
-        return "Today — " + date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+        return `${t("empSched.tf.today")} — ` + date.toLocaleDateString(locale, { weekday: "short", month: "short", day: "numeric" });
       } else if (dateOnly.getTime() === tomorrow.getTime()) {
-        return "Tomorrow — " + date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+        return `${t("empSched.tomorrow")} — ` + date.toLocaleDateString(locale, { weekday: "short", month: "short", day: "numeric" });
       } else if (dateOnly.getTime() === yesterday.getTime()) {
-        return "Yesterday — " + date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+        return `${t("empSched.yesterday")} — ` + date.toLocaleDateString(locale, { weekday: "short", month: "short", day: "numeric" });
       } else {
-        return date.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric", year: "numeric" });
+        return date.toLocaleDateString(locale, { weekday: "long", month: "short", day: "numeric", year: "numeric" });
       }
     } catch {
       return dateStr;
@@ -87,9 +90,9 @@ export function EmployeeScheduleList({
         <div className="w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center mx-auto shadow-xs">
           <CalendarX2 className="w-7 h-7" />
         </div>
-        <h3 className="text-sm font-bold text-slate-800">No Meetings Found</h3>
+        <h3 className="text-sm font-bold text-slate-800">{t("meetings.emptyTitle")}</h3>
         <p className="text-xs text-slate-400 max-w-sm mx-auto">
-          No meeting sessions match your current timeframe or filter criteria. Check another filter or date range.
+          {t("empSched.emptyDesc")}
         </p>
       </div>
     );
@@ -106,7 +109,9 @@ export function EmployeeScheduleList({
               {formatDateHeader(dateKey)}
             </h3>
             <span className="text-[10px] text-slate-400 font-semibold bg-slate-100 px-2 py-0.5 rounded-full">
-              {items.length} {items.length === 1 ? "session" : "sessions"}
+              {items.length === 1
+                ? t("empSched.sessionOne", { count: items.length })
+                : t("empSched.sessionMany", { count: items.length })}
             </span>
             <div className="flex-1 h-px bg-slate-200/80 ml-2" />
           </div>
@@ -134,7 +139,7 @@ export function EmployeeScheduleList({
                         <span>{formatTime(meeting.startTime)}</span>
                       </div>
                       <span className="text-[10px] text-slate-400 font-mono block mt-0.5">
-                        to {formatTime(meeting.endTime)}
+                        {t("empDash.today.toTime", { time: formatTime(meeting.endTime) })}
                       </span>
                     </div>
 
@@ -156,7 +161,7 @@ export function EmployeeScheduleList({
                               : "pending"
                           }
                         >
-                          RSVP: {rsvpStatus}
+                          {t("empDash.today.rsvpBadge", { status: t(`status.${rsvpStatus}`, rsvpStatus) })}
                         </Badge>
                       </div>
 
@@ -169,22 +174,22 @@ export function EmployeeScheduleList({
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
                         <span className="flex items-center gap-1.5 font-medium text-slate-700">
                           <MapPin className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-                          <span>{meeting.room?.name || "Room"}</span>
+                          <span>{meeting.room?.name || t("meetings.roomFallback")}</span>
                           {meeting.room?.location && (
                             <span className="text-slate-400">({meeting.room.location})</span>
                           )}
                         </span>
 
                         <span className="flex items-center gap-1.5 text-slate-500">
-                          <span>Organizer:</span>
+                          <span>{t("empDash.today.organizerLabel")}</span>
                           <strong className="text-slate-700 font-semibold">
-                            {meeting.organizer?.name || "Organizer"}
+                            {meeting.organizer?.name || t("role.ORGANIZER")}
                           </strong>
                         </span>
 
                         <span className="flex items-center gap-1.5 text-slate-500">
                           <Users className="w-3.5 h-3.5 text-slate-400" />
-                          <span>{meeting.attendees?.length || 0} participants</span>
+                          <span>{t("orgMeetings.participantsCount", { count: meeting.attendees?.length || 0 })}</span>
                         </span>
                       </div>
                     </div>
@@ -202,7 +207,7 @@ export function EmployeeScheduleList({
                           className="h-8 px-2.5 rounded-lg text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50"
                         >
                           <Check className="w-3.5 h-3.5" />
-                          <span>Accept</span>
+                          <span>{t("common.accept")}</span>
                         </button>
 
                         <button
@@ -212,7 +217,7 @@ export function EmployeeScheduleList({
                           className="h-8 px-2.5 rounded-lg text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50"
                         >
                           <X className="w-3.5 h-3.5" />
-                          <span>Decline</span>
+                          <span>{t("common.decline")}</span>
                         </button>
                       </>
                     )}
@@ -224,7 +229,7 @@ export function EmployeeScheduleList({
                       className="h-8 text-xs px-2.5 bg-white"
                       leftIcon={<Eye className="w-3.5 h-3.5" />}
                     >
-                      Details
+                      {t("common.details")}
                     </Button>
                   </div>
                 </div>

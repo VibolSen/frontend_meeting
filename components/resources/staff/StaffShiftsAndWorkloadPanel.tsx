@@ -60,20 +60,23 @@ export function StaffShiftsAndWorkloadPanel({ staffList, isAdmin }: StaffShiftsA
         notes: notes || undefined,
       });
       setNotes("");
-      toast.success("Schedule Updated", `${shiftType} saved for ${shiftDate}.`);
+      toast.success(
+        t("b3.staff.shifts.toast.updatedTitle"),
+        t("b3.staff.shifts.toast.updatedDesc", { type: t(`b3.staff.shifts.typeShort.${shiftType}`, shiftType), date: shiftDate })
+      );
       loadData();
     } catch {
-      toast.error("Failed", "Could not save shift or leave entry.");
+      toast.error(t("b3.shared.failed"), t("b3.staff.shifts.toast.saveFailed"));
     }
   };
 
   const handleDeleteShift = async (shiftId: number) => {
     try {
       await api.staff.deleteShift(shiftId);
-      toast.success("Entry Removed");
+      toast.success(t("b3.staff.shifts.toast.entryRemoved"));
       loadData();
     } catch {
-      toast.error("Failed", "Could not remove shift.");
+      toast.error(t("b3.shared.failed"), t("b3.staff.shifts.toast.removeFailed"));
     }
   };
 
@@ -91,7 +94,7 @@ export function StaffShiftsAndWorkloadPanel({ staffList, isAdmin }: StaffShiftsA
             }`}
           >
             <BarChart3 className="w-3.5 h-3.5" />
-            <span>{t("staff.workload")} & Certifications</span>
+            <span>{t("b3.staff.shifts.workloadCerts")}</span>
           </button>
           <button
             type="button"
@@ -106,7 +109,7 @@ export function StaffShiftsAndWorkloadPanel({ staffList, isAdmin }: StaffShiftsA
             <span>{t("staff.shifts")} ({shifts.length})</span>
           </button>
         </div>
-        <span className="text-[11px] text-slate-500">Weekly auto-balancing protects staff capacity</span>
+        <span className="text-[11px] text-slate-500">{t("b3.staff.shifts.weeklyAutoBalance")}</span>
       </div>
 
       {subTab === "workload" && (
@@ -130,7 +133,7 @@ export function StaffShiftsAndWorkloadPanel({ staffList, isAdmin }: StaffShiftsA
                   />
                 </div>
                 <div className="flex items-center justify-between text-[11px] text-slate-500">
-                  <span>{s.weeklyAssignedMeetings ?? 0} meetings this week</span>
+                  <span>{t("b3.staff.shifts.meetingsThisWeek", { count: s.weeklyAssignedMeetings ?? 0 })}</span>
                   <span>{s.shiftPattern || "08:00-17:00"}</span>
                 </div>
                 {s.certifications && (
@@ -150,7 +153,7 @@ export function StaffShiftsAndWorkloadPanel({ staffList, isAdmin }: StaffShiftsA
           {isAdmin && (
             <form onSubmit={handleCreateShift} className="grid grid-cols-1 sm:grid-cols-6 gap-2.5 items-end p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
               <div>
-                <label className="block text-[10px] font-bold text-slate-500 mb-1">Staff</label>
+                <label className="block text-[10px] font-bold text-slate-500 mb-1">{t("b3.ops.hk.staffPrefix")}</label>
                 <select value={selectedStaffId} onChange={(e) => setSelectedStaffId(Number(e.target.value))} className="w-full h-8 rounded-lg border border-slate-200 px-2 text-xs bg-white dark:bg-slate-900">
                   {staffList.map((s) => (
                     <option key={s.staffId} value={s.staffId}>{s.name}</option>
@@ -158,51 +161,51 @@ export function StaffShiftsAndWorkloadPanel({ staffList, isAdmin }: StaffShiftsA
                 </select>
               </div>
               <div>
-                <label className="block text-[10px] font-bold text-slate-500 mb-1">Date</label>
+                <label className="block text-[10px] font-bold text-slate-500 mb-1">{t("common.date")}</label>
                 <input type="date" value={shiftDate} onChange={(e) => setShiftDate(e.target.value)} className="w-full h-8 rounded-lg border border-slate-200 px-2 text-xs bg-white dark:bg-slate-900" required />
               </div>
               <div>
-                <label className="block text-[10px] font-bold text-slate-500 mb-1">Type</label>
+                <label className="block text-[10px] font-bold text-slate-500 mb-1">{t("b3.staff.shifts.type")}</label>
                 <select value={shiftType} onChange={(e) => setShiftType(e.target.value as StaffShift["shiftType"])} className="w-full h-8 rounded-lg border border-slate-200 px-2 text-xs bg-white dark:bg-slate-900">
-                  <option value="SHIFT">SHIFT (On Duty)</option>
-                  <option value="LEAVE">LEAVE (Time Off)</option>
-                  <option value="TRAINING">TRAINING</option>
+                  <option value="SHIFT">{t("b3.staff.shifts.typeOpt.SHIFT")}</option>
+                  <option value="LEAVE">{t("b3.staff.shifts.typeOpt.LEAVE")}</option>
+                  <option value="TRAINING">{t("b3.staff.shifts.typeOpt.TRAINING")}</option>
                 </select>
               </div>
               <div>
-                <label className="block text-[10px] font-bold text-slate-500 mb-1">Hours</label>
+                <label className="block text-[10px] font-bold text-slate-500 mb-1">{t("b3.staff.shifts.hours")}</label>
                 <div className="flex gap-1">
                   <input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className="w-1/2 h-8 rounded-lg border border-slate-200 px-1 text-[11px] bg-white dark:bg-slate-900" />
                   <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="w-1/2 h-8 rounded-lg border border-slate-200 px-1 text-[11px] bg-white dark:bg-slate-900" />
                 </div>
               </div>
               <div>
-                <label className="block text-[10px] font-bold text-slate-500 mb-1">Notes</label>
-                <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Coverage note..." className="w-full h-8 rounded-lg border border-slate-200 px-2 text-xs bg-white dark:bg-slate-900" />
+                <label className="block text-[10px] font-bold text-slate-500 mb-1">{t("common.notes")}</label>
+                <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t("b3.staff.shifts.notesPlaceholder")} className="w-full h-8 rounded-lg border border-slate-200 px-2 text-xs bg-white dark:bg-slate-900" />
               </div>
               <Button type="submit" size="sm" variant="primary" leftIcon={<Plus className="w-3.5 h-3.5" />}>
-                Add Entry
+                {t("b3.staff.shifts.addEntry")}
               </Button>
             </form>
           )}
 
           <div className="divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800">
             {shifts.length === 0 ? (
-              <p className="p-4 text-xs text-slate-500 text-center">No shift or leave overrides scheduled.</p>
+              <p className="p-4 text-xs text-slate-500 text-center">{t("b3.staff.shifts.empty")}</p>
             ) : (
               shifts.map((sh) => (
                 <div key={sh.shiftId} className="p-2.5 flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-slate-900 dark:text-white">{sh.staffName}</span>
                     <Badge variant={sh.shiftType === "LEAVE" ? "conflict" : sh.shiftType === "TRAINING" ? "completed" : "confirmed"}>
-                      {sh.shiftType}
+                      {t(`b3.staff.shifts.typeShort.${sh.shiftType}`, sh.shiftType)}
                     </Badge>
                     <span className="text-slate-600">{sh.shiftDate} ({sh.startTime}-{sh.endTime})</span>
                     {sh.notes && <span className="text-slate-400">• {sh.notes}</span>}
                   </div>
                   {isAdmin && sh.shiftId && (
                     <Button size="sm" variant="danger" onClick={() => handleDeleteShift(sh.shiftId!)} leftIcon={<Trash2 className="w-3 h-3" />}>
-                      Remove
+                      {t("common.remove")}
                     </Button>
                   )}
                 </div>

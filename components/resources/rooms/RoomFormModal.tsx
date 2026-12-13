@@ -6,6 +6,7 @@ import { Input, Select } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { RoomFormData } from "./types";
 import { RoomStatus } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n";
 
 interface RoomFormModalProps {
   isOpen: boolean;
@@ -26,64 +27,65 @@ export function RoomFormModal({
   onSubmit,
   loading,
 }: RoomFormModalProps) {
+  const { t } = useLanguage();
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={formMode === "create" ? "Add New Room Facility" : "Edit Room Specifications"}
-      description="Configure conference room specifications, seating capacity, and operational status."
+      title={formMode === "create" ? t("b3.rooms.form.addTitle") : t("b3.rooms.form.editTitle")}
+      description={t("b3.rooms.form.description")}
       maxWidth="md"
     >
       <form onSubmit={onSubmit} className="space-y-4">
         <Input
-          label="Room Name"
+          label={t("b3.rooms.roomName")}
           value={formData.name}
           onChange={(e) => onChange({ ...formData, name: e.target.value })}
-          placeholder="e.g., Executive Boardroom, Alpha Innovation Hub"
+          placeholder={t("b3.rooms.form.namePlaceholder")}
           required
         />
 
         <Input
-          label="Location / Floor / Wing"
+          label={t("b3.rooms.form.locationLabel")}
           value={formData.location}
           onChange={(e) => onChange({ ...formData, location: e.target.value })}
-          placeholder="e.g., Floor 4, West Wing"
+          placeholder={t("b3.rooms.form.locationPlaceholder")}
           required
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Input
-            label="Seating Capacity"
+            label={t("b3.rooms.seatingCapacity")}
             type="number"
             min={1}
             max={300}
             value={formData.capacity}
             onChange={(e) => onChange({ ...formData, capacity: Number(e.target.value) })}
-            helperText="Capacity >= 20 flagged as Executive Boardroom"
+            helperText={t("b3.rooms.form.capacityHelper")}
             required
           />
 
           <Select
-            label="Operational Status"
+            label={t("b3.rooms.operationalStatus")}
             value={formData.status}
             onChange={(e) => onChange({ ...formData, status: e.target.value as RoomStatus })}
           >
-            <option value="ACTIVE">Active (Available for booking)</option>
-            <option value="UNDER_MAINTENANCE">Under Maintenance</option>
-            <option value="INACTIVE">Inactive (Disabled)</option>
+            <option value="ACTIVE">{t("b3.rooms.form.statusActive")}</option>
+            <option value="UNDER_MAINTENANCE">{t("status.UNDER_MAINTENANCE")}</option>
+            <option value="INACTIVE">{t("b3.rooms.form.statusInactive")}</option>
           </Select>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Input
-            label="Campus / Site"
+            label={t("b3.rooms.form.campusLabel")}
             value={formData.siteName || "HQ Campus"}
             onChange={(e) => onChange({ ...formData, siteName: e.target.value })}
-            placeholder="e.g., HQ Campus, Phnom Penh Annex"
+            placeholder={t("b3.rooms.form.campusPlaceholder")}
           />
 
           <Select
-            label="Site Timezone"
+            label={t("b3.rooms.form.timezoneLabel")}
             value={formData.timezone || "Asia/Phnom_Penh"}
             onChange={(e) => onChange({ ...formData, timezone: e.target.value })}
           >
@@ -97,7 +99,7 @@ export function RoomFormModal({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
           <Input
-            label="Facility Hourly Cost ($/hr)"
+            label={t("b3.rooms.form.hourlyCostLabel")}
             type="number"
             min={0}
             step="1"
@@ -105,7 +107,7 @@ export function RoomFormModal({
             onChange={(e) => onChange({ ...formData, hourlyRate: Number(e.target.value) })}
           />
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-slate-700">WCAG 2.1 AA Accessibility</label>
+            <label className="block text-xs font-semibold text-slate-700">{t("b3.rooms.form.accessibilityLabel")}</label>
             <div className="grid grid-cols-2 gap-1.5 text-[11px]">
               <label className="flex items-center gap-1.5 cursor-pointer">
                 <input
@@ -113,7 +115,7 @@ export function RoomFormModal({
                   checked={formData.wheelchairAccessible ?? true}
                   onChange={(e) => onChange({ ...formData, wheelchairAccessible: e.target.checked })}
                 />
-                <span>Wheelchair</span>
+                <span>{t("b3.rooms.form.wheelchair")}</span>
               </label>
               <label className="flex items-center gap-1.5 cursor-pointer">
                 <input
@@ -121,7 +123,7 @@ export function RoomFormModal({
                   checked={Boolean(formData.hearingLoop)}
                   onChange={(e) => onChange({ ...formData, hearingLoop: e.target.checked })}
                 />
-                <span>Hearing Loop</span>
+                <span>{t("b3.rooms.form.hearingLoop")}</span>
               </label>
               <label className="flex items-center gap-1.5 cursor-pointer">
                 <input
@@ -129,7 +131,7 @@ export function RoomFormModal({
                   checked={Boolean(formData.brailleSignage)}
                   onChange={(e) => onChange({ ...formData, brailleSignage: e.target.checked })}
                 />
-                <span>Braille Signage</span>
+                <span>{t("b3.rooms.form.brailleSignage")}</span>
               </label>
               <label className="flex items-center gap-1.5 cursor-pointer">
                 <input
@@ -137,7 +139,7 @@ export function RoomFormModal({
                   checked={formData.stepFreeAccess ?? true}
                   onChange={(e) => onChange({ ...formData, stepFreeAccess: e.target.checked })}
                 />
-                <span>Step-Free Access</span>
+                <span>{t("b3.rooms.form.stepFree")}</span>
               </label>
             </div>
           </div>
@@ -151,7 +153,7 @@ export function RoomFormModal({
             onClick={onClose}
             className="text-xs"
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             variant="primary"
@@ -160,7 +162,7 @@ export function RoomFormModal({
             isLoading={loading}
             className="text-xs bg-blue-600 hover:bg-blue-700"
           >
-            {formMode === "create" ? "Create Room" : "Save Changes"}
+            {formMode === "create" ? t("b3.rooms.form.createBtn") : t("common.saveChanges")}
           </Button>
         </div>
       </form>

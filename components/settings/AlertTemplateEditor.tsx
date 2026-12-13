@@ -25,6 +25,7 @@ import {
   TelegramStatus,
 } from "@/lib/api";
 import { useToast } from "@/components/Toast";
+import { useLanguage } from "@/lib/i18n";
 
 const TEMPLATE_TYPES: Array<{
   type: NotificationType;
@@ -78,7 +79,48 @@ const AVAILABLE_VARIABLES = [
 
 export function AlertTemplateEditor() {
   const toast = useToast();
+  const { t } = useLanguage();
   const [selectedType, setSelectedType] = useState<NotificationType>("REMINDER");
+
+  const templateTypes = [
+    {
+      type: "REMINDER" as NotificationType,
+      label: t("settings.tpl.typeReminder"),
+      icon: Clock,
+      description: t("settings.tpl.typeReminderDesc"),
+    },
+    {
+      type: "CONFIRMATION" as NotificationType,
+      label: t("settings.tpl.typeConfirmation"),
+      icon: CalendarCheck,
+      description: t("settings.tpl.typeConfirmationDesc"),
+    },
+    {
+      type: "CHANGE" as NotificationType,
+      label: t("settings.tpl.typeChange"),
+      icon: CalendarClock,
+      description: t("settings.tpl.typeChangeDesc"),
+    },
+    {
+      type: "CANCELLATION" as NotificationType,
+      label: t("settings.tpl.typeCancellation"),
+      icon: CalendarX,
+      description: t("settings.tpl.typeCancellationDesc"),
+    },
+  ];
+
+  const availableVariables = [
+    { token: "{title}", label: t("settings.tpl.varTitle"), sample: "Executive Strategy Alignment" },
+    { token: "{room}", label: t("settings.tpl.varRoom"), sample: "Boardroom A (Floor 4)" },
+    { token: "{startTime}", label: t("settings.tpl.varStartTime"), sample: "Today • 02:30 PM" },
+    { token: "{endTime}", label: t("settings.tpl.varEndTime"), sample: "03:30 PM" },
+    { token: "{organizer}", label: t("settings.tpl.varOrganizer"), sample: "Vibol SEN" },
+    { token: "{purpose}", label: t("settings.tpl.varPurpose"), sample: "Q4 Strategic Roadmap & AV Equipment Review" },
+    { token: "{attendees}", label: t("settings.tpl.varAttendees"), sample: "Vibol SEN, Alice Johnson, Michael Chang" },
+    { token: "{materials}", label: t("settings.tpl.varMaterials"), sample: "4K Laser Projector (1), Whiteboard (1)" },
+    { token: "{leadMinutes}", label: t("settings.tpl.varLeadMinutes"), sample: "10" },
+    { token: "{reason}", label: t("settings.tpl.varReason"), sample: "Administrative schedule adjustment" },
+  ];
   const [templates, setTemplates] = useState<Record<NotificationType, NotificationTemplate | null>>({
     REMINDER: null,
     CONFIRMATION: null,
@@ -273,14 +315,14 @@ export function AlertTemplateEditor() {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h4 className="text-xs font-bold text-slate-900 dark:text-white">Telegram Bot Alert Engine</h4>
+              <h4 className="text-xs font-bold text-slate-900 dark:text-white">{t("settings.tpl.engineTitle")}</h4>
               <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                Active
+                {t("common.active")}
               </span>
             </div>
             <p className="text-[11px] text-slate-600 mt-0.5">
-              Connected to{" "}
+              {t("settings.tpl.connectedTo")}{" "}
               <a
                 href={botStatus?.botLink || "https://t.me/MMS_Meeting_Alert_Bot"}
                 target="_blank"
@@ -290,7 +332,7 @@ export function AlertTemplateEditor() {
                 @{botStatus?.botUsername || "MMS_Meeting_Alert_Bot"}
                 <ExternalLink className="w-2.5 h-2.5" />
               </a>
-              {" "}• Default Admin Chat ID: <span className="font-mono font-medium text-slate-800">{botStatus?.defaultChatId || "1035574371"}</span>
+              {" "}• {t("settings.tpl.defaultAdminChatId")} <span className="font-mono font-medium text-slate-800">{botStatus?.defaultChatId || "1035574371"}</span>
             </p>
           </div>
         </div>
@@ -302,13 +344,13 @@ export function AlertTemplateEditor() {
           className="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 active:scale-95 text-white text-xs font-semibold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0 self-start sm:self-center"
         >
           <Send className="w-3.5 h-3.5" />
-          <span>{isSendingTest ? "Sending Test..." : "Send Test to Telegram"}</span>
+          <span>{isSendingTest ? t("settings.notif.sendingTest") : t("settings.tpl.sendTestToTelegram")}</span>
         </button>
       </div>
 
       {/* Template Type Selector Tabs */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-        {TEMPLATE_TYPES.map((item) => {
+        {templateTypes.map((item) => {
           const Icon = item.icon;
           const isSelected = selectedType === item.type;
           const tmpl = templates[item.type];
@@ -341,7 +383,7 @@ export function AlertTemplateEditor() {
                         : "bg-slate-100 text-slate-500"
                     }`}
                   >
-                    {tmpl?.isCustomized ? "Customized" : "Default"}
+                    {tmpl?.isCustomized ? t("settings.tpl.customized") : t("settings.tpl.default")}
                   </span>
                 </div>
                 <div className="text-xs font-bold text-slate-900 leading-tight">
@@ -361,12 +403,12 @@ export function AlertTemplateEditor() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
             <Tag className="w-3.5 h-3.5 text-indigo-600" />
-            <span>Insert Dynamic Placeholders</span>
+            <span>{t("settings.tpl.insertPlaceholders")}</span>
           </div>
-          <span className="text-[11px] text-slate-400">Click any token to insert at cursor</span>
+          <span className="text-[11px] text-slate-400">{t("settings.tpl.clickTokenHint")}</span>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {AVAILABLE_VARIABLES.map((v) => (
+          {availableVariables.map((v) => (
             <button
               key={v.token}
               type="button"
@@ -387,10 +429,14 @@ export function AlertTemplateEditor() {
         <div className="lg:col-span-7 space-y-3">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <label className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-              <span>Markdown Message Template ({templateLang === "km" ? "Khmer / ភាសាខ្មែរ" : "English"})</span>
+              <span>
+                {t("settings.tpl.markdownLabel", {
+                  lang: templateLang === "km" ? t("settings.tpl.langKhmer") : t("settings.tpl.langEnglish"),
+                })}
+              </span>
               {isCustomized && (
                 <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800">
-                  Custom Template Active
+                  {t("settings.tpl.customActive")}
                 </span>
               )}
             </label>
@@ -416,7 +462,7 @@ export function AlertTemplateEditor() {
                 </button>
               </div>
               <span className="text-[11px] text-slate-400 font-mono">
-                {displayedContent.length} chars
+                {t("settings.tpl.chars", { count: displayedContent.length })}
               </span>
             </div>
           </div>
@@ -427,7 +473,7 @@ export function AlertTemplateEditor() {
               value={displayedContent}
               onChange={(e) => handleContentChange(e.target.value)}
               rows={13}
-              placeholder={templateLang === "km" ? "សរសេរគំរូសារភាសាខ្មែរ..." : "Write your Markdown alert template here..."}
+              placeholder={templateLang === "km" ? t("settings.tpl.placeholderKm") : t("settings.tpl.placeholderEn")}
               className="w-full bg-transparent text-emerald-400 font-mono text-xs leading-relaxed focus:outline-none resize-y selection:bg-indigo-700 selection:text-white"
               spellCheck={false}
             />
@@ -442,7 +488,7 @@ export function AlertTemplateEditor() {
               className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>{isResetting ? "Resetting..." : "Reset to Factory Default"}</span>
+              <span>{isResetting ? t("settings.tpl.resetting") : t("settings.tpl.resetFactory")}</span>
             </button>
 
             <div className="flex items-center gap-2">
@@ -453,7 +499,7 @@ export function AlertTemplateEditor() {
                 className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-semibold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Save className="w-3.5 h-3.5" />
-                <span>{isSaving ? "Saving..." : isDirty ? "Save Template Changes" : "Saved"}</span>
+                <span>{isSaving ? t("common.saving") : isDirty ? t("settings.tpl.saveTemplate") : t("settings.tpl.saved")}</span>
               </button>
             </div>
           </div>
@@ -464,9 +510,9 @@ export function AlertTemplateEditor() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
               <Smartphone className="w-4 h-4 text-sky-600" />
-              <span>Live Telegram Chat Bubble</span>
+              <span>{t("settings.tpl.livePreviewTitle")}</span>
             </div>
-            <span className="text-[10px] text-slate-400 font-medium">Real-time simulation</span>
+            <span className="text-[10px] text-slate-400 font-medium">{t("settings.tpl.realtimeSim")}</span>
           </div>
 
           {/* Mock Telegram App Interface */}
@@ -501,7 +547,7 @@ export function AlertTemplateEditor() {
 
             {/* Hint below bubble */}
             <div className="text-center pt-1 text-[10px] text-slate-500">
-              Interpolated with active room & attendee context
+              {t("settings.tpl.interpolatedHint")}
             </div>
           </div>
         </div>

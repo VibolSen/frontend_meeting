@@ -6,6 +6,7 @@ import { api, Material, User } from "@/lib/api";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/Toast";
 import { useAuth } from "@/lib/auth";
+import { useLanguage } from "@/lib/i18n";
 
 import {
   MaterialHeader,
@@ -38,6 +39,7 @@ export function EquipmentInventoryView({
   currentUser = null,
 }: EquipmentInventoryViewProps = {}) {
   const toast = useToast();
+  const { t } = useLanguage();
   const { user: authUser } = useAuth();
   const effectiveUser = currentUser || authUser;
   const isAdmin = effectiveUser?.role === "ADMIN";
@@ -96,7 +98,7 @@ export function EquipmentInventoryView({
       const data = await api.materials.getAll();
       setMaterials(data || []);
     } catch {
-      toast.error("Failed to load inventory", "Check backend connection.");
+      toast.error(t("b3.materials.toast.loadFailedTitle"), t("b3.shared.checkBackend"));
     } finally {
       setLoading(false);
     }
@@ -188,7 +190,7 @@ export function EquipmentInventoryView({
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name.trim()) {
-      toast.warning("Validation Error", "Please provide an item name.");
+      toast.warning(t("b3.shared.validationError"), t("b3.materials.toast.provideName"));
       return;
     }
 
@@ -203,7 +205,7 @@ export function EquipmentInventoryView({
           unitCost: Number(formData.unitCost ?? 0),
           vendorName: formData.vendorName?.trim() || undefined,
         });
-        toast.success("Item Updated", `${formData.name} saved.`);
+        toast.success(t("b3.materials.toast.updatedTitle"), t("b3.materials.toast.updatedDesc", { name: formData.name }));
       } else {
         await api.materials.create({
           name: formData.name,
@@ -213,12 +215,12 @@ export function EquipmentInventoryView({
           unitCost: Number(formData.unitCost ?? 0),
           vendorName: formData.vendorName?.trim() || undefined,
         });
-        toast.success("Item Added", `${formData.name} added to inventory.`);
+        toast.success(t("b3.materials.toast.addedTitle"), t("b3.materials.toast.addedDesc", { name: formData.name }));
       }
       setFormModalOpen(false);
       await loadMaterials();
     } catch {
-      toast.error("Operation Failed", "Could not save material item.");
+      toast.error(t("b3.shared.operationFailed"), t("b3.materials.toast.saveFailedDesc"));
     } finally {
       setActionLoading(false);
     }
@@ -229,13 +231,13 @@ export function EquipmentInventoryView({
     setActionLoading(true);
     try {
       await api.materials.update(material.materialId, { quantityAvailable: newQty });
-      toast.success("Stock Adjusted", `${material.name}: ${newQty} units`);
+      toast.success(t("b3.materials.toast.stockAdjustedTitle"), t("b3.materials.toast.stockAdjustedDesc", { name: material.name, qty: newQty }));
       if (selectedMaterialForDetail?.materialId === material.materialId) {
         setSelectedMaterialForDetail({ ...selectedMaterialForDetail, quantityAvailable: newQty });
       }
       await loadMaterials();
     } catch {
-      toast.error("Failed", "Could not adjust stock level.");
+      toast.error(t("b3.shared.failed"), t("b3.materials.toast.stockFailedDesc"));
     } finally {
       setActionLoading(false);
     }
@@ -245,21 +247,21 @@ export function EquipmentInventoryView({
     const target = materials.find((m) => m.materialId === materialId);
     setConfirmDialog({
       isOpen: true,
-      title: `Delete ${target?.name || "Material"}`,
-      message: "Are you sure you want to permanently remove this item from the equipment catalog?",
+      title: t("b3.materials.confirm.deleteTitle", { name: target?.name || t("b3.materials.materialSingular") }),
+      message: t("b3.materials.confirm.deleteMessage"),
       variant: "danger",
-      confirmText: "Delete Item",
+      confirmText: t("b3.materials.deleteItem"),
       onConfirm: async () => {
         setActionLoading(true);
         try {
           await api.materials.delete(materialId);
-          toast.success("Item Removed", "Material deleted from catalog.");
+          toast.success(t("b3.materials.toast.removedTitle"), t("b3.materials.toast.removedDesc"));
           selectedMaterialIds.delete(materialId);
           setSelectedMaterialIds(new Set(selectedMaterialIds));
           setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
           await loadMaterials();
         } catch {
-          toast.error("Failed", "Cannot delete item assigned to active meetings.");
+          toast.error(t("b3.shared.failed"), t("b3.materials.toast.deleteBlockedDesc"));
         } finally {
           setActionLoading(false);
         }
@@ -300,7 +302,7 @@ export function EquipmentInventoryView({
       }
     }
     setActionLoading(false);
-    toast.success(`Replenished +5 stock for ${count} items.`);
+    toast.success(t("b3.materials.toast.bulkReplenished", { count }));
     setSelectedMaterialIds(new Set());
     loadMaterials();
   };
@@ -308,10 +310,10 @@ export function EquipmentInventoryView({
   const handleBulkDelete = () => {
     setConfirmDialog({
       isOpen: true,
-      title: `Delete ${selectedMaterialIds.size} Materials`,
-      message: "Are you sure you want to remove all selected items from inventory?",
+      title: t("b3.materials.confirm.bulkDeleteTitle", { count: selectedMaterialIds.size }),
+      message: t("b3.materials.confirm.bulkDeleteMessage"),
       variant: "danger",
-      confirmText: "Delete Selected",
+      confirmText: t("b3.shared.deleteSelected"),
       onConfirm: async () => {
         setActionLoading(true);
         let count = 0;
@@ -322,7 +324,7 @@ export function EquipmentInventoryView({
           } catch {}
         }
         setActionLoading(false);
-        toast.success(`Deleted ${count} inventory items.`);
+        toast.success(t("b3.materials.toast.bulkDeleted", { count }));
         setSelectedMaterialIds(new Set());
         setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
         loadMaterials();
@@ -344,13 +346,13 @@ export function EquipmentInventoryView({
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Selected Materials");
     XLSX.writeFile(wb, "Selected_Materials_Export.xlsx");
-    toast.success("Excel Exported", `Saved ${data.length} selected items.`);
+    toast.success(t("b3.shared.excelExported"), t("b3.materials.toast.exportSelectedDesc", { count: data.length }));
   };
 
   const handleExportExcel = () => {
     const listToExport = filteredAndSortedMaterials;
     if (listToExport.length === 0) {
-      toast.warning("Export Warning", "No inventory items to export.");
+      toast.warning(t("b3.shared.exportWarning"), t("b3.materials.toast.exportEmptyDesc"));
       return;
     }
     const data = listToExport.map((m) => ({
@@ -364,7 +366,7 @@ export function EquipmentInventoryView({
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Materials");
     XLSX.writeFile(wb, "Materials_Inventory_Export.xlsx");
-    toast.success("Excel Exported", `Saved ${data.length} materials to spreadsheet.`);
+    toast.success(t("b3.shared.excelExported"), t("b3.materials.toast.exportAllDesc", { count: data.length }));
   };
 
   return (
@@ -464,7 +466,7 @@ export function EquipmentInventoryView({
           totalItems={filteredAndSortedMaterials.length}
           onPageChange={setCurrentPage}
           onPageSizeChange={setPageSize}
-          itemLabel="materials"
+          itemLabel={t("b3.materials.materialsLower")}
         />
       </div>
       )}

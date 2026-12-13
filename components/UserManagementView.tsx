@@ -6,6 +6,7 @@ import { api, User, Department, UserRole, UserStatus, BookingAccessLevel } from 
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/Toast";
 import { useAuth } from "@/lib/auth";
+import { useLanguage } from "@/lib/i18n";
 import {
   UserHeader,
   UserStatsCards,
@@ -29,6 +30,7 @@ interface UserManagementViewProps {
 
 export function UserManagementView({ currentUser = null }: UserManagementViewProps = {}) {
   const toast = useToast();
+  const { t } = useLanguage();
   const { user: authUser } = useAuth();
   const effectiveUser = currentUser || authUser;
   const isAdmin = effectiveUser?.role === "ADMIN";
@@ -107,7 +109,7 @@ export function UserManagementView({ currentUser = null }: UserManagementViewPro
       setUsers(usersData || []);
       setDepartments(deptsData || []);
     } catch {
-      toast.error("Failed to load user directory from backend.");
+      toast.error(t("b3.users.toast.loadFailed"));
     } finally {
       setLoading(false);
     }
@@ -251,7 +253,7 @@ export function UserManagementView({ currentUser = null }: UserManagementViewPro
   // Export to Excel (.xlsx)
   const handleExportExcel = () => {
     if (filteredAndSortedUsers.length === 0) {
-      toast.error("No users to export matching current filters.");
+      toast.error(t("b3.users.toast.exportEmpty"));
       return;
     }
 
@@ -288,9 +290,9 @@ export function UserManagementView({ currentUser = null }: UserManagementViewPro
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, "Users Directory");
       XLSX.writeFile(workbook, `users_directory_${new Date().toISOString().slice(0, 10)}.xlsx`);
-      toast.success(`Exported ${filteredAndSortedUsers.length} user records to Excel (.xlsx).`);
+      toast.success(t("b3.users.toast.exportedCount", { count: filteredAndSortedUsers.length }));
     } catch {
-      toast.error("Failed to export Excel file.");
+      toast.error(t("b3.shared.exportFailed"));
     }
   };
 
@@ -342,12 +344,12 @@ export function UserManagementView({ currentUser = null }: UserManagementViewPro
   const handleSubmitUserForm = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!userForm.name || !userForm.email) {
-      toast.error("Please fill in all required fields.");
+      toast.error(t("b3.users.toast.fillRequired"));
       return;
     }
 
     if (formMode === "create" && !userForm.password) {
-      toast.error("Password is required for new accounts.");
+      toast.error(t("b3.users.toast.passwordRequired"));
       return;
     }
 
@@ -366,7 +368,7 @@ export function UserManagementView({ currentUser = null }: UserManagementViewPro
           jobTitle: userForm.jobTitle?.trim() || undefined,
           phone: userForm.phone?.trim() || undefined,
         });
-        toast.success(`User "${userForm.name}" created successfully.`);
+        toast.success(t("b3.users.toast.created", { name: userForm.name }));
       } else if (formMode === "edit" && editingUserId) {
         await api.users.update(editingUserId, {
           name: userForm.name,
@@ -380,7 +382,7 @@ export function UserManagementView({ currentUser = null }: UserManagementViewPro
           jobTitle: userForm.jobTitle?.trim() || undefined,
           phone: userForm.phone?.trim() || undefined,
         });
-        toast.success(`User "${userForm.name}" updated successfully.`);
+        toast.success(t("b3.users.toast.updated", { name: userForm.name }));
       }
 
       setFormModalOpen(false);
@@ -400,7 +402,7 @@ export function UserManagementView({ currentUser = null }: UserManagementViewPro
     } catch (err: any) {
       toast.error(
         err?.message ||
-          `Failed to ${formMode === "create" ? "create" : "update"} user account.`
+          (formMode === "create" ? t("b3.users.toast.createFailed") : t("b3.users.toast.updateFailed"))
       );
     } finally {
       setActionLoading(false);
@@ -410,7 +412,7 @@ export function UserManagementView({ currentUser = null }: UserManagementViewPro
   // Handle Toggle Single User Status (Active <-> Suspended)
   const handleToggleUserStatus = async (user: User) => {
     if (effectiveUser && effectiveUser.userId === user.userId) {
-      toast.error("You cannot change your own account status.");
+      toast.error(t("b3.users.toast.cannotChangeSelfStatus"));
       return;
     }
 
@@ -419,11 +421,11 @@ export function UserManagementView({ currentUser = null }: UserManagementViewPro
     try {
       await api.users.updateStatus(user.userId, nextStatus);
       toast.success(
-        `User "${user.name}" account is now ${nextStatus.toLowerCase()}.`
+        t("b3.users.toast.statusUpdated", { name: user.name, status: t(`status.${nextStatus}`) })
       );
       loadData();
     } catch (err: any) {
-      toast.error(err?.message || `Failed to update status for ${user.name}`);
+      toast.error(err?.message || t("b3.users.toast.statusFailed", { name: user.name }));
     } finally {
       setActionLoading(false);
     }
@@ -438,12 +440,12 @@ export function UserManagementView({ currentUser = null }: UserManagementViewPro
       await api.users.updateBookingAccess(user.userId, nextAccess);
       toast.success(
         nextAccess === "VIEW_ONLY"
-          ? `User "${user.name}" set to View Only (probation / restricted from booking).`
-          : `User "${user.name}" granted Full Access (booking permitted).`
+          ? t("b3.users.toast.setViewOnly", { name: user.name })
+          : t("b3.users.toast.setFullAccess", { name: user.name })
       );
       loadData();
     } catch (err: any) {
-      toast.error(err?.message || `Failed to update booking access for ${user.name}`);
+      toast.error(err?.message || t("b3.users.toast.accessFailed", { name: user.name }));
     } finally {
       setActionLoading(false);
     }
@@ -460,12 +462,15 @@ export function UserManagementView({ currentUser = null }: UserManagementViewPro
         )
       );
       toast.success(
-        `Updated booking access to ${access === "VIEW_ONLY" ? "View Only (Probation Staff)" : "Full Access"} for ${selectedUserIds.size} users.`
+        t("b3.users.toast.batchAccessUpdated", {
+          access: access === "VIEW_ONLY" ? t("b3.users.viewOnlyProbation") : t("status.FULL_ACCESS"),
+          count: selectedUserIds.size,
+        })
       );
       setSelectedUserIds(new Set());
       loadData();
     } catch (err: any) {
-      toast.error(err?.message || "Failed to batch update booking access.");
+      toast.error(err?.message || t("b3.users.toast.batchAccessFailed"));
     } finally {
       setActionLoading(false);
     }
@@ -474,21 +479,21 @@ export function UserManagementView({ currentUser = null }: UserManagementViewPro
   // Handle Delete Single User
   const handleDeleteUser = (id: number, name: string) => {
     if (effectiveUser && effectiveUser.userId === id) {
-      toast.error("You cannot delete your own account.");
+      toast.error(t("b3.users.toast.cannotDeleteSelf"));
       return;
     }
 
     setConfirmDialog({
       isOpen: true,
-      title: "Delete User Account",
-      message: `Are you sure you want to permanently delete user "${name}"? This action cannot be undone and will revoke their system access.`,
+      title: t("b3.users.confirm.deleteTitle"),
+      message: t("b3.users.confirm.deleteMessage", { name }),
       variant: "danger",
-      confirmText: "Delete User",
+      confirmText: t("b3.users.deleteUser"),
       onConfirm: async () => {
         setActionLoading(true);
         try {
           await api.users.delete(id);
-          toast.success(`User "${name}" deleted.`);
+          toast.success(t("b3.users.toast.deleted", { name }));
           setSelectedUserIds((prev) => {
             const next = new Set(prev);
             next.delete(id);
@@ -497,7 +502,7 @@ export function UserManagementView({ currentUser = null }: UserManagementViewPro
           setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
           loadData();
         } catch (err: any) {
-          toast.error(err?.message || "Failed to delete user account.");
+          toast.error(err?.message || t("b3.users.toast.deleteFailed"));
         } finally {
           setActionLoading(false);
         }
@@ -523,7 +528,7 @@ export function UserManagementView({ currentUser = null }: UserManagementViewPro
       } catch {}
     }
     setActionLoading(false);
-    toast.success(`Reassigned department for ${success} members.`);
+    toast.success(t("b3.users.toast.batchDeptUpdated", { count: success }));
     setSelectedUserIds(new Set());
     loadData();
   };
@@ -546,7 +551,7 @@ export function UserManagementView({ currentUser = null }: UserManagementViewPro
       } catch {}
     }
     setActionLoading(false);
-    toast.success(`Updated role to ${role} for ${success} members.`);
+    toast.success(t("b3.users.toast.batchRoleUpdated", { role: t(`role.${role}`, role), count: success }));
     setSelectedUserIds(new Set());
     loadData();
   };
@@ -563,7 +568,7 @@ export function UserManagementView({ currentUser = null }: UserManagementViewPro
       } catch {}
     }
     setActionLoading(false);
-    toast.success(`Set status to ${status} for ${success} members.`);
+    toast.success(t("b3.users.toast.batchStatusUpdated", { status: t(`status.${status}`, status), count: success }));
     setSelectedUserIds(new Set());
     loadData();
   };
@@ -575,16 +580,16 @@ export function UserManagementView({ currentUser = null }: UserManagementViewPro
     );
 
     if (toDeleteIds.length === 0) {
-      toast.error("Cannot delete your own account.");
+      toast.error(t("b3.users.toast.cannotDeleteSelf"));
       return;
     }
 
     setConfirmDialog({
       isOpen: true,
-      title: `Delete ${toDeleteIds.length} User Accounts`,
-      message: `Are you sure you want to permanently delete these ${toDeleteIds.length} selected user accounts? This cannot be undone.`,
+      title: t("b3.users.confirm.bulkDeleteTitle", { count: toDeleteIds.length }),
+      message: t("b3.users.confirm.bulkDeleteMessage", { count: toDeleteIds.length }),
       variant: "danger",
-      confirmText: "Delete Selected",
+      confirmText: t("b3.shared.deleteSelected"),
       onConfirm: async () => {
         setActionLoading(true);
         let success = 0;
@@ -595,7 +600,7 @@ export function UserManagementView({ currentUser = null }: UserManagementViewPro
           } catch {}
         }
         setActionLoading(false);
-        toast.success(`Permanently deleted ${success} users.`);
+        toast.success(t("b3.users.toast.batchDeleted", { count: success }));
         setSelectedUserIds(new Set());
         setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
         loadData();

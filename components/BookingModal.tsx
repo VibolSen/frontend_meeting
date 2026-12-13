@@ -4,6 +4,7 @@ import React, { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { BookingWizard } from "@/components/BookingWizard";
 import { User } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n";
 import { Lock, Eye, CheckCircle2, X } from "lucide-react";
 
 export interface BookingModalProps {
@@ -27,6 +28,7 @@ export function BookingModal({
   initialEndTime,
   onSuccess,
 }: BookingModalProps) {
+  const { t } = useLanguage();
   useEffect(() => {
     if (!isOpen) return;
     const prevOverflow = document.body.style.overflow;
@@ -51,7 +53,7 @@ export function BookingModal({
           className="fixed inset-0 z-50 flex justify-end"
           role="dialog"
           aria-modal="true"
-          aria-label="Schedule a Meeting"
+          aria-label={t("booking.scheduleTitle")}
         >
           {/* Subtle Backdrop */}
           <motion.div
@@ -75,13 +77,13 @@ export function BookingModal({
               <div className="flex flex-col h-full">
                 <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 shrink-0">
                   <span className="text-sm font-bold text-slate-900 dark:text-white">
-                    Room Booking Restricted
+                    {t("booking.restrictedTitle")}
                   </span>
                   <button
                     type="button"
                     onClick={onClose}
                     className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                    aria-label="Close"
+                    aria-label={t("common.close")}
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -96,30 +98,30 @@ export function BookingModal({
                     <div className="space-y-1.5">
                       <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100/80 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 border border-amber-300/70 dark:border-amber-800">
                         <Eye className="w-3.5 h-3.5" />
-                        <span>Probationary / View-Only Account</span>
+                        <span>{t("booking.probationaryBadge")}</span>
                       </div>
                       <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                        Self-Service Booking Locked
+                        {t("booking.lockedTitle")}
                       </h3>
                       <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                        Your account is currently set to <strong>View Only</strong> access. During probation, self-service room reservation is restricted.
+                        {t("booking.lockedDesc")}
                       </p>
                     </div>
 
                     <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 text-left space-y-2 text-xs">
-                      <p className="font-bold text-slate-700 dark:text-slate-200">What you can still do:</p>
+                      <p className="font-bold text-slate-700 dark:text-slate-200">{t("booking.whatYouCanDo")}</p>
                       <ul className="space-y-1.5 text-slate-500 dark:text-slate-400 text-[11px]">
                         <li className="flex items-center gap-2">
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                          <span>Browse corporate room availability and calendar timelines</span>
+                          <span>{t("booking.canBrowse")}</span>
                         </li>
                         <li className="flex items-center gap-2">
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                          <span>Attend meetings and respond to RSVPs sent to you</span>
+                          <span>{t("booking.canAttend")}</span>
                         </li>
                         <li className="flex items-center gap-2">
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                          <span>Receive reminder notifications on Telegram</span>
+                          <span>{t("booking.canTelegram")}</span>
                         </li>
                       </ul>
                     </div>
@@ -129,7 +131,7 @@ export function BookingModal({
                       onClick={onClose}
                       className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                     >
-                      Understood, Close
+                      {t("booking.understoodClose")}
                     </button>
                   </div>
                 </div>

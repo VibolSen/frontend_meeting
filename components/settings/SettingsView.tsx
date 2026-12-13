@@ -24,6 +24,7 @@ import {
 } from "@/lib/settings";
 import { api, SystemSettingItem } from "@/lib/api";
 import { useToast } from "@/components/Toast";
+import { useLanguage } from "@/lib/i18n";
 import { SettingsHeader } from "./SettingsHeader";
 import { GeneralSettingsTab } from "./GeneralSettingsTab";
 import { NotificationSettingsTab } from "./NotificationSettingsTab";
@@ -52,6 +53,7 @@ type TabKey =
 
 export function SettingsView({ role }: SettingsViewProps) {
   const toast = useToast();
+  const { t } = useLanguage();
   const searchParams = useSearchParams();
   const [mounted, setMounted] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>("general");
@@ -199,14 +201,11 @@ export function SettingsView({ role }: SettingsViewProps) {
       // 3. Dispatch global synchronization event
       window.dispatchEvent(new CustomEvent("system-settings-updated"));
 
-      toast.success(
-        "Settings Saved",
-        "Workspace preferences and system governance policies have been successfully updated."
-      );
+      toast.success(t("settings.toastSaved"), t("settings.toastSavedDesc"));
     } catch (err: any) {
       toast.error(
-        "Save Failed",
-        err?.message || "An error occurred while saving dynamic configurations."
+        t("settings.toastSaveFailed"),
+        err?.message || t("settings.toastSaveFailedDesc")
       );
     } finally {
       setIsSaving(false);
@@ -225,14 +224,11 @@ export function SettingsView({ role }: SettingsViewProps) {
       setSavedSettings(defaults);
 
       window.dispatchEvent(new CustomEvent("system-settings-updated"));
-      toast.info(
-        "Settings Reset",
-        "Restored standard system default configurations."
-      );
+      toast.info(t("settings.toastReset"), t("settings.toastResetDesc"));
     } catch (err: any) {
       toast.error(
-        "Reset Failed",
-        err?.message || "Failed to reset settings to factory defaults."
+        t("settings.toastResetFailed"),
+        err?.message || t("settings.toastResetFailedDesc")
       );
     }
   };
@@ -247,20 +243,20 @@ export function SettingsView({ role }: SettingsViewProps) {
     }> = [
       {
         key: "general",
-        label: "General & Branding",
-        description: "Application name, logo, timezones, layout",
+        label: t("settings.tabGeneral"),
+        description: t("settings.tabGeneralDesc"),
         icon: Globe,
       },
       {
         key: "notifications",
-        label: "Notifications & Alerts",
-        description: "In-app triggers, Telegram bot, lead times",
+        label: t("settings.tabNotifications"),
+        description: t("settings.tabNotificationsDesc"),
         icon: Bell,
       },
       {
         key: "meetings",
-        label: "Meeting Defaults",
-        description: "Durations, buffer times, equipment presets",
+        label: t("settings.tabMeetings"),
+        description: t("settings.tabMeetingsDesc"),
         icon: CalendarClock,
       },
     ];
@@ -268,50 +264,50 @@ export function SettingsView({ role }: SettingsViewProps) {
     if (role === "ADMIN") {
       list.push({
         key: "permissions",
-        label: "Role & Permissions",
-        description: "Employee & Organizer booking privileges",
+        label: t("settings.tabPermissions"),
+        description: t("settings.tabPermissionsDesc"),
         icon: ShieldCheck,
-        badge: "Admin",
+        badge: t("settings.adminBadge"),
       });
       list.push({
         key: "policies",
-        label: "System Policies",
-        description: "Booking horizons, capacity thresholds, hours",
+        label: t("settings.tabPolicies"),
+        description: t("settings.tabPoliciesDesc"),
         icon: ShieldAlert,
-        badge: "Admin",
+        badge: t("settings.adminBadge"),
       });
       list.push({
         key: "templates",
-        label: "Alert Templates",
-        description: "Telegram & system message templates",
+        label: t("settings.tabTemplates"),
+        description: t("settings.tabTemplatesDesc"),
         icon: MessageSquareCode,
-        badge: "Admin",
+        badge: t("settings.adminBadge"),
       });
       list.push({
         key: "audit",
-        label: "Audit Trail & Logs",
-        description: "Immutable compliance & system records",
+        label: t("settings.tabAudit"),
+        description: t("settings.tabAuditDesc"),
         icon: ClipboardList,
-        badge: "Admin",
+        badge: t("settings.adminBadge"),
       });
       list.push({
         key: "integrations",
-        label: "API Keys & Webhooks",
-        description: "Public developer keys & event subscriptions",
+        label: t("settings.tabIntegrations"),
+        description: t("settings.tabIntegrationsDesc"),
         icon: Sparkles,
-        badge: "Admin",
+        badge: t("settings.adminBadge"),
       });
     }
 
     list.push({
       key: "security",
-      label: "Security & Access",
-      description: "Session timeouts, 2FA, device audit",
+      label: t("settings.tabSecurity"),
+      description: t("settings.tabSecurityDesc"),
       icon: KeyRound,
     });
 
     return list;
-  }, [role]);
+  }, [role, t]);
 
   if (!mounted) {
     return (
@@ -356,18 +352,18 @@ export function SettingsView({ role }: SettingsViewProps) {
           >
             {sidebarOpen ? (
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                Categories
+                {t("settings.categories")}
               </span>
             ) : (
               <span className="text-xs font-bold text-slate-700 dark:text-slate-200 md:hidden">
-                {tabs.find((t) => t.key === activeTab)?.label ?? "Settings Menu"}
+                {tabs.find((tb) => tb.key === activeTab)?.label ?? t("settings.menuFallback")}
               </span>
             )}
             <button
               type="button"
               onClick={toggleSidebar}
-              title={sidebarOpen ? "Close settings menu" : "Open settings menu"}
-              aria-label={sidebarOpen ? "Close settings menu" : "Open settings menu"}
+              title={sidebarOpen ? t("settings.closeMenu") : t("settings.openMenu")}
+              aria-label={sidebarOpen ? t("settings.closeMenu") : t("settings.openMenu")}
               aria-expanded={sidebarOpen}
               className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-200 dark:hover:border-indigo-700 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/40 transition-all shadow-2xs cursor-pointer"
             >
@@ -440,10 +436,10 @@ export function SettingsView({ role }: SettingsViewProps) {
               <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                  Live Dynamic Governance
+                  {t("settings.tipTitle")}
                 </span>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                  Settings update directly in MySQL and enforce real-time business logic across all calendars, bookings, and alerts.
+                  {t("settings.tipDesc")}
                 </p>
               </div>
             </div>

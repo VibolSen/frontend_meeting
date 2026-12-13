@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { api, Meeting, AttendeeResponseStatus } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useLanguage } from "@/lib/i18n";
 import {
   InvitationHeader,
   InvitationStatsCards,
@@ -19,6 +20,7 @@ import { MeetingDetailsModal } from "@/components/meetings/MeetingDetailsModal";
 
 export default function MyInvitationsPage() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
@@ -135,7 +137,7 @@ export default function MyInvitationsPage() {
       await api.meetings.updateRSVP(meetingId, effectiveUserId, status);
       await loadData();
     } catch (err: any) {
-      alert(err?.message || "Failed to update RSVP status.");
+      alert(err?.message || t("empInv.rsvpUpdateFailed"));
     } finally {
       setActionLoading(false);
     }

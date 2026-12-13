@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { RiFileExcel2Line } from "react-icons/ri";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/lib/i18n";
 import {
   StaffSortField,
   SortOrder,
@@ -57,6 +58,7 @@ export function StaffFilterBar({
   totalResults,
   onExportExcel,
 }: StaffFilterBarProps) {
+  const { t } = useLanguage();
   return (
     <div className="p-3.5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
       {/* ROW 1: Search Bar (Full Width) */}
@@ -64,7 +66,7 @@ export function StaffFilterBar({
         <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
         <input
           type="text"
-          placeholder="Search personnel by name, role, specialization, or skills..."
+          placeholder={t("b3.staff.filter.searchPlaceholder")}
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           className="w-full pl-10 pr-9 py-2 rounded-xl bg-slate-50/80 border border-slate-200 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-violet-500 focus:bg-white transition-all shadow-inner"
@@ -74,7 +76,7 @@ export function StaffFilterBar({
             type="button"
             onClick={() => onSearchChange("")}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded-full hover:bg-slate-200 cursor-pointer"
-            title="Clear search"
+            title={t("b3.shared.clearSearch")}
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -87,45 +89,45 @@ export function StaffFilterBar({
         <div className="flex flex-wrap items-center gap-2">
           {/* Role Filter */}
           <div className="flex items-center gap-1.5 text-xs text-slate-600 bg-slate-50 px-2.5 py-1 rounded-xl border border-slate-200/80 h-8">
-            <span className="font-semibold text-slate-500 text-[11px]">Role:</span>
+            <span className="font-semibold text-slate-500 text-[11px]">{t("b3.staff.role")}:</span>
             <select
               value={roleFilter}
               onChange={(e) => onRoleFilterChange(e.target.value as StaffRoleFilter)}
               className="bg-transparent font-semibold text-slate-700 focus:outline-none cursor-pointer text-xs"
             >
-              <option value="ALL">All Roles</option>
-              <option value="TECHNICIAN">Technician (IT / AV)</option>
-              <option value="RECEPTIONIST">Receptionist (Host)</option>
-              <option value="FACILITATOR">Facilitator (Moderator)</option>
+              <option value="ALL">{t("b3.staff.filter.allRoles")}</option>
+              <option value="TECHNICIAN">{t("b3.staff.roleOpt.TECHNICIAN")}</option>
+              <option value="RECEPTIONIST">{t("b3.staff.roleOpt.RECEPTIONIST")}</option>
+              <option value="FACILITATOR">{t("b3.staff.roleOpt.FACILITATOR")}</option>
             </select>
           </div>
 
           {/* Availability Filter */}
           <div className="flex items-center gap-1.5 text-xs text-slate-600 bg-slate-50 px-2.5 py-1 rounded-xl border border-slate-200/80 h-8">
-            <span className="font-semibold text-slate-500 text-[11px]">Availability:</span>
+            <span className="font-semibold text-slate-500 text-[11px]">{t("b3.staff.availability")}:</span>
             <select
               value={availabilityFilter}
               onChange={(e) => onAvailabilityFilterChange(e.target.value as StaffAvailabilityFilter)}
               className="bg-transparent font-semibold text-slate-700 focus:outline-none cursor-pointer text-xs"
             >
-              <option value="ALL">All Statuses</option>
-              <option value="AVAILABLE">Available</option>
-              <option value="ASSIGNED">Assigned</option>
-              <option value="OFF_DUTY">Off Duty</option>
+              <option value="ALL">{t("b3.shared.allStatuses")}</option>
+              <option value="AVAILABLE">{t("status.AVAILABLE")}</option>
+              <option value="ASSIGNED">{t("b3.staff.assigned")}</option>
+              <option value="OFF_DUTY">{t("b3.staff.offDuty")}</option>
             </select>
           </div>
 
           {/* Sort By Dropdown */}
           <div className="flex items-center gap-1.5 text-xs text-slate-600 bg-slate-50 px-2.5 py-1 rounded-xl border border-slate-200/80 h-8">
-            <span className="font-semibold text-slate-500 text-[11px]">Sort:</span>
+            <span className="font-semibold text-slate-500 text-[11px]">{t("b3.shared.sort")}:</span>
             <select
               value={sortBy}
               onChange={(e) => onSortByChange(e.target.value as StaffSortField)}
               className="bg-transparent font-semibold text-slate-700 focus:outline-none cursor-pointer text-xs"
             >
-              <option value="name">Staff Name</option>
-              <option value="role">Role</option>
-              <option value="availabilityStatus">Availability</option>
+              <option value="name">{t("b3.staff.staffName")}</option>
+              <option value="role">{t("b3.staff.role")}</option>
+              <option value="availabilityStatus">{t("b3.staff.availability")}</option>
             </select>
           </div>
 
@@ -142,10 +144,12 @@ export function StaffFilterBar({
                 <ArrowDown className="w-3.5 h-3.5 text-violet-600 shrink-0" />
               )
             }
-            title={`Sort Order: ${sortOrder === "asc" ? "Ascending" : "Descending"}`}
+            title={t("b3.shared.sortOrderTitle", {
+              order: sortOrder === "asc" ? t("b3.shared.ascending") : t("b3.shared.descending"),
+            })}
             className="text-[11px] font-semibold text-slate-700 px-2.5 h-8"
           >
-            {sortOrder === "asc" ? "Asc" : "Desc"}
+            {sortOrder === "asc" ? t("b3.shared.asc") : t("b3.shared.desc")}
           </Button>
 
           {/* Reset Filters */}
@@ -158,7 +162,7 @@ export function StaffFilterBar({
               leftIcon={<RotateCcw className="w-3.5 h-3.5 text-rose-500 shrink-0" />}
               className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2.5 h-8"
             >
-              Reset
+              {t("common.reset")}
             </Button>
           )}
         </div>
@@ -166,7 +170,7 @@ export function StaffFilterBar({
         {/* Right Side: Total Matching, View Mode Toggle, Excel Export */}
         <div className="flex items-center gap-2 ml-auto">
           <span className="text-xs text-slate-500 hidden md:inline font-mono">
-            {totalResults} {totalResults === 1 ? "staff" : "staff"} found
+            {t("b3.staff.filter.foundCount", { count: totalResults })}
           </span>
 
           {/* Excel Export Button */}
@@ -177,9 +181,9 @@ export function StaffFilterBar({
             onClick={onExportExcel}
             leftIcon={<RiFileExcel2Line className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
             className="text-[11px] font-semibold text-slate-700 px-2.5 h-8 hover:text-emerald-700 hover:border-emerald-200"
-            title="Export roster to Excel (.xlsx)"
+            title={t("b3.shared.exportFilteredTooltip")}
           >
-            Export
+            {t("common.export")}
           </Button>
 
           {/* View Mode Toggle: Table / Grid */}
@@ -192,7 +196,7 @@ export function StaffFilterBar({
                   ? "bg-white text-violet-600 shadow-xs font-semibold"
                   : "text-slate-400 hover:text-slate-700"
               }`}
-              title="Table View"
+              title={t("b3.shared.tableView")}
             >
               <TableIcon className="w-3.5 h-3.5" />
             </button>
@@ -204,7 +208,7 @@ export function StaffFilterBar({
                   ? "bg-white text-violet-600 shadow-xs font-semibold"
                   : "text-slate-400 hover:text-slate-700"
               }`}
-              title="Card Grid View"
+              title={t("b3.shared.cardGridView")}
             >
               <LayoutGrid className="w-3.5 h-3.5" />
             </button>

@@ -15,6 +15,7 @@ import { Staff } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/lib/i18n";
 
 interface StaffCardGridProps {
   staffList: Staff[];
@@ -41,6 +42,7 @@ export function StaffCardGrid({
   onToggleStaffStatus,
   onDeleteStaff,
 }: StaffCardGridProps) {
+  const { t } = useLanguage();
   if (loading) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -64,9 +66,9 @@ export function StaffCardGrid({
         <div className="mx-auto w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 mb-3">
           <Inbox className="w-6 h-6" />
         </div>
-        <h3 className="text-sm font-bold text-slate-800">No staff members found</h3>
+        <h3 className="text-sm font-bold text-slate-800">{t("b3.staff.empty.title")}</h3>
         <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-          No personnel match your search or filter criteria. Try adjusting filters or enroll a new staff member.
+          {t("b3.staff.empty.subtitle")}
         </p>
       </div>
     );
@@ -116,7 +118,7 @@ export function StaffCardGrid({
                       {staff.name}
                     </h4>
                     <span className="inline-block mt-0.5 text-[10px] font-bold tracking-wider uppercase text-violet-700 bg-violet-50 px-2 py-0.5 rounded-md border border-violet-200">
-                      {staff.role}
+                      {t(`b3.staff.roleShort.${staff.role}`, staff.role)}
                     </span>
                   </div>
                 </div>
@@ -131,10 +133,10 @@ export function StaffCardGrid({
                   }
                 >
                   {staff.availabilityStatus === "AVAILABLE"
-                    ? "Available"
+                    ? t("status.AVAILABLE")
                     : staff.availabilityStatus === "ASSIGNED"
-                    ? "Assigned"
-                    : "Off Duty"}
+                    ? t("b3.staff.assigned")
+                    : t("b3.staff.offDuty")}
                 </Badge>
               </div>
 
@@ -142,10 +144,10 @@ export function StaffCardGrid({
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs space-y-1">
                 <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                   <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                  <span>Skills & Specialization</span>
+                  <span>{t("b3.staff.skillsAndSpec")}</span>
                 </div>
                 <p className="text-slate-700 font-medium">
-                  {staff.skill || "Standard operations & meeting logistics"}
+                  {staff.skill || t("b3.staff.standardOpsLong")}
                 </p>
               </div>
             </div>
@@ -172,7 +174,7 @@ export function StaffCardGrid({
                       : "text-slate-600 hover:text-emerald-700 hover:bg-emerald-50"
                   }`}
                 >
-                  {staff.availabilityStatus === "AVAILABLE" ? "Off Duty" : "Available"}
+                  {staff.availabilityStatus === "AVAILABLE" ? t("b3.staff.offDuty") : t("status.AVAILABLE")}
                 </Button>
               ) : (
                 <span className="text-slate-400 text-[11px] font-mono">ID: #{staff.staffId}</span>
@@ -185,7 +187,7 @@ export function StaffCardGrid({
                   size="icon-sm"
                   onClick={() => onViewStaff(staff)}
                   className="text-slate-400 hover:text-violet-600 hover:bg-violet-50"
-                  title="View Profile"
+                  title={t("b3.staff.viewProfile")}
                 >
                   <Eye className="w-3.5 h-3.5" />
                 </Button>
@@ -198,7 +200,7 @@ export function StaffCardGrid({
                       size="icon-sm"
                       onClick={() => onEditStaff(staff)}
                       className="text-slate-400 hover:text-slate-700 hover:bg-slate-100"
-                      title="Edit Profile"
+                      title={t("b3.staff.editProfile")}
                     >
                       <Edit2 className="w-3.5 h-3.5" />
                     </Button>
@@ -209,7 +211,7 @@ export function StaffCardGrid({
                       onClick={() => onDeleteStaff(staff.staffId)}
                       disabled={actionLoading}
                       className="text-slate-400 hover:text-rose-600 hover:bg-rose-50"
-                      title="Remove Staff"
+                      title={t("b3.staff.removeStaff")}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </Button>

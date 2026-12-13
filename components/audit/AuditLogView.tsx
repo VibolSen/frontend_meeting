@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { Shield, RefreshCw } from "lucide-react";
 import { api, AuditLog, AuditLogSummary, downloadAuthenticatedFile, formatLocalDateTime } from "@/lib/api";
 import { useToast } from "@/components/Toast";
+import { useLanguage } from "@/lib/i18n";
 import { AuditLogStats } from "./AuditLogStats";
 import { AuditLogFilterBar } from "./AuditLogFilterBar";
 import { AuditLogTable } from "./AuditLogTable";
@@ -15,6 +16,7 @@ interface AuditLogViewProps {
 
 export function AuditLogView({ embedded = false }: AuditLogViewProps = {}) {
   const toast = useToast();
+  const { t } = useLanguage();
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [summary, setSummary] = useState<AuditLogSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -115,9 +117,9 @@ export function AuditLogView({ embedded = false }: AuditLogViewProps = {}) {
 
       await downloadAuthenticatedFile(url, `mms-audit-logs-${Date.now()}.csv`);
 
-      toast.success("Audit Log Exported", "CSV file downloaded successfully.");
+      toast.success(t("b3.audit.toast.exportedTitle"), t("b3.audit.toast.exportedDesc"));
     } catch (err: any) {
-      toast.error("Export Failed", err.message || "Failed to generate CSV export");
+      toast.error(t("b3.audit.toast.exportFailedTitle"), err.message || t("b3.audit.toast.exportFailedDesc"));
     } finally {
       setIsExporting(false);
     }
@@ -134,14 +136,14 @@ export function AuditLogView({ embedded = false }: AuditLogViewProps = {}) {
                 <Shield className="w-5 h-5" />
               </div>
               <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-                Audit Trail & Governance Logs
+                {t("b3.audit.header.title")}
               </h1>
               <span className="text-[11px] px-2.5 py-0.5 rounded-full font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                Admin Compliance
+                {t("b3.audit.header.badge")}
               </span>
             </div>
             <p className="text-xs text-slate-500">
-              Immutable system activity log tracking meeting reservations, approvals, cancellations, and role changes.
+              {t("b3.audit.header.subtitle")}
             </p>
           </div>
 
@@ -154,10 +156,10 @@ export function AuditLogView({ embedded = false }: AuditLogViewProps = {}) {
               }}
               disabled={loading}
               className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-              title="Refresh logs"
+              title={t("b3.audit.header.refreshTitle")}
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-              <span>Refresh</span>
+              <span>{t("common.refresh")}</span>
             </button>
           </div>
         </div>
@@ -165,10 +167,10 @@ export function AuditLogView({ embedded = false }: AuditLogViewProps = {}) {
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div>
             <h3 className="text-sm font-bold text-slate-900 tracking-tight">
-              Audit Trail & Governance Logs
+              {t("b3.audit.header.title")}
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Immutable system audit events, booking approvals, room updates, and security logs.
+              {t("b3.audit.header.embeddedSubtitle")}
             </p>
           </div>
           <button
@@ -179,10 +181,10 @@ export function AuditLogView({ embedded = false }: AuditLogViewProps = {}) {
             }}
             disabled={loading}
             className="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-            title="Refresh logs"
+            title={t("b3.audit.header.refreshTitle")}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-            <span>Refresh</span>
+            <span>{t("common.refresh")}</span>
           </button>
         </div>
       )}

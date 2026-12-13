@@ -4,6 +4,7 @@ import React from "react";
 import { Eye, ChevronLeft, ChevronRight, Inbox, Clock, Shield } from "lucide-react";
 import { AuditLog } from "@/lib/api";
 import { UserAvatar } from "@/components/users/UserAvatar";
+import { useLanguage } from "@/lib/i18n";
 
 interface AuditLogTableProps {
   logs: AuditLog[];
@@ -24,6 +25,7 @@ export function AuditLogTable({
   onPageChange,
   onSelectLog,
 }: AuditLogTableProps) {
+  const { t } = useLanguage();
   const getActionBadge = (action: string) => {
     switch (action) {
       case "APPROVE":
@@ -68,13 +70,13 @@ export function AuditLogTable({
         <table className="w-full text-left text-xs border-collapse">
           <thead>
             <tr className="border-b border-slate-200 bg-slate-50/70 text-slate-500 font-semibold uppercase tracking-wider text-[11px]">
-              <th className="py-3.5 px-4">Timestamp</th>
-              <th className="py-3.5 px-4">Action</th>
-              <th className="py-3.5 px-4">Entity</th>
-              <th className="py-3.5 px-4">Actor</th>
-              <th className="py-3.5 px-4">Description / Summary</th>
-              <th className="py-3.5 px-4 hidden lg:table-cell">Origin IP</th>
-              <th className="py-3.5 px-4 text-right">Details</th>
+              <th className="py-3.5 px-4">{t("b3.audit.table.timestamp")}</th>
+              <th className="py-3.5 px-4">{t("b3.issues.table.action")}</th>
+              <th className="py-3.5 px-4">{t("b3.audit.table.entity")}</th>
+              <th className="py-3.5 px-4">{t("b3.audit.table.actor")}</th>
+              <th className="py-3.5 px-4">{t("b3.audit.table.descSummary")}</th>
+              <th className="py-3.5 px-4 hidden lg:table-cell">{t("b3.audit.table.originIp")}</th>
+              <th className="py-3.5 px-4 text-right">{t("common.details")}</th>
             </tr>
           </thead>
 
@@ -111,10 +113,10 @@ export function AuditLogTable({
                   <div className="flex flex-col items-center justify-center space-y-2 text-slate-400">
                     <Inbox className="w-8 h-8 stroke-[1.5]" />
                     <p className="text-xs font-semibold text-slate-700">
-                      No audit events match your filter criteria
+                      {t("b3.audit.table.emptyTitle")}
                     </p>
                     <p className="text-[11px] text-slate-400">
-                      Try adjusting the date range, keyword, or action type.
+                      {t("b3.audit.table.emptySubtitle")}
                     </p>
                   </div>
                 </td>
@@ -141,7 +143,7 @@ export function AuditLogTable({
                         log.actionType
                       )}`}
                     >
-                      {log.actionType}
+                      {t(`b3.audit.action.${log.actionType}`, log.actionType)}
                     </span>
                   </td>
 
@@ -152,7 +154,7 @@ export function AuditLogTable({
                         log.entityType
                       )}`}
                     >
-                      {log.entityType}
+                      {t(`b3.audit.entity.${log.entityType}`, log.entityType)}
                       {log.entityId ? ` #${log.entityId}` : ""}
                     </span>
                   </td>
@@ -196,7 +198,7 @@ export function AuditLogTable({
                         onSelectLog(log);
                       }}
                       className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-500 hover:text-indigo-600 transition-colors cursor-pointer"
-                      title="Inspect event details"
+                      title={t("b3.audit.table.inspectTitle")}
                     >
                       <Eye className="w-3.5 h-3.5" />
                     </button>
@@ -211,8 +213,11 @@ export function AuditLogTable({
       {/* Pagination Footer */}
       <div className="px-4 py-3 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
         <div>
-          Showing page <strong>{page + 1}</strong> of <strong>{Math.max(1, totalPages)}</strong> (
-          <strong>{totalElements.toLocaleString()}</strong> total events)
+          {t("b3.audit.table.paginationSummary", {
+            page: page + 1,
+            totalPages: Math.max(1, totalPages),
+            total: totalElements.toLocaleString(),
+          })}
         </div>
 
         <div className="flex items-center gap-1.5">

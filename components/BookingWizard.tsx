@@ -40,6 +40,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea, Select } from "@/components/ui/input";
 import { useToast } from "@/components/Toast";
+import { useLanguage } from "@/lib/i18n";
 
 interface BookingWizardProps {
   currentUser: User | null;
@@ -63,6 +64,7 @@ export function BookingWizard({
   variant = "page",
 }: BookingWizardProps) {
   const toast = useToast();
+  const { t } = useLanguage();
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(1);
   const [showFindTimePanel, setShowFindTimePanel] = useState(false);
   const [attendeeSearch, setAttendeeSearch] = useState("");
@@ -224,7 +226,7 @@ export function BookingWizard({
       });
       setSelectedMaterials(preselected);
     }
-    toast.success("Template Applied", `Loaded "${tpl.name}" defaults.`);
+    toast.success(t("booking.toastTemplateApplied"), t("booking.toastTemplateLoaded", { name: tpl.name }));
   };
 
   const handleFindBestSlots = async () => {
@@ -239,10 +241,10 @@ export function BookingWizard({
       });
       setSuggestedSlots(slots || []);
       if (!slots || slots.length === 0) {
-        toast.info("No Slots Found", "No open windows found for that date.");
+        toast.info(t("booking.toastNoSlots"), t("booking.toastNoSlotsDesc"));
       }
     } catch {
-      toast.error("Finder Error", "Could not solve available slots.");
+      toast.error(t("booking.toastFinderError"), t("booking.toastFinderErrorDesc"));
     } finally {
       setFindingSlots(false);
     }
@@ -253,7 +255,14 @@ export function BookingWizard({
     setStartTime(slot.startTime.slice(11, 16));
     setEndTime(slot.endTime.slice(11, 16));
     setSelectedRoomId(slot.recommendedRoomId);
-    toast.success("Slot Applied", `${slot.recommendedRoomName} selected for ${slot.startTime.slice(11, 16)}–${slot.endTime.slice(11, 16)}.`);
+    toast.success(
+      t("booking.toastSlotApplied"),
+      t("booking.toastSlotAppliedDesc", {
+        room: slot.recommendedRoomName,
+        start: slot.startTime.slice(11, 16),
+        end: slot.endTime.slice(11, 16),
+      })
+    );
   };
 
   const handleJoinWaitlist = async (room: Room) => {
@@ -266,9 +275,9 @@ export function BookingWizard({
         startTime: startIso,
         endTime: endIso,
       });
-      toast.success("Joined Waitlist", `You'll be auto-booked into ${room.name} if the current slot cancels.`);
+      toast.success(t("booking.toastWaitlistJoined"), t("booking.toastWaitlistJoinedDesc", { room: room.name }));
     } catch {
-      toast.error("Waitlist Failed", "Could not join waitlist for this room.");
+      toast.error(t("booking.toastWaitlistFailed"), t("booking.toastWaitlistFailedDesc"));
     }
   };
 
@@ -340,58 +349,55 @@ export function BookingWizard({
   // Step 1 Validation
   const validateStep1 = () => {
     if (currentUser?.bookingAccess === "VIEW_ONLY") {
-      toast.error(
-        "Booking Restricted",
-        "Your account is set to View Only access and cannot book meeting rooms."
-      );
+      toast.error(t("booking.toastRestricted"), t("booking.toastRestrictedDesc"));
       return false;
     }
     if (!title.trim()) {
-      toast.error("Title required", "Please enter a meeting title.");
+      toast.error(t("booking.toastTitleReq"), t("booking.toastTitleReqDesc"));
       return false;
     }
     if (!date) {
-      toast.error("Date required", "Please select a date for the meeting.");
+      toast.error(t("booking.toastDateReq"), t("booking.toastDateReqDesc"));
       return false;
     }
     if (date < todayStr) {
-      toast.error("Date in Past", "Meeting date cannot be in the past.");
+      toast.error(t("booking.toastDatePast"), t("booking.toastDatePastDesc"));
       return false;
     }
     if (date > maxDateStr) {
       toast.error(
-        "Booking Window Exceeded",
-        `Corporate policy allows scheduling up to ${policies.maxAdvanceDays} days in advance.`
+        t("booking.toastWindowExceeded"),
+        t("booking.toastWindowExceededDesc", { days: policies.maxAdvanceDays })
       );
       return false;
     }
     if (isSelectedDateWeekend && !policies.allowWeekend) {
       toast.error(
-        "Weekend Restricted",
-        "Weekend bookings are restricted per company facility policies. Please choose a weekday."
+        t("booking.toastWeekendRestricted"),
+        t("booking.toastWeekendRestrictedDesc")
       );
       return false;
     }
     const { startIso, endIso } = getIsoTimestamps();
     if (new Date(startIso) < new Date()) {
-      toast.error("Start Time in Past", "Meeting start time cannot be in the past.");
+      toast.error(t("booking.toastStartPast"), t("booking.toastStartPastDesc"));
       return false;
     }
     if (new Date(startIso) >= new Date(endIso)) {
-      toast.error("Invalid Times", "Start time must be strictly before end time.");
+      toast.error(t("booking.toastInvalidTimes"), t("booking.toastInvalidTimesDesc"));
       return false;
     }
     if (startTime < policies.operatingHoursStart) {
       toast.error(
-        "Outside Operating Hours",
-        `Facility opens at ${policies.operatingHoursStart}. Please choose a time within operating hours.`
+        t("booking.toastOutsideHours"),
+        t("booking.toastOpensAt", { time: policies.operatingHoursStart })
       );
       return false;
     }
     if (endTime > policies.operatingHoursEnd) {
       toast.error(
-        "Outside Operating Hours",
-        `Facility closes at ${policies.operatingHoursEnd}. Please choose a time within operating hours.`
+        t("booking.toastOutsideHours"),
+        t("booking.toastClosesAt", { time: policies.operatingHoursEnd })
       );
       return false;
     }
@@ -401,12 +407,12 @@ export function BookingWizard({
   // Step 2 Validation (Room)
   const validateStep2 = () => {
     if (!selectedRoomId) {
-      toast.error("Select Room", "Please select a meeting room.");
+      toast.error(t("booking.toastSelectRoom"), t("booking.toastSelectRoomDesc"));
       return false;
     }
     const avail = roomAvailabilities[selectedRoomId];
     if (avail && !avail.available) {
-      toast.error("Room Conflict", avail.conflictReason || "Selected room is not available.");
+      toast.error(t("booking.toastRoomConflict"), avail.conflictReason || t("booking.toastRoomConflictDesc"));
       return false;
     }
     return true;
@@ -414,7 +420,7 @@ export function BookingWizard({
 
   const handlePreviewRecurrence = async (roomIdToUse = selectedRoomId) => {
     if (!roomIdToUse) {
-      toast.warning("Room Required", "Please select a room to preview series availability.");
+      toast.warning(t("booking.toastRoomRequired"), t("booking.toastRoomRequiredDesc"));
       return;
     }
     const { startIso, endIso } = getIsoTimestamps();
@@ -436,7 +442,7 @@ export function BookingWizard({
       setRecurrencePreview(preview);
     } catch (err: unknown) {
       const errorObj = err as { message?: string };
-      toast.error("Preview Failed", errorObj?.message || "Could not preview series availability.");
+      toast.error(t("booking.toastPreviewFailed"), errorObj?.message || t("booking.toastPreviewFailedDesc"));
     } finally {
       setCheckingRecurrence(false);
     }
@@ -482,24 +488,24 @@ export function BookingWizard({
         };
         const series = await api.meetings.createRecurring(recurringPayload);
         toast.success(
-          "Recurring Series Confirmed!",
-          `Successfully scheduled ${series.length} recurring meeting sessions.`
+          t("booking.toastSeriesConfirmed"),
+          t("booking.toastSeriesConfirmedDesc", { count: series.length })
         );
       } else {
         const result = await api.meetings.create(payload);
         if (result.status === "PENDING") {
           toast.warning(
-            "Submitted for Approval",
-            "Boardroom booking (cap >= 20) routed to Admin queue."
+            t("booking.toastPendingApproval"),
+            t("booking.toastPendingApprovalDesc")
           );
         } else {
-          toast.success("Meeting Confirmed!", "Your meeting room has been successfully reserved.");
+          toast.success(t("booking.toastMeetingConfirmed"), t("booking.toastMeetingConfirmedDesc"));
         }
       }
       onSuccess();
     } catch (err: unknown) {
       const errorObj = err as { message?: string };
-      toast.error("Booking Failed", errorObj?.message || "Could not reserve meeting room.");
+      toast.error(t("booking.toastBookingFailed"), errorObj?.message || t("booking.toastBookingFailedDesc"));
     } finally {
       setSubmitting(false);
     }
@@ -552,10 +558,10 @@ export function BookingWizard({
   const selectedOrganizer = users.find((u) => u.userId === organizerId) || currentUser;
 
   const wizardSteps: { num: 1 | 2 | 3 | 4; label: string; shortLabel: string }[] = [
-    { num: 1, label: "Details & Time", shortLabel: "Details" },
-    { num: 2, label: "Select Room", shortLabel: "Room" },
-    { num: 3, label: "Logistics", shortLabel: "Logistics" },
-    { num: 4, label: "Review", shortLabel: "Review" },
+    { num: 1, label: t("booking.step1Label"), shortLabel: t("booking.step1Short") },
+    { num: 2, label: t("booking.step2Label"), shortLabel: t("booking.step2Short") },
+    { num: 3, label: t("booking.step3Label"), shortLabel: t("booking.step3Short") },
+    { num: 4, label: t("booking.step4Label"), shortLabel: t("booking.step4Short") },
   ];
 
   const handlePrimaryAction = () => {
@@ -597,12 +603,12 @@ export function BookingWizard({
             </div>
             <div className="min-w-0">
               <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight leading-snug">
-                Schedule a Meeting
+                {t("booking.scheduleTitle")}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
                 {date} &bull; {startTime}–{endTime}
                 {selectedRoom ? ` • ${selectedRoom.name}` : ""}
-                {isRecurring ? ` • ${occurrencesCount}× series` : ""}
+                {isRecurring ? ` • ${t("booking.seriesSummary", { count: occurrencesCount })}` : ""}
               </p>
             </div>
           </div>
@@ -610,7 +616,7 @@ export function BookingWizard({
           <button
             type="button"
             onClick={onCancel}
-            aria-label="Close"
+            aria-label={t("common.close")}
             className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4.5 h-4.5" />
@@ -672,7 +678,7 @@ export function BookingWizard({
               <div className="space-y-1.5">
                 <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
                   <Layers className="w-3 h-3 text-indigo-500" />
-                  Quick Templates
+                  {t("booking.quickTemplates")}
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {templates.map((tpl) => {
@@ -702,16 +708,16 @@ export function BookingWizard({
             {/* Core Meeting Info */}
             <div className="space-y-4">
               <Input
-                label="Meeting Title"
-                placeholder="e.g. Q4 Product Strategy Sync"
+                label={t("booking.meetingTitle")}
+                placeholder={t("booking.titlePlaceholder")}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
               />
 
               <Textarea
-                label="Agenda & Notes (Optional)"
-                placeholder="Key topics, goals, or pre-read links..."
+                label={t("booking.agendaNotes")}
+                placeholder={t("booking.agendaPlaceholder")}
                 value={purpose}
                 onChange={(e) => setPurpose(e.target.value)}
                 rows={2}
@@ -722,7 +728,7 @@ export function BookingWizard({
             <div className="rounded-xl bg-slate-50/70 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 p-4 space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <Input
-                  label="Date"
+                  label={t("booking.date")}
                   type="date"
                   min={todayStr}
                   max={maxDateStr}
@@ -732,7 +738,7 @@ export function BookingWizard({
                 />
 
                 <Input
-                  label="Start Time"
+                  label={t("booking.startTime")}
                   type="time"
                   value={startTime}
                   min={policies.operatingHoursStart}
@@ -755,7 +761,7 @@ export function BookingWizard({
                 />
 
                 <Input
-                  label="End Time"
+                  label={t("booking.endTime")}
                   type="time"
                   value={endTime}
                   min={policies.operatingHoursStart}
@@ -767,15 +773,19 @@ export function BookingWizard({
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Hours {policies.operatingHoursStart}–{policies.operatingHoursEnd} &bull; Up to{" "}
-                  {policies.maxAdvanceDays}d{!policies.allowWeekend ? " • Weekdays only" : ""}
+                  {t("booking.hoursSummary", {
+                    start: policies.operatingHoursStart,
+                    end: policies.operatingHoursEnd,
+                    days: policies.maxAdvanceDays,
+                  })}
+                  {!policies.allowWeekend ? ` • ${t("booking.weekdaysOnly")}` : ""}
                 </span>
 
                 <div className="flex items-center gap-1">
                   {[
-                    { label: "30m", mins: 30 },
-                    { label: "1h", mins: 60 },
-                    { label: "90m", mins: 90 },
+                    { label: t("booking.dur30m"), mins: 30 },
+                    { label: t("booking.dur1h"), mins: 60 },
+                    { label: t("booking.dur90m"), mins: 90 },
                   ].map((preset) => (
                     <button
                       key={preset.mins}
@@ -796,7 +806,7 @@ export function BookingWizard({
               {isSelectedDateWeekend && !policies.allowWeekend && (
                 <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-[11px] text-amber-800 dark:text-amber-300 flex items-center gap-1.5 font-medium">
                   <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                  <span>Weekend reservations are restricted per corporate policy.</span>
+                  <span>{t("booking.weekendRestrictedBanner")}</span>
                 </div>
               )}
             </div>
@@ -804,25 +814,25 @@ export function BookingWizard({
             {/* Organizer (Select for Admin, sleek inline caption for non-Admin) */}
             {currentUser?.role === "ADMIN" ? (
               <Select
-                label="Meeting Organizer"
+                label={t("booking.meetingOrganizer")}
                 value={organizerId}
                 onChange={(e) => setOrganizerId(Number(e.target.value))}
                 required
               >
                 {users.map((u) => (
                   <option key={u.userId} value={u.userId}>
-                    {u.name} ({u.role})
+                    {u.name} ({t(`role.${u.role}`, u.role)})
                   </option>
                 ))}
               </Select>
             ) : (
               <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1">
                 <span>
-                  Booking as{" "}
+                  {t("booking.bookingAs")}{" "}
                   <strong className="font-semibold text-slate-700 dark:text-slate-200">
-                    {currentUser ? currentUser.name : "Current User"}
+                    {currentUser ? currentUser.name : t("booking.currentUser")}
                   </strong>
-                  {currentUser?.role ? ` (${currentUser.role})` : ""}
+                  {currentUser?.role ? ` (${t(`role.${currentUser.role}`, currentUser.role)})` : ""}
                 </span>
               </div>
             )}
@@ -830,7 +840,7 @@ export function BookingWizard({
             {/* Optional Features Pill Bar (keeps Step 1 short & uncluttered) */}
             <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
               <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">
-                Optional Enhancements
+                {t("booking.optionalEnhancements")}
               </span>
 
               <div className="flex flex-wrap gap-2">
@@ -850,7 +860,7 @@ export function BookingWizard({
                   }`}
                 >
                   <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
-                  Find-a-Time
+                  {t("booking.findATime")}
                 </button>
 
                 <button
@@ -863,7 +873,7 @@ export function BookingWizard({
                   }`}
                 >
                   <Video className="w-3.5 h-3.5 text-sky-500" />
-                  Hybrid Video
+                  {t("booking.hybridVideo")}
                   {isHybrid && <Check className="w-3 h-3" />}
                 </button>
 
@@ -883,7 +893,7 @@ export function BookingWizard({
                   }`}
                 >
                   <Repeat className="w-3.5 h-3.5 text-indigo-500" />
-                  Recurring
+                  {t("booking.recurring")}
                   {isRecurring && <Check className="w-3 h-3" />}
                 </button>
 
@@ -897,7 +907,7 @@ export function BookingWizard({
                   }`}
                 >
                   <Lock className="w-3.5 h-3.5 text-amber-500" />
-                  Confidential
+                  {t("booking.confidential")}
                   {isPrivate && <Check className="w-3 h-3" />}
                 </button>
               </div>
@@ -906,9 +916,7 @@ export function BookingWizard({
               {isPrivate && (
                 <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 text-[11px] text-amber-800 dark:text-amber-300 animate-in fade-in duration-150">
                   <Lock className="w-3.5 h-3.5 shrink-0" />
-                  <span>
-                    Title, agenda, and video link will be hidden from non-participants on public room calendars.
-                  </span>
+                  <span>{t("booking.confidentialNotice")}</span>
                 </div>
               )}
 
@@ -918,7 +926,7 @@ export function BookingWizard({
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                      Smart Slot Suggestions ({date})
+                      {t("booking.smartSlotTitle", { date })}
                     </span>
                     <Button
                       type="button"
@@ -928,7 +936,7 @@ export function BookingWizard({
                       isLoading={findingSlots}
                       className="h-7 text-[11px] bg-white dark:bg-slate-900 border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-300"
                     >
-                      Refresh Slots
+                      {t("booking.refreshSlots")}
                     </Button>
                   </div>
                   {suggestedSlots.length > 0 ? (
@@ -952,7 +960,7 @@ export function BookingWizard({
                   ) : (
                     !findingSlots && (
                       <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                        Click &ldquo;Refresh Slots&rdquo; to find open rooms and times for {date}.
+                        {t("booking.refreshSlotsHint", { date })}
                       </p>
                     )
                   )}
@@ -963,23 +971,23 @@ export function BookingWizard({
               {isHybrid && (
                 <div className="p-3.5 rounded-xl border border-sky-200/90 dark:border-sky-800/70 bg-sky-50/40 dark:bg-sky-950/20 grid grid-cols-1 sm:grid-cols-3 gap-3 animate-in fade-in duration-200">
                   <Select
-                    label="Video Provider"
+                    label={t("booking.videoProvider")}
                     value={videoProvider}
                     onChange={(e) =>
                       setVideoProvider(e.target.value as "ZOOM" | "TEAMS" | "GOOGLE_MEET")
                     }
                   >
-                    <option value="ZOOM">Zoom Meeting</option>
-                    <option value="TEAMS">Microsoft Teams</option>
-                    <option value="GOOGLE_MEET">Google Meet</option>
+                    <option value="ZOOM">{t("booking.providerZoom")}</option>
+                    <option value="TEAMS">{t("booking.providerTeams")}</option>
+                    <option value="GOOGLE_MEET">{t("booking.providerMeet")}</option>
                   </Select>
                   <div className="sm:col-span-2">
                     <Input
-                      label="Join URL (Optional)"
+                      label={t("booking.joinUrlOptional")}
                       type="url"
                       value={meetingLink}
                       onChange={(e) => setMeetingLink(e.target.value)}
-                      placeholder="Leave blank to auto-generate link"
+                      placeholder={t("booking.joinUrlPlaceholder")}
                     />
                   </div>
                 </div>
@@ -991,23 +999,23 @@ export function BookingWizard({
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">
-                        Frequency
+                        {t("booking.frequency")}
                       </label>
                       <select
                         value={recurrenceType}
                         onChange={(e) => setRecurrenceType(e.target.value as RecurrenceType)}
                         className="w-full text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2 text-slate-800 dark:text-slate-200 font-medium focus:ring-2 focus:ring-indigo-500"
                       >
-                        <option value="DAILY">Daily</option>
-                        <option value="WEEKLY">Weekly</option>
-                        <option value="BI_WEEKLY">Bi-weekly</option>
-                        <option value="MONTHLY">Monthly</option>
+                        <option value="DAILY">{t("booking.freqDaily")}</option>
+                        <option value="WEEKLY">{t("booking.freqWeekly")}</option>
+                        <option value="BI_WEEKLY">{t("booking.freqBiWeekly")}</option>
+                        <option value="MONTHLY">{t("booking.freqMonthly")}</option>
                       </select>
                     </div>
 
                     <div>
                       <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">
-                        Repeat Every
+                        {t("booking.repeatEvery")}
                       </label>
                       <div className="flex items-center gap-1.5">
                         <input
@@ -1020,17 +1028,17 @@ export function BookingWizard({
                         />
                         <span className="text-xs text-slate-500 dark:text-slate-400">
                           {recurrenceType === "DAILY"
-                            ? "day(s)"
+                            ? t("booking.unitDays")
                             : recurrenceType === "MONTHLY"
-                            ? "month(s)"
-                            : "week(s)"}
+                            ? t("booking.unitMonths")
+                            : t("booking.unitWeeks")}
                         </span>
                       </div>
                     </div>
 
                     <div>
                       <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">
-                        Total Sessions
+                        {t("booking.totalSessions")}
                       </label>
                       <input
                         type="number"
@@ -1046,7 +1054,7 @@ export function BookingWizard({
                   {recurrenceType === "WEEKLY" && (
                     <div>
                       <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1.5">
-                        Days of Week
+                        {t("booking.daysOfWeek")}
                       </label>
                       <div className="flex items-center gap-1.5 flex-wrap">
                         {[
@@ -1076,7 +1084,7 @@ export function BookingWizard({
                                   : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50"
                               }`}
                             >
-                              {d.slice(0, 3)}
+                              {t(`booking.day${d}`, d.slice(0, 3))}
                             </button>
                           );
                         })}
@@ -1091,7 +1099,7 @@ export function BookingWizard({
                       onChange={(e) => setSkipConflictedDates(e.target.checked)}
                       className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                     />
-                    <span>Skip dates with room conflicts (keep available dates)</span>
+                    <span>{t("booking.skipConflicted")}</span>
                   </label>
                 </div>
               )}
@@ -1104,7 +1112,7 @@ export function BookingWizard({
           <div className="space-y-4 animate-in fade-in duration-200">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Real-time availability for{" "}
+                {t("booking.realtimeAvailability")}{" "}
                 <span className="font-semibold text-indigo-600 dark:text-indigo-400">
                   {date} ({startTime}–{endTime})
                 </span>
@@ -1112,7 +1120,7 @@ export function BookingWizard({
               {checkingRooms && (
                 <span className="text-xs text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 animate-spin" />
-                  Checking availability...
+                  {t("booking.checkingAvailability")}
                 </span>
               )}
             </div>
@@ -1133,7 +1141,7 @@ export function BookingWizard({
                           : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-300"
                       }`}
                     >
-                      {site === "ALL" ? "All Sites" : site}
+                      {site === "ALL" ? t("booking.allSites") : site}
                     </button>
                   ))}
                   <span className="h-4 w-px bg-slate-200 dark:bg-slate-700 mx-1" />
@@ -1141,12 +1149,12 @@ export function BookingWizard({
               )}
 
               {[
-                { label: "Wheelchair", active: requireWheelchair, toggle: () => setRequireWheelchair((v) => !v) },
-                { label: "Hearing Loop", active: requireHearingLoop, toggle: () => setRequireHearingLoop((v) => !v) },
-                { label: "Braille", active: requireBraille, toggle: () => setRequireBraille((v) => !v) },
+                { key: "wheelchair", label: t("booking.wheelchair"), active: requireWheelchair, toggle: () => setRequireWheelchair((v) => !v) },
+                { key: "hearingLoop", label: t("booking.hearingLoop"), active: requireHearingLoop, toggle: () => setRequireHearingLoop((v) => !v) },
+                { key: "braille", label: t("booking.braille"), active: requireBraille, toggle: () => setRequireBraille((v) => !v) },
               ].map((filter) => (
                 <button
-                  key={filter.label}
+                  key={filter.key}
                   type="button"
                   onClick={filter.toggle}
                   className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
@@ -1163,10 +1171,10 @@ export function BookingWizard({
             {filteredRooms.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-700 p-8 text-center space-y-2">
                 <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                  No rooms match these filters
+                  {t("booking.noRoomsMatch")}
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Try clearing site or accessibility filters to see more spaces.
+                  {t("booking.noRoomsMatchDesc")}
                 </p>
                 <Button
                   type="button"
@@ -1179,7 +1187,7 @@ export function BookingWizard({
                     setRequireBraille(false);
                   }}
                 >
-                  Reset Filters
+                  {t("common.resetFilters")}
                 </Button>
               </div>
             ) : (
@@ -1216,23 +1224,23 @@ export function BookingWizard({
                         </div>
 
                         <Badge variant={isAvailable ? "available" : "conflict"}>
-                          {isAvailable ? "Available" : "Occupied"}
+                          {isAvailable ? t("status.AVAILABLE") : t("status.OCCUPIED")}
                         </Badge>
                       </div>
 
                       <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
                         <span className="text-slate-600 dark:text-slate-300 flex items-center gap-1 font-medium">
                           <Users className="w-3.5 h-3.5 text-slate-400" />
-                          {room.capacity} seats
+                          {t("booking.seats", { count: room.capacity })}
                         </span>
 
                         {isBoardroom ? (
                           <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 px-2 py-0.5 rounded-md border border-amber-200/80 dark:border-amber-800/70">
-                            Approval Req.
+                            {t("booking.approvalReq")}
                           </span>
                         ) : (
                           <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-md border border-emerald-200/80 dark:border-emerald-800/70">
-                            Auto-Confirm
+                            {t("booking.autoConfirm")}
                           </span>
                         )}
                       </div>
@@ -1252,7 +1260,7 @@ export function BookingWizard({
                             }}
                             className="px-2 py-1 rounded-md bg-white dark:bg-slate-900 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950 text-[10px] font-bold cursor-pointer"
                           >
-                            Join Waitlist (Auto-Book if Cancelled)
+                            {t("booking.joinWaitlist")}
                           </button>
                         </div>
                       )}
@@ -1269,11 +1277,13 @@ export function BookingWizard({
                   <div>
                     <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                       <Repeat className="w-3.5 h-3.5 text-indigo-600" />
-                      Recurring Series Availability Check
+                      {t("booking.recurringCheckTitle")}
                     </h4>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Check all {occurrencesCount} occurrences in{" "}
-                      {rooms.find((r) => r.roomId === selectedRoomId)?.name}.
+                      {t("booking.recurringCheckDesc", {
+                        count: occurrencesCount,
+                        room: rooms.find((r) => r.roomId === selectedRoomId)?.name || "",
+                      })}
                     </p>
                   </div>
                   <Button
@@ -1284,7 +1294,7 @@ export function BookingWizard({
                     isLoading={checkingRecurrence}
                     className="bg-white dark:bg-slate-900 text-xs h-7.5 px-3 border-indigo-200 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300"
                   >
-                    Verify Occurrences
+                    {t("booking.verifyOccurrences")}
                   </Button>
                 </div>
 
@@ -1292,14 +1302,14 @@ export function BookingWizard({
                   <div className="space-y-2 pt-2 border-t border-indigo-100 dark:border-indigo-900/60">
                     <div className="flex items-center gap-2.5 text-xs flex-wrap">
                       <span className="font-semibold text-slate-700 dark:text-slate-200">
-                        Total: {recurrencePreview.totalGenerated} dates
+                        {t("booking.totalDates", { count: recurrencePreview.totalGenerated })}
                       </span>
                       <span className="text-emerald-700 dark:text-emerald-300 font-semibold bg-emerald-100/70 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full text-[11px]">
-                        {recurrencePreview.clearCount} Clear
+                        {t("booking.clearCount", { count: recurrencePreview.clearCount })}
                       </span>
                       {recurrencePreview.conflictCount > 0 && (
                         <span className="text-rose-700 dark:text-rose-300 font-semibold bg-rose-100/70 dark:bg-rose-950/60 px-2 py-0.5 rounded-full text-[11px]">
-                          {recurrencePreview.conflictCount} Conflicts
+                          {t("booking.conflictsCount", { count: recurrencePreview.conflictCount })}
                         </span>
                       )}
                     </div>
@@ -1328,12 +1338,12 @@ export function BookingWizard({
                           {slot.isAvailable ? (
                             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
                               <Check className="w-3 h-3" />
-                              Available
+                              {t("status.AVAILABLE")}
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 dark:text-rose-300">
                               <AlertTriangle className="w-3 h-3" />
-                              {slot.conflictReason || "Conflict"}
+                              {slot.conflictReason || t("booking.conflict")}
                             </span>
                           )}
                         </div>
@@ -1354,9 +1364,9 @@ export function BookingWizard({
               <div className="flex items-center justify-between">
                 <h4 className="text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
                   <Wrench className="w-3.5 h-3.5 text-indigo-500" />
-                  Equipment & Catering
+                  {t("booking.equipmentCatering")}
                 </h4>
-                <span className="text-[11px] text-slate-400">Optional</span>
+                <span className="text-[11px] text-slate-400">{t("common.optional")}</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1376,7 +1386,7 @@ export function BookingWizard({
                           {mat.name}
                         </p>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                          {mat.quantityAvailable} in stock
+                          {t("booking.inStock", { count: mat.quantityAvailable })}
                         </p>
                       </div>
 
@@ -1407,7 +1417,10 @@ export function BookingWizard({
                                 [mat.materialId]: currentQty + 1,
                               });
                             } else {
-                              toast.warning("Stock Limit", `Only ${mat.quantityAvailable} available.`);
+                              toast.warning(
+                                t("booking.toastStockLimit"),
+                                t("booking.toastStockLimitDesc", { count: mat.quantityAvailable })
+                              );
                             }
                           }}
                           className="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center font-bold cursor-pointer"
@@ -1426,7 +1439,7 @@ export function BookingWizard({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5 text-violet-500" />
-                  Support Staff
+                  {t("booking.supportStaff")}
                 </h4>
                 <Button
                   type="button"
@@ -1443,24 +1456,27 @@ export function BookingWizard({
                         const pick = ranked[0];
                         setSelectedStaff({ ...selectedStaff, [pick.staffId]: pick.role });
                         toast.success(
-                          "Balanced Staff Selected",
-                          `${pick.name} (${pick.weeklyAssignedHours ?? 0}h this week) auto-assigned.`
+                          t("booking.toastStaffSelected"),
+                          t("booking.toastStaffSelectedDesc", {
+                            name: pick.name,
+                            hours: pick.weeklyAssignedHours ?? 0,
+                          })
                         );
                       } else {
-                        toast.warning("No Staff Available", "No free support staff in this time window.");
+                        toast.warning(t("booking.toastNoStaff"), t("booking.toastNoStaffDesc"));
                       }
                     } catch {
-                      toast.error("Failed", "Could not run workload recommendation.");
+                      toast.error(t("booking.toastBookingFailed"), t("booking.toastRecommendationFailed"));
                     }
                   }}
                 >
-                  Auto-Select Balanced Staff
+                  {t("staff.recommended")}
                 </Button>
               </div>
 
               {availableStaff.length === 0 ? (
                 <p className="text-xs text-slate-500 dark:text-slate-400 italic">
-                  No support personnel available for this time window.
+                  {t("booking.noSupportAvailable")}
                 </p>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1484,7 +1500,7 @@ export function BookingWizard({
                               {staff.role}
                             </Badge>
                             <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                              {staff.weeklyAssignedHours ?? 0}h/wk
+                              {t("booking.hoursPerWeek", { hours: staff.weeklyAssignedHours ?? 0 })}
                             </span>
                           </div>
                           {(staff.skill || staff.certifications) && (
@@ -1511,7 +1527,7 @@ export function BookingWizard({
                             }
                           }}
                         >
-                          {isAssigned ? "Remove" : "Assign"}
+                          {isAssigned ? t("common.remove") : t("common.assign")}
                         </Button>
                       </div>
                     );
@@ -1525,7 +1541,7 @@ export function BookingWizard({
               <div className="flex items-center justify-between gap-2">
                 <h4 className="text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5 text-indigo-500" />
-                  Invite Attendees
+                  {t("booking.inviteAttendees")}
                 </h4>
                 {selectedRoom && (
                   <span
@@ -1535,7 +1551,10 @@ export function BookingWizard({
                         : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
                     }`}
                   >
-                    {selectedAttendees.length} / {selectedRoom.capacity} seats
+                    {t("booking.seatsRatio", {
+                      used: selectedAttendees.length,
+                      total: selectedRoom.capacity,
+                    })}
                   </span>
                 )}
               </div>
@@ -1547,7 +1566,7 @@ export function BookingWizard({
                     type="text"
                     value={attendeeSearch}
                     onChange={(e) => setAttendeeSearch(e.target.value)}
-                    placeholder="Filter people by name, email, or department..."
+                    placeholder={t("booking.filterPeoplePlaceholder")}
                     className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400"
                   />
                 </div>
@@ -1566,8 +1585,11 @@ export function BookingWizard({
                         } else {
                           if (selectedRoom && selectedAttendees.length >= selectedRoom.capacity) {
                             toast.error(
-                              "Room Capacity Reached",
-                              `${selectedRoom.name} holds at most ${selectedRoom.capacity} attendees.`
+                              t("booking.toastCapacityReached"),
+                              t("booking.toastCapacityReachedDesc", {
+                                room: selectedRoom.name,
+                                capacity: selectedRoom.capacity,
+                              })
                             );
                             return;
                           }
@@ -1615,13 +1637,13 @@ export function BookingWizard({
                       {isRecurring && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
                           <Repeat className="w-3 h-3" />
-                          {recurrenceType} &bull; {occurrencesCount} sessions
+                          {recurrenceType} &bull; {t("booking.sessionsCount", { count: occurrencesCount })}
                         </span>
                       )}
                       {isPrivate && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
                           <Lock className="w-3 h-3" />
-                          Confidential
+                          {t("booking.confidential")}
                         </span>
                       )}
                     </div>
@@ -1630,37 +1652,39 @@ export function BookingWizard({
 
                 <div className="shrink-0">
                   {selectedRoom && selectedRoom.capacity >= policies.approvalThresholdCapacity ? (
-                    <Badge variant="pending">Requires Admin Approval</Badge>
+                    <Badge variant="pending">{t("booking.requiresAdminApproval")}</Badge>
                   ) : (
-                    <Badge variant="confirmed">Auto-Confirmed</Badge>
+                    <Badge variant="confirmed">{t("booking.autoConfirmed")}</Badge>
                   )}
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
                 <div>
-                  <span className="text-slate-500 dark:text-slate-400 block mb-0.5">Date & Time</span>
+                  <span className="text-slate-500 dark:text-slate-400 block mb-0.5">{t("booking.dateTime")}</span>
                   <span className="font-semibold text-slate-900 dark:text-white">
                     {date} ({startTime} – {endTime})
                   </span>
                 </div>
 
                 <div>
-                  <span className="text-slate-500 dark:text-slate-400 block mb-0.5">Meeting Room</span>
+                  <span className="text-slate-500 dark:text-slate-400 block mb-0.5">{t("booking.meetingRoom")}</span>
                   <span className="font-semibold text-slate-900 dark:text-white">
-                    {selectedRoom?.name} ({selectedRoom?.location}, {selectedRoom?.capacity} seats)
+                    {selectedRoom?.name} ({selectedRoom?.location}, {t("booking.seats", { count: selectedRoom?.capacity ?? 0 })})
                   </span>
                 </div>
 
                 <div>
-                  <span className="text-slate-500 dark:text-slate-400 block mb-0.5">Organizer</span>
+                  <span className="text-slate-500 dark:text-slate-400 block mb-0.5">{t("booking.organizer")}</span>
                   <span className="font-semibold text-slate-900 dark:text-white">
-                    {selectedOrganizer ? `${selectedOrganizer.name} (${selectedOrganizer.role})` : "Current User"}
+                    {selectedOrganizer
+                      ? `${selectedOrganizer.name} (${t(`role.${selectedOrganizer.role}`, selectedOrganizer.role)})`
+                      : t("booking.currentUser")}
                   </span>
                 </div>
 
                 <div>
-                  <span className="text-slate-500 dark:text-slate-400 block mb-0.5">Equipment Reserved</span>
+                  <span className="text-slate-500 dark:text-slate-400 block mb-0.5">{t("booking.equipmentReserved")}</span>
                   <span className="font-semibold text-slate-900 dark:text-white">
                     {Object.entries(selectedMaterials).filter(([, q]) => q > 0).length > 0
                       ? Object.entries(selectedMaterials)
@@ -1670,12 +1694,12 @@ export function BookingWizard({
                             return `${m?.name} (${q})`;
                           })
                           .join(", ")
-                      : "None"}
+                      : t("common.none")}
                   </span>
                 </div>
 
                 <div>
-                  <span className="text-slate-500 dark:text-slate-400 block mb-0.5">Support Staff</span>
+                  <span className="text-slate-500 dark:text-slate-400 block mb-0.5">{t("booking.supportStaff")}</span>
                   <span className="font-semibold text-slate-900 dark:text-white">
                     {Object.keys(selectedStaff).length > 0
                       ? Object.keys(selectedStaff)
@@ -1684,13 +1708,13 @@ export function BookingWizard({
                             return `${s?.name} (${s?.role})`;
                           })
                           .join(", ")
-                      : "None"}
+                      : t("common.none")}
                   </span>
                 </div>
 
                 <div>
                   <span className="text-slate-500 dark:text-slate-400 block mb-0.5">
-                    Invited Participants ({selectedAttendees.length})
+                    {t("booking.invitedParticipants", { count: selectedAttendees.length })}
                   </span>
                   <span className="font-semibold text-slate-900 dark:text-white">
                     {selectedAttendees.length > 0
@@ -1698,7 +1722,7 @@ export function BookingWizard({
                           .map((id) => users.find((u) => u.userId === id)?.name)
                           .filter(Boolean)
                           .join(", ")
-                      : "None"}
+                      : t("common.none")}
                   </span>
                 </div>
               </div>
@@ -1706,9 +1730,7 @@ export function BookingWizard({
 
             <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 px-1">
               <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-              <span>
-                Click any completed step above to make quick adjustments before confirming.
-              </span>
+              <span>{t("booking.reviewHint")}</span>
             </div>
           </div>
         )}
@@ -1725,10 +1747,10 @@ export function BookingWizard({
             onClick={handleSecondaryAction}
             leftIcon={currentStep > 1 ? <ChevronLeft className="w-4 h-4" /> : undefined}
           >
-            {currentStep === 1 ? "Cancel" : "Back"}
+            {currentStep === 1 ? t("common.cancel") : t("common.back")}
           </Button>
           <span className="text-xs text-slate-400 dark:text-slate-500 hidden sm:inline font-medium">
-            Step {currentStep} of 4
+            {t("booking.stepOf", { current: currentStep, total: 4 })}
           </span>
         </div>
 
@@ -1742,10 +1764,10 @@ export function BookingWizard({
             rightIcon={<ChevronRight className="w-4 h-4" />}
           >
             {currentStep === 1
-              ? "Next: Select Room"
+              ? t("booking.nextSelectRoom")
               : currentStep === 2
-              ? "Next: Logistics"
-              : "Next: Review"}
+              ? t("booking.nextLogistics")
+              : t("booking.nextReview")}
           </Button>
         ) : (
           <Button
@@ -1757,7 +1779,7 @@ export function BookingWizard({
             isLoading={submitting}
             leftIcon={<Check className="w-4 h-4" />}
           >
-            Confirm & Book Meeting
+            {t("booking.confirmAndBook")}
           </Button>
         )}
       </div>

@@ -1,6 +1,9 @@
+"use client";
+
 import React from "react";
 import { CalendarCheck, Eye, Lock } from "lucide-react";
 import { BookingAccessLevel } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n";
 
 interface BookingAccessBadgeProps {
   access?: BookingAccessLevel;
@@ -17,6 +20,7 @@ export function BookingAccessBadge({
   title,
   size = "sm",
 }: BookingAccessBadgeProps) {
+  const { t } = useLanguage();
   const isViewOnly = access === "VIEW_ONLY";
 
   return (
@@ -36,8 +40,8 @@ export function BookingAccessBadge({
         title ||
         (interactive
           ? isViewOnly
-            ? "Click to grant Full Access (Confirmed Staff)"
-            : "Click to set View Only (Probation Staff / Restricted)"
+            ? t("b3.users.grantFullAccess")
+            : t("b3.users.restrictViewOnly")
           : undefined)
       }
       onClick={interactive && onToggle ? onToggle : undefined}
@@ -64,15 +68,15 @@ export function BookingAccessBadge({
       {isViewOnly ? (
         <span className="flex items-center gap-1 whitespace-nowrap">
           <Eye className="w-3 h-3 text-amber-600 shrink-0" />
-          <span>View Only</span>
+          <span>{t("status.VIEW_ONLY")}</span>
           <span className="hidden sm:inline text-[9px] font-bold text-amber-700 bg-amber-100/80 px-1 py-0.2 rounded ml-0.5">
-            Probation
+            {t("b3.users.probation")}
           </span>
         </span>
       ) : (
         <span className="flex items-center gap-1 whitespace-nowrap">
           <CalendarCheck className="w-3 h-3 text-indigo-600 shrink-0" />
-          <span>Full Access</span>
+          <span>{t("status.FULL_ACCESS")}</span>
         </span>
       )}
     </span>

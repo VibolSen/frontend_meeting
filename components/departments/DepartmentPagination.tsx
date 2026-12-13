@@ -1,6 +1,9 @@
+"use client";
+
 import React from "react";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/lib/i18n";
 
 interface DepartmentPaginationProps {
   currentPage: number;
@@ -19,6 +22,7 @@ export function DepartmentPagination({
   onPageChange,
   onPageSizeChange,
 }: DepartmentPaginationProps) {
+  const { t } = useLanguage();
   if (totalItems === 0) return null;
 
   const startItem = Math.min((currentPage - 1) * pageSize + 1, totalItems);
@@ -46,13 +50,13 @@ export function DepartmentPagination({
       {/* Items info and Page Size Selector */}
       <div className="flex items-center gap-3">
         <span>
-          Showing <strong className="text-slate-900">{startItem}</strong>–
-          <strong className="text-slate-900">{endItem}</strong> of{" "}
-          <strong className="text-slate-900">{totalItems}</strong> departments
+          {t("common.showing")} <strong className="text-slate-900">{startItem}</strong>–
+          <strong className="text-slate-900">{endItem}</strong> {t("common.of")}{" "}
+          <strong className="text-slate-900">{totalItems}</strong> {t("b3.depts.deptsLower")}
         </span>
 
         <div className="flex items-center gap-1.5 pl-3 border-l border-slate-200">
-          <span className="text-slate-400">Rows:</span>
+          <span className="text-slate-400">{t("b3.shared.rows")}:</span>
           <select
             value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
@@ -74,7 +78,7 @@ export function DepartmentPagination({
           size="icon-sm"
           onClick={() => onPageChange(1)}
           disabled={currentPage === 1}
-          title="First Page"
+          title={t("b3.shared.firstPage")}
           className="text-slate-500"
         >
           <ChevronsLeft className="w-3.5 h-3.5" />
@@ -87,7 +91,7 @@ export function DepartmentPagination({
           size="icon-sm"
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage === 1}
-          title="Previous Page"
+          title={t("b3.shared.previousPage")}
           className="text-slate-500"
         >
           <ChevronLeft className="w-3.5 h-3.5" />
@@ -131,7 +135,7 @@ export function DepartmentPagination({
           size="icon-sm"
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage === totalPages}
-          title="Next Page"
+          title={t("b3.shared.nextPage")}
           className="text-slate-500"
         >
           <ChevronRight className="w-3.5 h-3.5" />
@@ -144,7 +148,7 @@ export function DepartmentPagination({
           size="icon-sm"
           onClick={() => onPageChange(totalPages)}
           disabled={currentPage === totalPages}
-          title="Last Page"
+          title={t("b3.shared.lastPage")}
           className="text-slate-500"
         >
           <ChevronsRight className="w-3.5 h-3.5" />

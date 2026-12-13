@@ -9,6 +9,7 @@ import {
   Ban,
 } from "lucide-react";
 import { MyMeetingStats, MyMeetingStatusFilter } from "./types";
+import { useLanguage } from "@/lib/i18n";
 
 interface MyMeetingStatsCardsProps {
   stats: MyMeetingStats;
@@ -21,48 +22,49 @@ export function MyMeetingStatsCards({
   currentStatusFilter = "ALL",
   onFilterChange,
 }: MyMeetingStatsCardsProps) {
+  const { t } = useLanguage();
   const cards = [
     {
       id: "ALL" as MyMeetingStatusFilter,
-      title: "All Organized",
+      title: t("orgMeetings.stats.all"),
       value: stats.total,
-      subtitle: "Total meetings coordinated",
+      subtitle: t("orgMeetings.stats.allDesc"),
       icon: Calendar,
       color: "text-indigo-600 bg-indigo-50 border-indigo-200",
       activeRing: "ring-2 ring-indigo-500",
     },
     {
       id: "CONFIRMED" as MyMeetingStatusFilter,
-      title: "Confirmed",
+      title: t("status.CONFIRMED"),
       value: stats.confirmed,
-      subtitle: "Scheduled & ready",
+      subtitle: t("orgMeetings.stats.confirmedDesc"),
       icon: CheckCircle2,
       color: "text-blue-600 bg-blue-50 border-blue-200",
       activeRing: "ring-2 ring-blue-500",
     },
     {
       id: "PENDING" as MyMeetingStatusFilter,
-      title: "Pending Approval",
+      title: t("status.PENDING"),
       value: stats.pending,
-      subtitle: stats.pending > 0 ? "Awaiting boardroom review" : "No pending review",
+      subtitle: stats.pending > 0 ? t("orgMeetings.stats.pendingHas") : t("orgMeetings.stats.pendingNone"),
       icon: Clock,
       color: "text-amber-600 bg-amber-50 border-amber-200",
       activeRing: "ring-2 ring-amber-500",
     },
     {
       id: "COMPLETED" as MyMeetingStatusFilter,
-      title: "Completed",
+      title: t("status.COMPLETED"),
       value: stats.completed,
-      subtitle: "Past concluded sessions",
+      subtitle: t("orgMeetings.stats.completedDesc"),
       icon: CalendarCheck2,
       color: "text-slate-600 bg-slate-50 border-slate-200",
       activeRing: "ring-2 ring-slate-500",
     },
     {
       id: "CANCELLED" as MyMeetingStatusFilter,
-      title: "Cancelled",
+      title: t("status.CANCELLED"),
       value: stats.cancelled,
-      subtitle: "Inventory released",
+      subtitle: t("orgMeetings.stats.cancelledDesc"),
       icon: Ban,
       color: "text-rose-600 bg-rose-50 border-rose-200",
       activeRing: "ring-2 ring-rose-500",

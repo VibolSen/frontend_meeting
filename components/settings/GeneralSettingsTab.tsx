@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Globe, Calendar, Clock, Layout, Building2, Mail, Image as ImageIcon, Sparkles, RefreshCw, Link2, Trash2, CheckCircle2 } from "lucide-react";
+import { Globe, Calendar, Clock, Layout, Building2, Mail, Image as ImageIcon, Sparkles, RefreshCw, Link2, Trash2, CheckCircle2, Languages } from "lucide-react";
 import { AppSettings } from "@/lib/settings";
 import { api, API_BASE, CalendarConnection } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/components/Toast";
+import { useLanguage } from "@/lib/i18n";
 
 interface GeneralSettingsTabProps {
   settings: AppSettings;
@@ -36,6 +37,7 @@ export function GeneralSettingsTab({
 }: GeneralSettingsTabProps) {
   const { user } = useAuth();
   const toast = useToast();
+  const { lang, setLang, t } = useLanguage();
   const [connections, setConnections] = useState<CalendarConnection[]>([]);
   const [calProvider, setCalProvider] = useState<"GOOGLE" | "OUTLOOK">("GOOGLE");
   const [calEmail, setCalEmail] = useState("");
@@ -58,9 +60,15 @@ export function GeneralSettingsTab({
       });
       setConnections((prev) => [saved, ...prev.filter((c) => c.connectionId !== saved.connectionId)]);
       setCalEmail("");
-      toast.success("Calendar Connected", `${calProvider} bi-directional sync configured.`);
+      toast.success(
+        t("settings.general.toastCalConnected"),
+        t("settings.general.toastCalConnectedDesc", { provider: calProvider })
+      );
     } catch {
-      toast.error("Connection Failed", "Could not link external calendar.");
+      toast.error(
+        t("settings.general.toastCalFailed"),
+        t("settings.general.toastCalFailedDesc")
+      );
     }
   };
 
@@ -68,11 +76,14 @@ export function GeneralSettingsTab({
     setSyncing(true);
     try {
       const res = await api.calendarSync.syncNow();
-      toast.success("Sync Completed", res.message);
+      toast.success(t("settings.general.toastSyncDone"), res.message);
       const refreshed = await api.calendarSync.getConnections();
       setConnections(refreshed || []);
     } catch {
-      toast.error("Sync Failed", "Could not run calendar synchronization.");
+      toast.error(
+        t("settings.general.toastSyncFailed"),
+        t("settings.general.toastSyncFailedDesc")
+      );
     } finally {
       setSyncing(false);
     }
@@ -83,7 +94,7 @@ export function GeneralSettingsTab({
       await api.calendarSync.deleteConnection(id);
       setConnections((prev) => prev.filter((c) => c.connectionId !== id));
     } catch {
-      toast.error("Remove Failed");
+      toast.error(t("settings.general.toastRemoveFailed"));
     }
   };
 
@@ -100,14 +111,14 @@ export function GeneralSettingsTab({
                 <Sparkles className="w-4 h-4" />
               </div>
               <div>
-                <h4 className="text-xs font-bold text-slate-900">System Identity & Branding</h4>
+                <h4 className="text-xs font-bold text-slate-900">{t("settings.general.brandingTitle")}</h4>
                 <p className="text-[11px] text-slate-500">
-                  Global branding displayed across navigation headers, titles, and notification alerts
+                  {t("settings.general.brandingDesc")}
                 </p>
               </div>
             </div>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-              GLOBAL BRANDING
+              {t("settings.general.brandingBadge")}
             </span>
           </div>
 
@@ -115,7 +126,7 @@ export function GeneralSettingsTab({
             {/* App Name */}
             <div>
               <label htmlFor="settings-app-name" className="block text-[11px] font-semibold text-slate-700 mb-1">
-                Application Name
+                {t("settings.general.appName")}
               </label>
               <input
                 id="settings-app-name"
@@ -125,14 +136,14 @@ export function GeneralSettingsTab({
                   onSystemSettingChange?.("branding.app_name", e.target.value)
                 }
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all font-medium"
-                placeholder="e.g. Enterprise Meeting Management System"
+                placeholder={t("settings.general.appNamePlaceholder")}
               />
             </div>
 
             {/* Organization Name */}
             <div>
               <label htmlFor="settings-org-name" className="block text-[11px] font-semibold text-slate-700 mb-1">
-                Organization / Company Name
+                {t("settings.general.orgName")}
               </label>
               <input
                 id="settings-org-name"
@@ -142,14 +153,14 @@ export function GeneralSettingsTab({
                   onSystemSettingChange?.("branding.organization_name", e.target.value)
                 }
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all font-medium"
-                placeholder="e.g. Acme Corporation"
+                placeholder={t("settings.general.orgNamePlaceholder")}
               />
             </div>
 
             {/* Support Email */}
             <div>
               <label htmlFor="settings-support-email" className="block text-[11px] font-semibold text-slate-700 mb-1">
-                Helpdesk & Support Contact Email
+                {t("settings.general.supportEmail")}
               </label>
               <div className="relative">
                 <Mail className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
@@ -169,7 +180,7 @@ export function GeneralSettingsTab({
             {/* Logo URL */}
             <div>
               <label htmlFor="settings-logo-url" className="block text-[11px] font-semibold text-slate-700 mb-1">
-                Header Logo Path / Icon URL
+                {t("settings.general.logoUrl")}
               </label>
               <div className="relative">
                 <ImageIcon className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
@@ -192,11 +203,46 @@ export function GeneralSettingsTab({
       {/* Regional & Display Preferences Header */}
       <div>
         <h3 className="text-sm font-bold text-slate-900 tracking-tight">
-          Regional & Display Preferences
+          {t("settings.general.regionalTitle")}
         </h3>
         <p className="text-xs text-slate-500 mt-0.5">
-          Configure how dates, times, and schedules are formatted across your workspace.
+          {t("settings.general.regionalDesc")}
         </p>
+      </div>
+
+      {/* Interface Language Switcher (Immediate live switch) */}
+      <div className="p-4 rounded-2xl border border-slate-200/90 bg-white shadow-xs space-y-2.5">
+        <div className="flex items-center gap-2 text-slate-900">
+          <Languages className="w-4 h-4 text-indigo-600" />
+          <span className="text-xs font-bold">{t("settings.general.language")}</span>
+        </div>
+        <p className="text-[11px] text-slate-500">
+          {t("settings.general.languageDesc")}
+        </p>
+        <div className="grid grid-cols-2 gap-2 pt-0.5 max-w-md">
+          <button
+            type="button"
+            onClick={() => setLang("en")}
+            className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+              lang === "en"
+                ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
+                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+            }`}
+          >
+            {t("settings.general.langEnglish")}
+          </button>
+          <button
+            type="button"
+            onClick={() => setLang("km")}
+            className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+              lang === "km"
+                ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
+                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+            }`}
+          >
+            {t("settings.general.langKhmer")}
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -205,11 +251,11 @@ export function GeneralSettingsTab({
           <div className="flex items-center gap-2 text-slate-900">
             <Globe className="w-4 h-4 text-indigo-600" />
             <label htmlFor="settings-timezone" className="text-xs font-bold">
-              Timezone
+              {t("settings.general.timezone")}
             </label>
           </div>
           <p className="text-[11px] text-slate-500">
-            All meeting start and end times will be calculated in this zone.
+            {t("settings.general.timezoneDesc")}
           </p>
           <select
             id="settings-timezone"
@@ -230,11 +276,18 @@ export function GeneralSettingsTab({
           <div className="flex items-center gap-2 text-slate-900">
             <Calendar className="w-4 h-4 text-indigo-600" />
             <label htmlFor="settings-dateformat" className="text-xs font-bold">
-              Date Format
+              {t("settings.general.dateFormat")}
             </label>
           </div>
           <p className="text-[11px] text-slate-500">
-            Preview: {settings.dateFormat === "YYYY-MM-DD" ? "2026-10-05" : settings.dateFormat === "DD/MM/YYYY" ? "05/10/2026" : "10/05/2026"}
+            {t("settings.general.preview", {
+              value:
+                settings.dateFormat === "YYYY-MM-DD"
+                  ? "2026-10-05"
+                  : settings.dateFormat === "DD/MM/YYYY"
+                  ? "05/10/2026"
+                  : "10/05/2026",
+            })}
           </p>
           <select
             id="settings-dateformat"
@@ -244,9 +297,9 @@ export function GeneralSettingsTab({
             }
             className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 bg-slate-50/50 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all cursor-pointer font-medium"
           >
-            <option value="YYYY-MM-DD">YYYY-MM-DD (ISO standard: 2026-10-05)</option>
-            <option value="DD/MM/YYYY">DD/MM/YYYY (UK / Europe: 05/10/2026)</option>
-            <option value="MM/DD/YYYY">MM/DD/YYYY (US format: 10/05/2026)</option>
+            <option value="YYYY-MM-DD">{t("settings.general.dateIso")}</option>
+            <option value="DD/MM/YYYY">{t("settings.general.dateUk")}</option>
+            <option value="MM/DD/YYYY">{t("settings.general.dateUs")}</option>
           </select>
         </div>
 
@@ -254,10 +307,10 @@ export function GeneralSettingsTab({
         <div className="p-4 rounded-2xl border border-slate-200/90 bg-white shadow-xs space-y-2.5">
           <div className="flex items-center gap-2 text-slate-900">
             <Clock className="w-4 h-4 text-indigo-600" />
-            <span className="text-xs font-bold">Time Display</span>
+            <span className="text-xs font-bold">{t("settings.general.timeDisplay")}</span>
           </div>
           <p className="text-[11px] text-slate-500">
-            Choose between standard 24-hour notation and 12-hour AM/PM.
+            {t("settings.general.timeDisplayDesc")}
           </p>
           <div className="grid grid-cols-2 gap-2 pt-0.5">
             <button
@@ -269,7 +322,7 @@ export function GeneralSettingsTab({
                   : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
               }`}
             >
-              24-Hour (14:30)
+              {t("settings.general.time24h")}
             </button>
             <button
               type="button"
@@ -280,7 +333,7 @@ export function GeneralSettingsTab({
                   : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
               }`}
             >
-              12-Hour (2:30 PM)
+              {t("settings.general.time12h")}
             </button>
           </div>
         </div>
@@ -289,10 +342,10 @@ export function GeneralSettingsTab({
         <div className="p-4 rounded-2xl border border-slate-200/90 bg-white shadow-xs space-y-2.5">
           <div className="flex items-center gap-2 text-slate-900">
             <Layout className="w-4 h-4 text-indigo-600" />
-            <span className="text-xs font-bold">First Day of Week</span>
+            <span className="text-xs font-bold">{t("settings.general.weekStart")}</span>
           </div>
           <p className="text-[11px] text-slate-500">
-            Determines the first column displayed in the calendar matrix.
+            {t("settings.general.weekStartDesc")}
           </p>
           <div className="grid grid-cols-2 gap-2 pt-0.5">
             <button
@@ -304,7 +357,7 @@ export function GeneralSettingsTab({
                   : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
               }`}
             >
-              Monday
+              {t("settings.general.monday")}
             </button>
             <button
               type="button"
@@ -315,7 +368,7 @@ export function GeneralSettingsTab({
                   : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
               }`}
             >
-              Sunday
+              {t("settings.general.sunday")}
             </button>
           </div>
         </div>
@@ -329,9 +382,9 @@ export function GeneralSettingsTab({
               <Link2 className="w-4 h-4" />
             </div>
             <div>
-              <h4 className="text-xs font-bold text-slate-900">Bi-Directional Calendar Sync</h4>
+              <h4 className="text-xs font-bold text-slate-900">{t("settings.general.calSyncTitle")}</h4>
               <p className="text-[11px] text-slate-500">
-                Link Google Calendar or Microsoft Outlook and subscribe to your live personal .ics feed.
+                {t("settings.general.calSyncDesc")}
               </p>
             </div>
           </div>
@@ -342,7 +395,7 @@ export function GeneralSettingsTab({
             className="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`} />
-            <span>{syncing ? "Syncing..." : "Sync Now"}</span>
+            <span>{syncing ? t("settings.general.syncing") : t("settings.general.syncNow")}</span>
           </button>
         </div>
 
@@ -360,25 +413,25 @@ export function GeneralSettingsTab({
             required
             value={calEmail}
             onChange={(e) => setCalEmail(e.target.value)}
-            placeholder="Calendar email (e.g., user@company.com)"
+            placeholder={t("settings.general.calEmailPlaceholder")}
             className="sm:col-span-5 px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 bg-white"
           />
           <label className="sm:col-span-2 flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer">
             <input type="checkbox" checked={twoWayBusy} onChange={(e) => setTwoWayBusy(e.target.checked)} />
-            2-Way Sync
+            {t("settings.general.twoWaySync")}
           </label>
           <button
             type="submit"
             className="sm:col-span-2 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer"
           >
-            Connect
+            {t("settings.general.connect")}
           </button>
         </form>
 
         {user?.userId && (
           <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 flex items-center justify-between gap-2">
             <span className="truncate font-mono">
-              Live Feed: {API_BASE}/calendar-sync/feed/{user.userId}.ics
+              {t("settings.general.liveFeed")} {API_BASE}/calendar-sync/feed/{user.userId}.ics
             </span>
           </div>
         )}
@@ -392,7 +445,7 @@ export function GeneralSettingsTab({
                   <span className="font-bold text-slate-800">{c.provider}</span>
                   <span className="text-slate-600">{c.externalEmail}</span>
                   {c.twoWayBusyImport && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold">2-Way</span>
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold">{t("settings.general.twoWayBadge")}</span>
                   )}
                 </div>
                 <button type="button" onClick={() => handleRemoveConnection(c.connectionId)} className="text-slate-400 hover:text-rose-600 cursor-pointer">

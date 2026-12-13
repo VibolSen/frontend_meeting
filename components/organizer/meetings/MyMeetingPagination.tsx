@@ -3,6 +3,7 @@
 import React from "react";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/lib/i18n";
 
 interface MyMeetingPaginationProps {
   currentPage: number;
@@ -21,6 +22,7 @@ export function MyMeetingPagination({
   onPageChange,
   onPageSizeChange,
 }: MyMeetingPaginationProps) {
+  const { t } = useLanguage();
   if (totalItems === 0) return null;
 
   const startItem = Math.min((currentPage - 1) * pageSize + 1, totalItems);
@@ -47,13 +49,11 @@ export function MyMeetingPagination({
       {/* Items info and Page Size Selector */}
       <div className="flex items-center gap-3">
         <span>
-          Showing <strong className="text-slate-900">{startItem}</strong>–
-          <strong className="text-slate-900">{endItem}</strong> of{" "}
-          <strong className="text-slate-900">{totalItems}</strong> meetings
+          {t("orgMeetings.pagination.showing", { start: startItem, end: endItem, total: totalItems })}
         </span>
 
         <div className="flex items-center gap-1.5 pl-3 border-l border-slate-200">
-          <span className="text-slate-400">Rows:</span>
+          <span className="text-slate-400">{t("orgMeetings.pagination.rows")}</span>
           <select
             value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
@@ -74,7 +74,7 @@ export function MyMeetingPagination({
           onClick={() => onPageChange(1)}
           disabled={currentPage <= 1}
           className="p-1.5 h-8 w-8 min-w-0"
-          title="First Page"
+          title={t("orgMeetings.pagination.firstPage")}
         >
           <ChevronsLeft className="w-3.5 h-3.5" />
         </Button>
@@ -85,7 +85,7 @@ export function MyMeetingPagination({
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage <= 1}
           className="p-1.5 h-8 w-8 min-w-0"
-          title="Previous Page"
+          title={t("orgMeetings.pagination.prevPage")}
         >
           <ChevronLeft className="w-3.5 h-3.5" />
         </Button>
@@ -119,7 +119,7 @@ export function MyMeetingPagination({
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage >= totalPages}
           className="p-1.5 h-8 w-8 min-w-0"
-          title="Next Page"
+          title={t("orgMeetings.pagination.nextPage")}
         >
           <ChevronRight className="w-3.5 h-3.5" />
         </Button>
@@ -130,7 +130,7 @@ export function MyMeetingPagination({
           onClick={() => onPageChange(totalPages)}
           disabled={currentPage >= totalPages}
           className="p-1.5 h-8 w-8 min-w-0"
-          title="Last Page"
+          title={t("orgMeetings.pagination.lastPage")}
         >
           <ChevronsRight className="w-3.5 h-3.5" />
         </Button>

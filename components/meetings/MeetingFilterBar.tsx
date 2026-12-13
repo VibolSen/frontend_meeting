@@ -13,6 +13,7 @@ import {
 import { RiFileExcel2Line } from "react-icons/ri";
 import { Room } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/lib/i18n";
 import {
   MeetingSortField,
   SortOrder,
@@ -59,6 +60,7 @@ export function MeetingFilterBar({
   totalResults,
   onExportExcel,
 }: MeetingFilterBarProps) {
+  const { t } = useLanguage();
   return (
     <div className="p-3 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-2.5">
       {/* Row 1: Full-Width Search Bar */}
@@ -66,7 +68,7 @@ export function MeetingFilterBar({
         <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
         <input
           type="text"
-          placeholder="Search by meeting title, purpose, organizer, or room facility..."
+          placeholder={t("meetings.filter.searchPlaceholder")}
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           className="w-full pl-10 pr-9 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:bg-white transition-all shadow-inner"
@@ -76,7 +78,7 @@ export function MeetingFilterBar({
             type="button"
             onClick={() => onSearchChange("")}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
-            title="Clear search"
+            title={t("meetings.filter.clearSearch")}
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -88,24 +90,24 @@ export function MeetingFilterBar({
         <div className="flex flex-wrap items-center gap-2">
           {/* Status Filter */}
           <div className="flex items-center gap-1.5">
-            <span className="text-xs font-semibold text-slate-500">Status:</span>
+            <span className="text-xs font-semibold text-slate-500">{t("meetings.filter.statusLabel")}</span>
             <select
               value={statusFilter}
               onChange={(e) => onStatusFilterChange(e.target.value as MeetingStatusFilter)}
               className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 font-medium focus:outline-none focus:border-indigo-500 cursor-pointer h-8 shadow-xs"
             >
-              <option value="ALL">All Statuses</option>
-              <option value="PENDING">Pending Approval</option>
-              <option value="CONFIRMED">Confirmed</option>
-              <option value="MINE">My Meetings</option>
-              <option value="COMPLETED">Completed</option>
-              <option value="CANCELLED">Cancelled</option>
+              <option value="ALL">{t("meetings.filter.allStatuses")}</option>
+              <option value="PENDING">{t("status.PENDING")}</option>
+              <option value="CONFIRMED">{t("status.CONFIRMED")}</option>
+              <option value="MINE">{t("meetings.filter.myMeetings")}</option>
+              <option value="COMPLETED">{t("status.COMPLETED")}</option>
+              <option value="CANCELLED">{t("status.CANCELLED")}</option>
             </select>
           </div>
 
           {/* Room Filter */}
           <div className="flex items-center gap-1.5">
-            <span className="text-xs font-semibold text-slate-500">Room:</span>
+            <span className="text-xs font-semibold text-slate-500">{t("meetings.filter.roomLabel")}</span>
             <select
               value={roomIdFilter}
               onChange={(e) =>
@@ -115,7 +117,7 @@ export function MeetingFilterBar({
               }
               className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 font-medium focus:outline-none focus:border-indigo-500 cursor-pointer h-8 max-w-[160px] truncate shadow-xs"
             >
-              <option value="ALL">All Facilities</option>
+              <option value="ALL">{t("meetings.filter.allFacilities")}</option>
               {rooms.map((room) => (
                 <option key={room.roomId} value={room.roomId}>
                   {room.name}
@@ -126,16 +128,16 @@ export function MeetingFilterBar({
 
           {/* Sort By */}
           <div className="flex items-center gap-1.5">
-            <span className="text-xs font-semibold text-slate-500">Sort:</span>
+            <span className="text-xs font-semibold text-slate-500">{t("meetings.filter.sortLabel")}</span>
             <select
               value={sortBy}
               onChange={(e) => onSortByChange(e.target.value as MeetingSortField)}
               className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 font-medium focus:outline-none focus:border-indigo-500 cursor-pointer h-8 shadow-xs"
             >
-              <option value="startTime">Start Date & Time</option>
-              <option value="title">Meeting Title</option>
-              <option value="room">Room Location</option>
-              <option value="status">Status</option>
+              <option value="startTime">{t("meetings.filter.startDateTime")}</option>
+              <option value="title">{t("orgMeetings.sort.title")}</option>
+              <option value="room">{t("orgMeetings.sort.room")}</option>
+              <option value="status">{t("common.status")}</option>
             </select>
           </div>
 
@@ -153,9 +155,11 @@ export function MeetingFilterBar({
               )
             }
             className="text-[11px] font-semibold text-slate-700 px-2.5 h-8 border-slate-200 hover:bg-slate-50"
-            title={`Sort order: ${sortOrder === "asc" ? "Ascending" : "Descending"}`}
+            title={t("meetings.filter.sortOrderTitle", {
+              order: sortOrder === "asc" ? t("meetings.filter.ascending") : t("meetings.filter.descending"),
+            })}
           >
-            {sortOrder === "asc" ? "Asc" : "Desc"}
+            {sortOrder === "asc" ? t("meetings.filter.ascShort") : t("meetings.filter.descShort")}
           </Button>
 
           {/* Reset Filters */}
@@ -168,7 +172,7 @@ export function MeetingFilterBar({
               leftIcon={<RotateCcw className="w-3.5 h-3.5 text-rose-500 shrink-0" />}
               className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2.5 h-8"
             >
-              Reset
+              {t("common.reset")}
             </Button>
           )}
         </div>
@@ -176,7 +180,9 @@ export function MeetingFilterBar({
         {/* View Mode & Excel Export */}
         <div className="flex items-center gap-2 ml-auto">
           <span className="text-xs text-slate-500 hidden md:inline font-mono">
-            {totalResults} {totalResults === 1 ? "meeting" : "meetings"} found
+            {totalResults === 1
+              ? t("meetings.filter.foundOne", { count: totalResults })
+              : t("meetings.filter.foundMany", { count: totalResults })}
           </span>
 
           <Button
@@ -186,9 +192,9 @@ export function MeetingFilterBar({
             onClick={onExportExcel}
             leftIcon={<RiFileExcel2Line className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
             className="text-[11px] font-semibold text-slate-700 px-2.5 h-8 hover:text-emerald-700 hover:border-emerald-200"
-            title="Export filtered list to Excel (.xlsx)"
+            title={t("meetings.filter.exportFilteredTitle")}
           >
-            Export
+            {t("common.export")}
           </Button>
 
           {/* View Mode Toggle: Table / Grid */}
@@ -201,7 +207,7 @@ export function MeetingFilterBar({
                   ? "bg-white text-indigo-600 shadow-xs font-semibold"
                   : "text-slate-400 hover:text-slate-700"
               }`}
-              title="Table View"
+              title={t("meetings.viewTable")}
             >
               <TableIcon className="w-3.5 h-3.5" />
             </button>
@@ -213,7 +219,7 @@ export function MeetingFilterBar({
                   ? "bg-white text-indigo-600 shadow-xs font-semibold"
                   : "text-slate-400 hover:text-slate-700"
               }`}
-              title="Card Grid View"
+              title={t("meetings.viewGrid")}
             >
               <LayoutGrid className="w-3.5 h-3.5" />
             </button>

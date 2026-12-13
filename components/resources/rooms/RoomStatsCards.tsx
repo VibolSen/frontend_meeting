@@ -3,12 +3,14 @@
 import React from "react";
 import { Building, CheckCircle2, Wrench, Users } from "lucide-react";
 import { RoomStats } from "./types";
+import { useLanguage } from "@/lib/i18n";
 
 interface RoomStatsCardsProps {
   stats: RoomStats;
 }
 
 export function RoomStatsCards({ stats }: RoomStatsCardsProps) {
+  const { t } = useLanguage();
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
       {/* Total Rooms */}
@@ -18,13 +20,13 @@ export function RoomStatsCards({ stats }: RoomStatsCardsProps) {
         </div>
         <div>
           <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">
-            Total Facilities
+            {t("b3.rooms.stats.totalFacilities")}
           </p>
           <div className="flex items-baseline gap-1.5 mt-0.5">
             <span className="text-2xl font-bold font-mono text-slate-900">
               {stats.total}
             </span>
-            <span className="text-xs text-slate-400">rooms</span>
+            <span className="text-xs text-slate-400">{t("b3.rooms.roomsLower")}</span>
           </div>
         </div>
       </div>
@@ -36,13 +38,13 @@ export function RoomStatsCards({ stats }: RoomStatsCardsProps) {
         </div>
         <div>
           <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">
-            Available
+            {t("status.AVAILABLE")}
           </p>
           <div className="flex items-baseline gap-1.5 mt-0.5">
             <span className="text-2xl font-bold font-mono text-emerald-600">
               {stats.active}
             </span>
-            <span className="text-xs text-emerald-600/70">bookable</span>
+            <span className="text-xs text-emerald-600/70">{t("b3.rooms.stats.bookable")}</span>
           </div>
         </div>
       </div>
@@ -54,13 +56,13 @@ export function RoomStatsCards({ stats }: RoomStatsCardsProps) {
         </div>
         <div>
           <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">
-            Maintenance
+            {t("b3.rooms.stats.maintenance")}
           </p>
           <div className="flex items-baseline gap-1.5 mt-0.5">
             <span className="text-2xl font-bold font-mono text-amber-600">
               {stats.maintenance}
             </span>
-            <span className="text-xs text-amber-600/70">servicing</span>
+            <span className="text-xs text-amber-600/70">{t("b3.rooms.stats.servicing")}</span>
           </div>
         </div>
       </div>
@@ -72,13 +74,13 @@ export function RoomStatsCards({ stats }: RoomStatsCardsProps) {
         </div>
         <div>
           <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">
-            Total Capacity
+            {t("b3.rooms.stats.totalCapacity")}
           </p>
           <div className="flex items-baseline gap-1.5 mt-0.5">
             <span className="text-2xl font-bold font-mono text-indigo-600">
               {stats.totalCapacity}
             </span>
-            <span className="text-xs text-indigo-600/70">seats</span>
+            <span className="text-xs text-indigo-600/70">{t("b3.rooms.seatsLower")}</span>
           </div>
         </div>
       </div>

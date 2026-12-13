@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { api, Meeting, Room, User, AttendeeResponseStatus } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useLanguage } from "@/lib/i18n";
 import { useToast } from "@/components/Toast";
 import { MeetingDetailsModal } from "@/components/meetings/MeetingDetailsModal";
 import { MeetingCancelModal } from "@/components/meetings/MeetingCancelModal";
@@ -30,6 +31,7 @@ export function RoomScheduleView({
   const toast = useToast();
   const router = useRouter();
   const { user: authUser } = useAuth();
+  const { t, lang } = useLanguage();
   const effectiveUser = currentUser || authUser;
 
   const [selectedDate, setSelectedDate] = useState<string>(() => {
@@ -85,11 +87,11 @@ export function RoomScheduleView({
       setRooms(roomsData);
       setMeetings(meetingsData);
     } catch {
-      toast.error("Failed to load schedule", "Please check backend connection.");
+      toast.error(t("timeline.toast.loadFailed"), t("timeline.toast.checkBackend"));
     } finally {
       setLoading(false);
     }
-  }, [selectedDate, toast]);
+  }, [selectedDate, toast, t]);
 
   useEffect(() => {
     loadScheduleData();
@@ -123,7 +125,7 @@ export function RoomScheduleView({
     try {
       const parts = selectedDate.split("-");
       const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-      return d.toLocaleDateString("en-US", {
+      return d.toLocaleDateString(lang === "km" ? "km-KH" : "en-US", {
         weekday: "long",
         month: "short",
         day: "numeric",
@@ -132,18 +134,18 @@ export function RoomScheduleView({
     } catch {
       return selectedDate;
     }
-  }, [selectedDate]);
+  }, [selectedDate, lang]);
 
   // Fast In-Place Admin Approval
   const handleApprove = async (meetingId: number) => {
     setActionLoading(true);
     try {
       await api.meetings.approve(meetingId);
-      toast.success("Meeting Approved", "The booking is now confirmed.");
+      toast.success(t("meetings.toast.approvedTitle"), t("timeline.toast.bookingConfirmed"));
       setSelectedMeeting(null);
       await loadScheduleData();
     } catch {
-      toast.error("Approval Failed", "Could not approve the meeting.");
+      toast.error(t("meetings.toast.approveFailed"), t("timeline.toast.approveFailedDesc"));
     } finally {
       setActionLoading(false);
     }
@@ -155,13 +157,13 @@ export function RoomScheduleView({
     setActionLoading(true);
     try {
       await api.meetings.cancel(selectedMeeting.meetingId, cancelReason);
-      toast.success("Meeting Cancelled", "Equipment stock has been restored.");
+      toast.success(t("meetings.toast.cancelledTitle"), t("meetings.toast.cancelledDesc"));
       setCancelModalOpen(false);
       setCancelReason("");
       setSelectedMeeting(null);
       await loadScheduleData();
     } catch {
-      toast.error("Cancellation Failed", "Could not cancel meeting.");
+      toast.error(t("meetings.toast.cancelFailed"), t("meetings.toast.cancelFailedDesc"));
     } finally {
       setActionLoading(false);
     }
@@ -177,14 +179,14 @@ export function RoomScheduleView({
     try {
       await api.meetings.updateRSVP(meetingId, effectiveUser.userId, status);
       toast.success(
-        status === "ACCEPTED" ? "RSVP Accepted" : "RSVP Declined",
-        "Your attendance response has been recorded."
+        status === "ACCEPTED" ? t("meetings.toast.rsvpAccepted") : t("meetings.toast.rsvpDeclined"),
+        t("meetings.toast.rsvpRecorded")
       );
       const updated = await api.meetings.getById(meetingId);
       setSelectedMeeting(updated);
       await loadScheduleData();
     } catch {
-      toast.error("RSVP Failed", "Could not update your attendance status.");
+      toast.error(t("meetings.toast.rsvpFailed"), t("meetings.toast.rsvpFailedDesc"));
     } finally {
       setActionLoading(false);
     }

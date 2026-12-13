@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { Modal } from "@/components/ui/modal";
@@ -26,6 +28,7 @@ import {
   Bell,
   BellOff,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
 
 interface UserDetailsModalProps {
   user: User | null;
@@ -48,6 +51,7 @@ export function UserDetailsModal({
   onToggleStatus,
   onToggleBookingAccess,
 }: UserDetailsModalProps) {
+  const { t } = useLanguage();
   const [userMeetings, setUserMeetings] = useState<Meeting[]>([]);
   const [loadingMeetings, setLoadingMeetings] = useState(false);
 
@@ -67,10 +71,10 @@ export function UserDetailsModal({
   if (!user) return null;
 
   const dept = departments.find((d) => d.departmentId === user.departmentId);
-  const departmentName = dept?.name || user.departmentName || "Unassigned";
+  const departmentName = dept?.name || user.departmentName || t("b3.ops.hk.unassigned");
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="User Profile Details">
+    <Modal isOpen={isOpen} onClose={onClose} title={t("b3.users.details.title")}>
       <div className="space-y-4">
         {/* Header Profile Card with Avatar */}
         <div className="flex items-center gap-3.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
@@ -100,7 +104,7 @@ export function UserDetailsModal({
           <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-1">
             <span className="text-[11px] font-semibold text-slate-400 flex items-center gap-1.5">
               <UserIcon className="w-3.5 h-3.5 text-indigo-500" />
-              User ID
+              {t("b3.users.userId")}
             </span>
             <p className="font-bold text-slate-800">#{user.userId}</p>
           </div>
@@ -108,17 +112,17 @@ export function UserDetailsModal({
           <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-1">
             <span className="text-[11px] font-semibold text-slate-400 flex items-center gap-1.5">
               <Shield className="w-3.5 h-3.5 text-indigo-500" />
-              System Role
+              {t("b3.users.details.systemRole")}
             </span>
-            <p className="font-bold text-slate-800">{user.role}</p>
+            <p className="font-bold text-slate-800">{t(`role.${user.role}`, user.role)}</p>
           </div>
 
           <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-1">
             <span className="text-[11px] font-semibold text-slate-400 flex items-center gap-1.5">
               <Briefcase className="w-3.5 h-3.5 text-indigo-500" />
-              Job Title / Designation
+              {t("b3.users.details.jobTitle")}
             </span>
-            <p className="font-bold text-slate-800 truncate" title={user.jobTitle || "Not Specified"}>
+            <p className="font-bold text-slate-800 truncate" title={user.jobTitle || t("b3.users.details.notSpecified")}>
               {user.jobTitle || "—"}
             </p>
           </div>
@@ -126,7 +130,7 @@ export function UserDetailsModal({
           <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-1">
             <span className="text-[11px] font-semibold text-slate-400 flex items-center gap-1.5">
               <Building className="w-3.5 h-3.5 text-indigo-500" />
-              Assigned Department
+              {t("b3.users.details.assignedDept")}
             </span>
             <p className="font-bold text-slate-800 truncate">{departmentName}</p>
           </div>
@@ -134,7 +138,7 @@ export function UserDetailsModal({
           <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-1">
             <span className="text-[11px] font-semibold text-slate-400 flex items-center gap-1.5">
               <Phone className="w-3.5 h-3.5 text-indigo-500" />
-              Phone / Mobile
+              {t("b3.users.details.phoneMobile")}
             </span>
             <p className="font-bold text-slate-800 font-mono text-[11px]">
               {user.phone || "—"}
@@ -144,7 +148,7 @@ export function UserDetailsModal({
           <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-1">
             <span className="text-[11px] font-semibold text-slate-400 flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5 text-indigo-500" />
-              Date Joined
+              {t("b3.users.dateJoined")}
             </span>
             <p className="font-bold text-slate-800 text-[11px]">
               {user.createdAt
@@ -164,14 +168,14 @@ export function UserDetailsModal({
               ) : (
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
               )}
-              Account Status
+              {t("b3.users.accountStatus")}
             </span>
             <p
               className={`font-bold capitalize ${
                 user.status === "SUSPENDED" ? "text-rose-600" : "text-emerald-600"
               }`}
             >
-              {user.status || "ACTIVE"}
+              {t(`status.${user.status || "ACTIVE"}`, user.status || "ACTIVE")}
             </p>
           </div>
 
@@ -179,7 +183,7 @@ export function UserDetailsModal({
           <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-1">
             <span className="text-[11px] font-semibold text-slate-400 flex items-center gap-1.5">
               <Send className="w-3.5 h-3.5 text-sky-500" />
-              Telegram Alerts
+              {t("b3.users.telegramAlerts")}
             </span>
             {user.telegramUsername ? (
               <div className="flex items-center gap-2">
@@ -192,7 +196,7 @@ export function UserDetailsModal({
                   @{user.telegramUsername.replace("@", "")}
                 </a>
                 <span className="text-[10px] text-slate-400">
-                  ({user.telegramNotificationsEnabled ? `${user.telegramReminderMinutes || 10}m before` : "Disabled"})
+                  ({user.telegramNotificationsEnabled ? t("b3.users.minsBefore", { mins: user.telegramReminderMinutes || 10 }) : t("common.disabled")})
                 </span>
               </div>
             ) : user.telegramChatId ? (
@@ -200,7 +204,7 @@ export function UserDetailsModal({
                 ID: {user.telegramChatId}
               </p>
             ) : (
-              <p className="text-slate-400 italic text-[11px]">Not linked</p>
+              <p className="text-slate-400 italic text-[11px]">{t("b3.users.notLinked")}</p>
             )}
           </div>
 
@@ -213,7 +217,7 @@ export function UserDetailsModal({
                 ) : (
                   <CalendarCheck className="w-3.5 h-3.5 text-indigo-500" />
                 )}
-                Booking Privilege (Probation / Full Access)
+                {t("b3.users.details.bookingPrivilegeTitle")}
               </span>
               {isAdmin && onToggleBookingAccess && (
                 <button
@@ -226,15 +230,15 @@ export function UserDetailsModal({
                   }`}
                 >
                   {user.bookingAccess === "VIEW_ONLY"
-                    ? "Grant Full Access (Passed Probation)"
-                    : "Set to View Only (Probation Staff)"}
+                    ? t("b3.users.grantFullAccess")
+                    : t("b3.users.restrictViewOnly")}
                 </button>
               )}
             </div>
             <p className="font-bold text-slate-800 text-xs">
               {user.bookingAccess === "VIEW_ONLY"
-                ? "View Only (Probation staff / restricted from making new reservations)"
-                : "Full Access (Can create room bookings and request equipment)"}
+                ? t("b3.users.details.viewOnlySummary")
+                : t("b3.users.details.fullAccessSummary")}
             </p>
           </div>
         </div>
@@ -244,17 +248,17 @@ export function UserDetailsModal({
           <div className="flex items-center justify-between">
             <span className="font-bold text-slate-800 flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5 text-indigo-600" />
-              Organized Meetings
+              {t("b3.users.details.organizedMeetings")}
             </span>
             <span className="text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full">
-              {loadingMeetings ? "..." : `${userMeetings.length} Meetings`}
+              {loadingMeetings ? "..." : t("b3.users.details.meetingsCount", { count: userMeetings.length })}
             </span>
           </div>
 
           {loadingMeetings ? (
-            <p className="text-[11px] text-slate-400 py-1">Loading meeting history...</p>
+            <p className="text-[11px] text-slate-400 py-1">{t("b3.users.details.loadingMeetings")}</p>
           ) : userMeetings.length === 0 ? (
-            <p className="text-[11px] text-slate-400 py-1">No organized meetings on record.</p>
+            <p className="text-[11px] text-slate-400 py-1">{t("b3.users.details.noMeetings")}</p>
           ) : (
             <div className="space-y-1.5 max-h-32 overflow-y-auto pr-1">
               {userMeetings.slice(0, 4).map((m) => (
@@ -279,7 +283,7 @@ export function UserDetailsModal({
               href="/portal"
               className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 transition-colors"
             >
-              <span>Schedule New Meeting in Portal</span>
+              <span>{t("b3.users.details.scheduleInPortal")}</span>
               <ExternalLink className="w-3 h-3" />
             </Link>
           </div>
@@ -302,14 +306,14 @@ export function UserDetailsModal({
                     : "text-rose-700 hover:bg-rose-50 border-rose-200"
                 }
               >
-                {user.status === "SUSPENDED" ? "Activate Account" : "Suspend Account"}
+                {user.status === "SUSPENDED" ? t("b3.users.activateAccount") : t("b3.users.suspendAccount")}
               </Button>
             )}
           </div>
 
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={onClose}>
-              Close
+              {t("common.close")}
             </Button>
             {isAdmin && onEdit && (
               <Button
@@ -321,7 +325,7 @@ export function UserDetailsModal({
                 }}
                 leftIcon={<Edit3 className="w-3.5 h-3.5" />}
               >
-                Edit User
+                {t("b3.users.editUser")}
               </Button>
             )}
           </div>

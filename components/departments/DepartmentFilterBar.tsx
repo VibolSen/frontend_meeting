@@ -1,3 +1,5 @@
+"use client";
+
 import React from "react";
 import {
   Search,
@@ -11,6 +13,7 @@ import {
 } from "lucide-react";
 import { RiFileExcel2Line } from "react-icons/ri";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/lib/i18n";
 
 export type DepartmentSortField = "name" | "members" | "id";
 export type SortOrder = "asc" | "desc";
@@ -45,6 +48,7 @@ export function DepartmentFilterBar({
   onViewModeChange,
   onExportExcel,
 }: DepartmentFilterBarProps) {
+  const { t } = useLanguage();
   return (
     <div className="space-y-1.5">
       {/* Main Filter & Sort Controls Card */}
@@ -56,7 +60,7 @@ export function DepartmentFilterBar({
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search departments by name or description..."
+            placeholder={t("b3.depts.filter.searchPlaceholder")}
             className="w-full pl-10 pr-9 py-2 text-xs bg-slate-50/80 border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500 focus:bg-white text-slate-900 transition-colors"
           />
           {searchQuery && (
@@ -64,7 +68,7 @@ export function DepartmentFilterBar({
               type="button"
               onClick={() => onSearchChange("")}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded cursor-pointer transition-colors"
-              title="Clear search"
+              title={t("b3.shared.clearSearch")}
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -79,17 +83,17 @@ export function DepartmentFilterBar({
             <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-slate-700 h-8">
               <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
               <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider hidden sm:inline">
-                Sort:
+                {t("b3.shared.sort")}:
               </span>
               <select
                 value={sortBy}
                 onChange={(e) => onSortByChange(e.target.value as DepartmentSortField)}
                 className="text-xs bg-transparent focus:outline-none font-semibold text-slate-800 cursor-pointer pr-1"
-                title="Sort by Field"
+                title={t("b3.shared.sortByField")}
               >
-                <option value="name">Name</option>
-                <option value="members">Member Count</option>
-                <option value="id">Department ID</option>
+                <option value="name">{t("b3.shared.name")}</option>
+                <option value="members">{t("b3.depts.filter.memberCount")}</option>
+                <option value="id">{t("b3.depts.filter.deptId")}</option>
               </select>
             </div>
 
@@ -106,10 +110,12 @@ export function DepartmentFilterBar({
                   <ArrowDown className="w-3.5 h-3.5 text-indigo-600" />
                 )
               }
-              title={`Sort Order: ${sortOrder === "asc" ? "Ascending (A-Z / Low-High)" : "Descending (Z-A / High-Low)"}`}
+              title={t("b3.shared.sortOrderTitle", {
+                order: sortOrder === "asc" ? t("b3.shared.ascending") : t("b3.shared.descending"),
+              })}
               className="text-[11px] font-semibold text-slate-700 px-2.5 h-8"
             >
-              {sortOrder === "asc" ? "Asc" : "Desc"}
+              {sortOrder === "asc" ? t("b3.shared.asc") : t("b3.shared.desc")}
             </Button>
           </div>
 
@@ -123,10 +129,10 @@ export function DepartmentFilterBar({
                 size="sm"
                 onClick={onExportExcel}
                 leftIcon={<RiFileExcel2Line className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
-                title="Export filtered departments to Excel (.xlsx)"
+                title={t("b3.shared.exportFilteredTooltip")}
                 className="text-[11px] font-semibold text-slate-700 px-2.5 h-8 hover:text-emerald-700 hover:border-emerald-200"
               >
-                Export
+                {t("common.export")}
               </Button>
             )}
 
@@ -140,7 +146,7 @@ export function DepartmentFilterBar({
                     ? "bg-white text-indigo-600 shadow-xs"
                     : "text-slate-400 hover:text-slate-700"
                 }`}
-                title="Table View"
+                title={t("b3.shared.tableView")}
               >
                 <List className="w-3.5 h-3.5" />
               </button>
@@ -152,7 +158,7 @@ export function DepartmentFilterBar({
                     ? "bg-white text-indigo-600 shadow-xs"
                     : "text-slate-400 hover:text-slate-700"
                 }`}
-                title="Card Grid View"
+                title={t("b3.shared.cardGridView")}
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
               </button>
@@ -167,9 +173,9 @@ export function DepartmentFilterBar({
                 onClick={onResetFilters}
                 leftIcon={<RotateCcw className="w-3.5 h-3.5 text-rose-600" />}
                 className="text-[11px] font-bold text-rose-700 bg-rose-50/60 hover:bg-rose-100/80 border-rose-200 px-2.5 h-8"
-                title="Reset search and sorting"
+                title={t("b3.shared.resetTooltip")}
               >
-                Reset
+                {t("common.reset")}
               </Button>
             )}
           </div>
@@ -180,13 +186,12 @@ export function DepartmentFilterBar({
       <div className="flex items-center justify-between text-xs px-1 text-slate-500">
         <div className="flex items-center gap-1.5 flex-wrap">
           <span className="text-[11px] font-medium text-slate-400">
-            Found <strong className="text-slate-700">{totalResults}</strong>{" "}
-            {totalResults === 1 ? "department" : "departments"}
+            {t("b3.depts.filter.foundCount", { count: totalResults })}
           </span>
 
           {searchQuery && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-              Keyword: "{searchQuery}"
+              {t("b3.shared.keyword", { q: searchQuery })}
               <button
                 type="button"
                 onClick={() => onSearchChange("")}
@@ -199,8 +204,15 @@ export function DepartmentFilterBar({
         </div>
 
         <div className="text-[11px] text-slate-400 hidden sm:block">
-          Sorted by <span className="font-semibold text-slate-600 capitalize">{sortBy}</span> (
-          {sortOrder === "asc" ? "Asc" : "Desc"})
+          {t("b3.shared.sortedBy", {
+            field:
+              sortBy === "name"
+                ? t("b3.shared.name")
+                : sortBy === "members"
+                ? t("b3.depts.filter.memberCount")
+                : t("b3.depts.filter.deptId"),
+            order: sortOrder === "asc" ? t("b3.shared.asc") : t("b3.shared.desc"),
+          })}
         </div>
       </div>
     </div>

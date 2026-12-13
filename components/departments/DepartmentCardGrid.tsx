@@ -1,8 +1,11 @@
+"use client";
+
 import React from "react";
 import { Building, Users, Eye, Pencil, Trash2 } from "lucide-react";
 import { Department, User } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/users/UserAvatar";
+import { useLanguage } from "@/lib/i18n";
 
 interface DepartmentCardGridProps {
   departments: Department[];
@@ -29,11 +32,12 @@ export function DepartmentCardGrid({
   onEditDepartment,
   onDeleteDepartment,
 }: DepartmentCardGridProps) {
+  const { t } = useLanguage();
   if (loading) {
     return (
       <div className="p-12 text-center text-slate-400">
         <div className="w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-        <span className="text-xs">Loading departments directory...</span>
+        <span className="text-xs">{t("b3.depts.loading")}</span>
       </div>
     );
   }
@@ -42,9 +46,9 @@ export function DepartmentCardGrid({
     return (
       <div className="p-12 text-center bg-white rounded-xl border border-slate-200 shadow-xs">
         <Building className="w-10 h-10 text-slate-300 mx-auto mb-2 stroke-[1.5]" />
-        <h3 className="text-sm font-semibold text-slate-800">No departments found</h3>
+        <h3 className="text-sm font-semibold text-slate-800">{t("b3.depts.empty.title")}</h3>
         <p className="text-xs text-slate-400 mt-0.5">
-          Try adjusting your search criteria or create a new department.
+          {t("b3.depts.empty.subtitle")}
         </p>
       </div>
     );
@@ -83,7 +87,7 @@ export function DepartmentCardGrid({
                 </div>
                 <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-full">
                   <Users className="w-3 h-3 text-indigo-600" />
-                  {deptUsers.length} {deptUsers.length === 1 ? "Member" : "Members"}
+                  {t("b3.depts.membersCount", { count: deptUsers.length })}
                 </span>
               </div>
 
@@ -104,7 +108,7 @@ export function DepartmentCardGrid({
                     {d.name}
                   </h4>
                   <p className="text-xs text-slate-500 line-clamp-2 mt-0.5">
-                    {d.description || "No description provided."}
+                    {d.description || t("b3.depts.noDescription")}
                   </p>
                 </div>
               </div>
@@ -132,7 +136,7 @@ export function DepartmentCardGrid({
                     )}
                   </div>
                 ) : (
-                  <span className="text-[11px] text-slate-400 italic">No assigned staff</span>
+                  <span className="text-[11px] text-slate-400 italic">{t("b3.depts.noAssignedStaff")}</span>
                 )}
               </div>
 
@@ -143,7 +147,7 @@ export function DepartmentCardGrid({
                   variant="ghost"
                   size="icon-sm"
                   onClick={() => onViewDepartment(d)}
-                  title="View Details & Members"
+                  title={t("b3.depts.viewDetailsMembers")}
                   className="text-slate-400 hover:text-indigo-600 hover:bg-indigo-50"
                 >
                   <Eye className="w-3.5 h-3.5" />
@@ -156,7 +160,7 @@ export function DepartmentCardGrid({
                     size="icon-sm"
                     onClick={() => onEditDepartment(d)}
                     disabled={actionLoading}
-                    title="Edit Department"
+                    title={t("b3.depts.editDept")}
                     className="text-slate-400 hover:text-amber-600 hover:bg-amber-50"
                   >
                     <Pencil className="w-3.5 h-3.5" />
@@ -170,7 +174,7 @@ export function DepartmentCardGrid({
                     size="icon-sm"
                     onClick={() => onDeleteDepartment(d.departmentId, d.name)}
                     disabled={actionLoading}
-                    title="Delete Department"
+                    title={t("b3.depts.deleteDept")}
                     className="text-slate-400 hover:text-rose-600 hover:bg-rose-50"
                   >
                     <Trash2 className="w-3.5 h-3.5" />

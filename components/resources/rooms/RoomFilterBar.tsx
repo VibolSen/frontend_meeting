@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { RiFileExcel2Line } from "react-icons/ri";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/lib/i18n";
 import {
   RoomSortField,
   SortOrder,
@@ -57,6 +58,7 @@ export function RoomFilterBar({
   totalResults,
   onExportExcel,
 }: RoomFilterBarProps) {
+  const { t } = useLanguage();
   return (
     <div className="p-3.5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
       {/* ROW 1: Search Bar (Full Width) */}
@@ -64,7 +66,7 @@ export function RoomFilterBar({
         <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
         <input
           type="text"
-          placeholder="Search rooms by name, floor, or location (e.g., Boardroom, Floor 4, West Wing)..."
+          placeholder={t("b3.rooms.filter.searchPlaceholder")}
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           className="w-full pl-10 pr-9 py-2 rounded-xl bg-slate-50/80 border border-slate-200 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:bg-white transition-all shadow-inner"
@@ -74,7 +76,7 @@ export function RoomFilterBar({
             type="button"
             onClick={() => onSearchChange("")}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded-full hover:bg-slate-200 cursor-pointer"
-            title="Clear search"
+            title={t("b3.shared.clearSearch")}
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -87,46 +89,46 @@ export function RoomFilterBar({
         <div className="flex flex-wrap items-center gap-2">
           {/* Status Filter */}
           <div className="flex items-center gap-1.5 text-xs text-slate-600 bg-slate-50 px-2.5 py-1 rounded-xl border border-slate-200/80 h-8">
-            <span className="font-semibold text-slate-500 text-[11px]">Status:</span>
+            <span className="font-semibold text-slate-500 text-[11px]">{t("common.status")}:</span>
             <select
               value={statusFilter}
               onChange={(e) => onStatusFilterChange(e.target.value as RoomStatusFilter)}
               className="bg-transparent font-semibold text-slate-700 focus:outline-none cursor-pointer text-xs"
             >
-              <option value="ALL">All Statuses</option>
-              <option value="ACTIVE">Available / Active</option>
-              <option value="UNDER_MAINTENANCE">Under Maintenance</option>
-              <option value="INACTIVE">Inactive</option>
+              <option value="ALL">{t("b3.shared.allStatuses")}</option>
+              <option value="ACTIVE">{t("b3.rooms.filter.availableActive")}</option>
+              <option value="UNDER_MAINTENANCE">{t("status.UNDER_MAINTENANCE")}</option>
+              <option value="INACTIVE">{t("common.inactive")}</option>
             </select>
           </div>
 
           {/* Capacity Filter */}
           <div className="flex items-center gap-1.5 text-xs text-slate-600 bg-slate-50 px-2.5 py-1 rounded-xl border border-slate-200/80 h-8">
-            <span className="font-semibold text-slate-500 text-[11px]">Capacity:</span>
+            <span className="font-semibold text-slate-500 text-[11px]">{t("b3.rooms.capacity")}:</span>
             <select
               value={capacityFilter}
               onChange={(e) => onCapacityFilterChange(e.target.value as RoomCapacityFilter)}
               className="bg-transparent font-semibold text-slate-700 focus:outline-none cursor-pointer text-xs"
             >
-              <option value="ALL">All Sizes</option>
-              <option value="SMALL">Small (1 - 10)</option>
-              <option value="MEDIUM">Medium (11 - 20)</option>
-              <option value="LARGE">Large / Boardroom (21+)</option>
+              <option value="ALL">{t("b3.rooms.filter.allSizes")}</option>
+              <option value="SMALL">{t("b3.rooms.filter.small")}</option>
+              <option value="MEDIUM">{t("b3.rooms.filter.medium")}</option>
+              <option value="LARGE">{t("b3.rooms.filter.large")}</option>
             </select>
           </div>
 
           {/* Sort By Dropdown */}
           <div className="flex items-center gap-1.5 text-xs text-slate-600 bg-slate-50 px-2.5 py-1 rounded-xl border border-slate-200/80 h-8">
-            <span className="font-semibold text-slate-500 text-[11px]">Sort:</span>
+            <span className="font-semibold text-slate-500 text-[11px]">{t("b3.shared.sort")}:</span>
             <select
               value={sortBy}
               onChange={(e) => onSortByChange(e.target.value as RoomSortField)}
               className="bg-transparent font-semibold text-slate-700 focus:outline-none cursor-pointer text-xs"
             >
-              <option value="name">Room Name</option>
-              <option value="location">Location / Floor</option>
-              <option value="capacity">Capacity</option>
-              <option value="status">Status</option>
+              <option value="name">{t("b3.rooms.roomName")}</option>
+              <option value="location">{t("b3.rooms.locationFloor")}</option>
+              <option value="capacity">{t("b3.rooms.capacity")}</option>
+              <option value="status">{t("common.status")}</option>
             </select>
           </div>
 
@@ -143,10 +145,12 @@ export function RoomFilterBar({
                 <ArrowDown className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
               )
             }
-            title={`Sort Order: ${sortOrder === "asc" ? "Ascending" : "Descending"}`}
+            title={t("b3.shared.sortOrderTitle", {
+              order: sortOrder === "asc" ? t("b3.shared.ascending") : t("b3.shared.descending"),
+            })}
             className="text-[11px] font-semibold text-slate-700 px-2.5 h-8"
           >
-            {sortOrder === "asc" ? "Asc" : "Desc"}
+            {sortOrder === "asc" ? t("b3.shared.asc") : t("b3.shared.desc")}
           </Button>
 
           {/* Reset Filters */}
@@ -159,7 +163,7 @@ export function RoomFilterBar({
               leftIcon={<RotateCcw className="w-3.5 h-3.5 text-rose-500 shrink-0" />}
               className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2.5 h-8"
             >
-              Reset
+              {t("common.reset")}
             </Button>
           )}
         </div>
@@ -167,7 +171,7 @@ export function RoomFilterBar({
         {/* Right Side: Total Matching, View Mode Toggle, Excel Export */}
         <div className="flex items-center gap-2 ml-auto">
           <span className="text-xs text-slate-500 hidden md:inline font-mono">
-            {totalResults} {totalResults === 1 ? "room" : "rooms"} found
+            {t("b3.rooms.filter.foundCount", { count: totalResults })}
           </span>
 
           {/* Excel Export Button */}
@@ -178,9 +182,9 @@ export function RoomFilterBar({
             onClick={onExportExcel}
             leftIcon={<RiFileExcel2Line className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
             className="text-[11px] font-semibold text-slate-700 px-2.5 h-8 hover:text-emerald-700 hover:border-emerald-200"
-            title="Export filtered list to Excel (.xlsx)"
+            title={t("b3.shared.exportFilteredTooltip")}
           >
-            Export
+            {t("common.export")}
           </Button>
 
           {/* View Mode Toggle: Table / Grid */}
@@ -193,7 +197,7 @@ export function RoomFilterBar({
                   ? "bg-white text-indigo-600 shadow-xs font-semibold"
                   : "text-slate-400 hover:text-slate-700"
               }`}
-              title="Table View"
+              title={t("b3.shared.tableView")}
             >
               <TableIcon className="w-3.5 h-3.5" />
             </button>
@@ -205,7 +209,7 @@ export function RoomFilterBar({
                   ? "bg-white text-indigo-600 shadow-xs font-semibold"
                   : "text-slate-400 hover:text-slate-700"
               }`}
-              title="Card Grid View"
+              title={t("b3.shared.cardGridView")}
             >
               <LayoutGrid className="w-3.5 h-3.5" />
             </button>

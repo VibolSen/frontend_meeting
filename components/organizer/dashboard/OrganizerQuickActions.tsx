@@ -9,16 +9,18 @@ import {
   Briefcase,
   ArrowUpRight,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
 
 interface OrganizerQuickActionsProps {
   onOpenBooking?: () => void;
 }
 
 export function OrganizerQuickActions({ onOpenBooking }: OrganizerQuickActionsProps) {
+  const { t } = useLanguage();
   const actions = [
     {
-      title: "Book Meeting",
-      description: "Reserve room, equipment & staff with live conflict check",
+      title: t("orgDash.qa.bookMeeting"),
+      description: t("orgDash.qa.bookMeetingDesc"),
       href: "/organizer/book-meeting",
       isBookingAction: true,
       icon: <CalendarPlus className="w-5 h-5 text-indigo-600" />,
@@ -26,24 +28,24 @@ export function OrganizerQuickActions({ onOpenBooking }: OrganizerQuickActionsPr
       accent: "hover:border-indigo-300",
     },
     {
-      title: "Room Schedule",
-      description: "Visual time-block room availability and calendar",
+      title: t("nav.roomSchedule"),
+      description: t("orgDash.qa.roomScheduleDesc"),
       href: "/organizer/room-schedule",
       icon: <CalendarDays className="w-5 h-5 text-indigo-600" />,
       bg: "bg-indigo-50 text-indigo-700 border-indigo-100",
       accent: "hover:border-indigo-300",
     },
     {
-      title: "My Invitations",
-      description: "Review meeting invitations and submit your RSVP",
+      title: t("nav.myInvitations"),
+      description: t("orgDash.qa.myInvitationsDesc"),
       href: "/organizer/my-invitations",
       icon: <MailCheck className="w-5 h-5 text-blue-600" />,
       bg: "bg-blue-50 text-blue-700 border-blue-100",
       accent: "hover:border-blue-300",
     },
     {
-      title: "Organized Meetings",
-      description: "Manage, reschedule or cancel meetings you coordinate",
+      title: t("orgDash.qa.organizedMeetings"),
+      description: t("orgDash.qa.organizedMeetingsDesc"),
       href: "/organizer/my-meetings",
       icon: <Briefcase className="w-5 h-5 text-amber-600" />,
       bg: "bg-amber-50 text-amber-700 border-amber-100",
@@ -54,9 +56,9 @@ export function OrganizerQuickActions({ onOpenBooking }: OrganizerQuickActionsPr
   return (
     <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
       <div className="mb-4">
-        <h3 className="text-sm font-bold text-slate-900">Quick Actions</h3>
+        <h3 className="text-sm font-bold text-slate-900">{t("orgDash.qa.title")}</h3>
         <p className="text-xs text-slate-500 mt-0.5">
-          Frequent workflows and meeting coordination tools
+          {t("orgDash.qa.subtitle")}
         </p>
       </div>
 

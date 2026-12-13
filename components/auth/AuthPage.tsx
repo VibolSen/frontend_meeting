@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useAuth } from "@/lib/auth";
+import { useLanguage } from "@/lib/i18n";
 import { UserRole } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/Toast";
@@ -33,6 +34,7 @@ export function AuthPage({ initialMode = "signin" }: AuthPageProps) {
   const returnUrl = searchParams.get("returnUrl");
   const isLogout = searchParams.get("logout") === "true";
   const toast = useToast();
+  const { lang, setLang, t } = useLanguage();
   const { login, logout, user: currentUser, initialized } = useAuth();
   const showDemoPresets =
     process.env.NODE_ENV === "development" ||
@@ -97,11 +99,17 @@ export function AuthPage({ initialMode = "signin" }: AuthPageProps) {
         email: signInEmail.trim(),
         password: signInPassword,
       });
-      toast.success("Welcome Back", `Signed in as ${loggedUser.name} (${loggedUser.role})`);
+      toast.success(
+        t("auth.welcomeBack"),
+        t("auth.signedInAs", {
+          name: loggedUser.name,
+          role: t(`role.${loggedUser.role}`, loggedUser.role),
+        })
+      );
       handleRedirect(loggedUser.role);
     } catch (err: any) {
-      setErrorMsg(err?.message || "Invalid email or password");
-      toast.error("Authentication Failed", err?.message || "Invalid credentials");
+      setErrorMsg(err?.message || t("auth.invalidCredentials"));
+      toast.error(t("auth.authFailed"), err?.message || t("auth.invalidCredentials"));
     } finally {
       setLoading(false);
     }
@@ -234,7 +242,7 @@ export function AuthPage({ initialMode = "signin" }: AuthPageProps) {
                   v1.5.0
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">Corporate Staff Access Gateway</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">{t("auth.gatewaySubtitle")}</p>
             </div>
           </Link>
 
@@ -243,9 +251,38 @@ export function AuthPage({ initialMode = "signin" }: AuthPageProps) {
             {/* Live Security & Gateway Telemetry */}
             <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300 text-xs font-semibold">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span>System Operational</span>
+              <span>{t("auth.systemOperational")}</span>
               <span className="text-emerald-300 dark:text-emerald-700">•</span>
-              <span className="font-mono text-[10px] text-emerald-600 dark:text-emerald-400">SSL Active</span>
+              <span className="font-mono text-[10px] text-emerald-600 dark:text-emerald-400">{t("auth.sslActive")}</span>
+            </div>
+
+            {/* Bilingual Language Switcher (EN / ខ្មែរ) */}
+            <div
+              className="flex items-center rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-0.5 shadow-xs"
+              title="Switch Language / ប្តូរភាសា"
+            >
+              <button
+                type="button"
+                onClick={() => setLang("en")}
+                className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                  lang === "en"
+                    ? "bg-indigo-600 text-white shadow-2xs"
+                    : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLang("km")}
+                className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                  lang === "km"
+                    ? "bg-indigo-600 text-white shadow-2xs"
+                    : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                }`}
+              >
+                ខ្មែរ
+              </button>
             </div>
 
             {/* Dark / Light Theme Switcher */}
@@ -256,7 +293,7 @@ export function AuthPage({ initialMode = "signin" }: AuthPageProps) {
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white/80 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700 hover:border-slate-300 shadow-2xs transition-all active:scale-95"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Launchpad</span>
+              <span>{t("auth.backToLaunchpad")}</span>
             </Link>
           </div>
         </div>
@@ -273,13 +310,13 @@ export function AuthPage({ initialMode = "signin" }: AuthPageProps) {
             <div className="text-center space-y-2">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50/90 dark:bg-indigo-950/60 border border-indigo-200/90 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-300 text-xs font-semibold">
                 <Lock className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                <span>Spring Security & JWT Protected</span>
+                <span>{t("auth.securityBadge")}</span>
               </div>
               <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                Sign In to Your Workspace
+                {t("auth.signInTitle")}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Enter your registered corporate credentials to access your role workspace.
+                {t("auth.signInSubtitle")}
               </p>
             </div>
 
@@ -295,7 +332,7 @@ export function AuthPage({ initialMode = "signin" }: AuthPageProps) {
             <form onSubmit={handleSignIn} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Work Email
+                  {t("auth.workEmail")}
                 </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -304,7 +341,7 @@ export function AuthPage({ initialMode = "signin" }: AuthPageProps) {
                     required
                     value={signInEmail}
                     onChange={(e) => setSignInEmail(e.target.value)}
-                    placeholder="admin@meeting.com or user@company.com"
+                    placeholder={t("auth.emailPlaceholder")}
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 text-xs text-slate-900 dark:text-white bg-white/90 dark:bg-slate-800/90 placeholder:text-slate-400 outline-none transition-all shadow-2xs"
                   />
                 </div>
@@ -312,7 +349,7 @@ export function AuthPage({ initialMode = "signin" }: AuthPageProps) {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Password
+                  {t("auth.password")}
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -340,17 +377,17 @@ export function AuthPage({ initialMode = "signin" }: AuthPageProps) {
                 className="w-full py-2.5 text-xs font-bold shadow-md shadow-indigo-600/25 bg-linear-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white rounded-xl active:scale-[0.99] transition-all"
                 isLoading={loading}
               >
-                Sign In to Workspace
+                {t("auth.signInBtn")}
               </Button>
 
               {/* Internal Company Notice */}
               <div className="p-3 rounded-2xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-750 text-center">
                 <div className="flex items-center justify-center gap-1.5 text-slate-600 dark:text-slate-300 text-xs font-semibold mb-0.5">
                   <Building2 className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Company Internal System</span>
+                  <span>{t("auth.internalTitle")}</span>
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Accounts are provisioned by System Administrators. If you need access, please contact your administrator.
+                  {t("auth.internalDesc")}
                 </p>
               </div>
 
@@ -358,7 +395,7 @@ export function AuthPage({ initialMode = "signin" }: AuthPageProps) {
               {showDemoPresets && (
               <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
                 <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider text-center">
-                  Quick Role Sign In Presets (Dev Only)
+                  {t("auth.quickPresets")}
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <button
@@ -367,7 +404,7 @@ export function AuthPage({ initialMode = "signin" }: AuthPageProps) {
                     className="p-2.5 rounded-xl border border-indigo-200/90 dark:border-indigo-900/60 bg-indigo-50/70 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-left transition-colors cursor-pointer group"
                   >
                     <span className="block text-[10px] font-bold text-indigo-700 dark:text-indigo-300 uppercase">
-                      Admin
+                      {t("auth.presetAdmin")}
                     </span>
                     <span className="block text-[10px] text-slate-600 dark:text-slate-400 truncate">Vibol SEN</span>
                   </button>
@@ -378,7 +415,7 @@ export function AuthPage({ initialMode = "signin" }: AuthPageProps) {
                     className="p-2.5 rounded-xl border border-emerald-200/90 dark:border-emerald-900/60 bg-emerald-50/70 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-left transition-colors cursor-pointer group"
                   >
                     <span className="block text-[10px] font-bold text-emerald-700 dark:text-emerald-300 uppercase">
-                      Organizer
+                      {t("auth.presetOrganizer")}
                     </span>
                     <span className="block text-[10px] text-slate-600 dark:text-slate-400 truncate">Organizer</span>
                   </button>
@@ -389,7 +426,7 @@ export function AuthPage({ initialMode = "signin" }: AuthPageProps) {
                     className="p-2.5 rounded-xl border border-amber-200/90 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-left transition-colors cursor-pointer group"
                   >
                     <span className="block text-[10px] font-bold text-amber-700 dark:text-amber-300 uppercase">
-                      Support
+                      {t("auth.presetSupport")}
                     </span>
                     <span className="block text-[10px] text-slate-600 dark:text-slate-400 truncate">John Miller</span>
                   </button>
@@ -400,7 +437,7 @@ export function AuthPage({ initialMode = "signin" }: AuthPageProps) {
                     className="p-2.5 rounded-xl border border-violet-200/90 dark:border-violet-900/60 bg-violet-50/70 dark:bg-violet-950/40 hover:bg-violet-100 dark:hover:bg-violet-900/60 text-left transition-colors cursor-pointer group"
                   >
                     <span className="block text-[10px] font-bold text-violet-700 dark:text-violet-300 uppercase">
-                      Employee
+                      {t("auth.presetEmployee")}
                     </span>
                     <span className="block text-[10px] text-slate-600 dark:text-slate-400 truncate">Alice J.</span>
                   </button>
@@ -414,9 +451,9 @@ export function AuthPage({ initialMode = "signin" }: AuthPageProps) {
 
       {/* Clean Glassmorphic Footer */}
       <footer className="relative z-10 border-t border-slate-200/70 dark:border-slate-800/70 bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl py-4 px-4 text-center text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-center gap-3">
-        <span>Meeting Management System • Enterprise Security & Token Authentication</span>
+        <span>{t("auth.footerText")}</span>
         <span className="text-slate-300 dark:text-slate-700">•</span>
-        <span className="font-mono text-[11px] text-indigo-600 dark:text-indigo-400">SSL / TLS 1.3 Active</span>
+        <span className="font-mono text-[11px] text-indigo-600 dark:text-indigo-400">{t("auth.sslTlsActive")}</span>
       </footer>
     </div>
   );

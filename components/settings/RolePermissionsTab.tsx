@@ -13,6 +13,7 @@ import {
   CalendarPlus,
 } from "lucide-react";
 import { SystemSettingItem } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n";
 
 interface RolePermissionsTabProps {
   systemSettings: Record<string, string>;
@@ -23,6 +24,7 @@ export function RolePermissionsTab({
   systemSettings,
   onSettingChange,
 }: RolePermissionsTabProps) {
+  const { t } = useLanguage();
   const getBool = (key: string, def = false) => {
     return systemSettings[key] === "true" || (systemSettings[key] === undefined && def);
   };
@@ -42,14 +44,14 @@ export function RolePermissionsTab({
         <div>
           <div className="flex items-center gap-2">
             <h4 className="text-xs font-bold text-slate-900">
-              Role Access & Permission Governance
+              {t("settings.perm.bannerTitle")}
             </h4>
             <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-indigo-600 text-white">
-              ADMIN CONTROL
+              {t("settings.perm.adminControl")}
             </span>
           </div>
           <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
-            Configure privileges dynamically from the UI. Changes apply immediately to backend API validations without touching code or redeploying services.
+            {t("settings.perm.bannerDesc")}
           </p>
         </div>
       </div>
@@ -62,14 +64,14 @@ export function RolePermissionsTab({
               EMP
             </div>
             <div>
-              <h4 className="text-xs font-bold text-slate-900">Employee Role Permissions</h4>
+              <h4 className="text-xs font-bold text-slate-900">{t("settings.perm.empTitle")}</h4>
               <p className="text-[11px] text-slate-500">
-                Governance rules applied to standard corporate employees
+                {t("settings.perm.empDesc")}
               </p>
             </div>
           </div>
           <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
-            EMPLOYEE
+            {t("role.EMPLOYEE")}
           </span>
         </div>
 
@@ -81,10 +83,10 @@ export function RolePermissionsTab({
                 <CalendarPlus className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
                 <div>
                   <label className="text-xs font-bold text-slate-900 block cursor-pointer">
-                    Allow Meeting Reservations
+                    {t("settings.perm.allowBookingTitle")}
                   </label>
                   <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
-                    When enabled, employees can book meeting rooms directly from their workspace portal.
+                    {t("settings.perm.allowBookingDesc")}
                   </p>
                 </div>
               </div>
@@ -109,11 +111,11 @@ export function RolePermissionsTab({
             <div className="flex items-center gap-1.5 text-[11px]">
               {getBool("role.employee.can_book", true) ? (
                 <span className="text-emerald-700 font-semibold flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Enabled (Employees can book)
+                  <CheckCircle2 className="w-3.5 h-3.5" /> {t("settings.perm.empCanBook")}
                 </span>
               ) : (
                 <span className="text-rose-600 font-semibold flex items-center gap-1">
-                  <Lock className="w-3.5 h-3.5" /> Restricted (Admin/Organizer only)
+                  <Lock className="w-3.5 h-3.5" /> {t("settings.perm.empRestricted")}
                 </span>
               )}
             </div>
@@ -126,10 +128,10 @@ export function RolePermissionsTab({
                 <Shield className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                 <div>
                   <label className="text-xs font-bold text-slate-900 block cursor-pointer">
-                    Mandatory Admin Approval
+                    {t("settings.perm.mandatoryApprovalTitle")}
                   </label>
                   <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
-                    If active, all employee bookings start in PENDING state and require administrator sign-off.
+                    {t("settings.perm.mandatoryApprovalDesc")}
                   </p>
                 </div>
               </div>
@@ -154,11 +156,11 @@ export function RolePermissionsTab({
             <div className="flex items-center gap-1.5 text-[11px]">
               {getBool("role.employee.require_approval", false) ? (
                 <span className="text-amber-700 font-semibold flex items-center gap-1">
-                  <AlertTriangle className="w-3.5 h-3.5" /> Approval Required for All Bookings
+                  <AlertTriangle className="w-3.5 h-3.5" /> {t("settings.perm.approvalAll")}
                 </span>
               ) : (
                 <span className="text-emerald-700 font-semibold flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Auto-Confirmed (Unless Boardroom)
+                  <CheckCircle2 className="w-3.5 h-3.5" /> {t("settings.perm.autoUnlessBoardroom")}
                 </span>
               )}
             </div>
@@ -171,10 +173,10 @@ export function RolePermissionsTab({
                 <Users className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
                 <div>
                   <label className="text-xs font-bold text-slate-900 block cursor-pointer">
-                    Cross-Department Invitations
+                    {t("settings.perm.crossDeptTitle")}
                   </label>
                   <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
-                    Allow employee bookers to invite attendees from other departments within the organization.
+                    {t("settings.perm.crossDeptDesc")}
                   </p>
                 </div>
               </div>
@@ -199,11 +201,11 @@ export function RolePermissionsTab({
             <div className="flex items-center gap-1.5 text-[11px]">
               {getBool("role.employee.can_invite_external", true) ? (
                 <span className="text-emerald-700 font-semibold flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Organization-wide Invitations
+                  <CheckCircle2 className="w-3.5 h-3.5" /> {t("settings.perm.orgWide")}
                 </span>
               ) : (
                 <span className="text-slate-500 font-semibold flex items-center gap-1">
-                  <Lock className="w-3.5 h-3.5" /> Same Department Only
+                  <Lock className="w-3.5 h-3.5" /> {t("settings.perm.sameDeptOnly")}
                 </span>
               )}
             </div>
@@ -216,10 +218,10 @@ export function RolePermissionsTab({
                 <Package className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
                 <div>
                   <label className="text-xs font-bold text-slate-900 block cursor-pointer">
-                    Equipment & Resource Requests
+                    {t("settings.perm.materialsTitle")}
                   </label>
                   <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
-                    Allow employees to request AV equipment, presentation clickers, and room supplies.
+                    {t("settings.perm.materialsDesc")}
                   </p>
                 </div>
               </div>
@@ -244,11 +246,11 @@ export function RolePermissionsTab({
             <div className="flex items-center gap-1.5 text-[11px]">
               {getBool("role.employee.can_request_materials", true) ? (
                 <span className="text-emerald-700 font-semibold flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Material Allocation Allowed
+                  <CheckCircle2 className="w-3.5 h-3.5" /> {t("settings.perm.materialsAllowed")}
                 </span>
               ) : (
                 <span className="text-slate-500 font-semibold flex items-center gap-1">
-                  <Lock className="w-3.5 h-3.5" /> Room Only (No Material Requests)
+                  <Lock className="w-3.5 h-3.5" /> {t("settings.perm.roomOnly")}
                 </span>
               )}
             </div>
@@ -264,14 +266,14 @@ export function RolePermissionsTab({
               ORG
             </div>
             <div>
-              <h4 className="text-xs font-bold text-slate-900">Organizer Role Permissions</h4>
+              <h4 className="text-xs font-bold text-slate-900">{t("settings.perm.orgTitle")}</h4>
               <p className="text-[11px] text-slate-500">
-                Governance rules applied to designated departmental organizers
+                {t("settings.perm.orgDesc")}
               </p>
             </div>
           </div>
           <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200">
-            ORGANIZER
+            {t("role.ORGANIZER")}
           </span>
         </div>
 
@@ -283,10 +285,10 @@ export function RolePermissionsTab({
                 <Shield className="w-4 h-4 text-purple-600 shrink-0 mt-0.5" />
                 <div>
                   <label className="text-xs font-bold text-slate-900 block cursor-pointer">
-                    Mandatory Sign-off for Organizers
+                    {t("settings.perm.orgApprovalTitle")}
                   </label>
                   <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
-                    Require administrator sign-off even for meetings scheduled by organizers.
+                    {t("settings.perm.orgApprovalDesc")}
                   </p>
                 </div>
               </div>
@@ -311,11 +313,11 @@ export function RolePermissionsTab({
             <div className="flex items-center gap-1.5 text-[11px]">
               {getBool("role.organizer.require_approval", false) ? (
                 <span className="text-amber-700 font-semibold flex items-center gap-1">
-                  <AlertTriangle className="w-3.5 h-3.5" /> Organizers Require Sign-off
+                  <AlertTriangle className="w-3.5 h-3.5" /> {t("settings.perm.orgRequireSignoff")}
                 </span>
               ) : (
                 <span className="text-emerald-700 font-semibold flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Instant Confirmation (Direct Approval)
+                  <CheckCircle2 className="w-3.5 h-3.5" /> {t("settings.perm.instantConfirm")}
                 </span>
               )}
             </div>

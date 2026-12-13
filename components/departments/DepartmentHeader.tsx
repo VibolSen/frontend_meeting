@@ -1,7 +1,10 @@
+"use client";
+
 import React from "react";
 import { Building, Plus, RefreshCw } from "lucide-react";
 import { RiFileExcel2Line } from "react-icons/ri";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/lib/i18n";
 
 interface DepartmentHeaderProps {
   isAdmin: boolean;
@@ -18,6 +21,7 @@ export function DepartmentHeader({
   onAddDepartment,
   onImportDepartments,
 }: DepartmentHeaderProps) {
+  const { t } = useLanguage();
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-gradient-to-r from-indigo-50/80 via-white to-slate-50 dark:from-slate-900/95 dark:via-[#111827] dark:to-slate-900/90 shadow-xs">
       <div>
@@ -26,11 +30,11 @@ export function DepartmentHeader({
             <Building className="w-4 h-4" />
           </span>
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-            Department Management
+            {t("nav.departments")}
           </h2>
         </div>
         <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Configure company divisions, functional teams, organizational structures, and staff allocations.
+          {t("b3.depts.header.subtitle")}
         </p>
       </div>
 
@@ -42,7 +46,7 @@ export function DepartmentHeader({
           isLoading={loading}
           leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
         >
-          Refresh
+          {t("common.refresh")}
         </Button>
 
         {isAdmin && onImportDepartments && (
@@ -51,9 +55,9 @@ export function DepartmentHeader({
             size="sm"
             onClick={onImportDepartments}
             leftIcon={<RiFileExcel2Line className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
-            title="Import departments from Excel or Google Sheets"
+            title={t("b3.depts.header.importTooltip")}
           >
-            Import
+            {t("common.import")}
           </Button>
         )}
 
@@ -64,7 +68,7 @@ export function DepartmentHeader({
             onClick={onAddDepartment}
             leftIcon={<Plus className="w-3.5 h-3.5" />}
           >
-            Add Department
+            {t("b3.depts.addDept")}
           </Button>
         )}
       </div>

@@ -6,6 +6,7 @@ import { api, Room, RoomStatus, User } from "@/lib/api";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/Toast";
 import { useAuth } from "@/lib/auth";
+import { useLanguage } from "@/lib/i18n";
 
 import {
   RoomHeader,
@@ -37,6 +38,7 @@ export function RoomManagementView({
   currentUser = null,
 }: RoomManagementViewProps = {}) {
   const toast = useToast();
+  const { t } = useLanguage();
   const { user: authUser } = useAuth();
   const effectiveUser = currentUser || authUser;
   const isAdmin = effectiveUser?.role === "ADMIN";
@@ -95,7 +97,7 @@ export function RoomManagementView({
       const data = await api.rooms.getAll();
       setRooms(data || []);
     } catch {
-      toast.error("Failed to load rooms", "Check backend connection.");
+      toast.error(t("b3.rooms.toast.loadFailedTitle"), t("b3.shared.checkBackend"));
     } finally {
       setLoading(false);
     }
@@ -197,7 +199,7 @@ export function RoomManagementView({
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name.trim() || !formData.location.trim()) {
-      toast.warning("Validation Error", "Please provide room name and location.");
+      toast.warning(t("b3.shared.validationError"), t("b3.rooms.toast.provideNameLoc"));
       return;
     }
 
@@ -217,7 +219,7 @@ export function RoomManagementView({
           brailleSignage: formData.brailleSignage,
           stepFreeAccess: formData.stepFreeAccess,
         });
-        toast.success("Room Updated", `${formData.name} saved successfully.`);
+        toast.success(t("b3.rooms.toast.updatedTitle"), t("b3.rooms.toast.updatedDesc", { name: formData.name }));
       } else {
         await api.rooms.create({
           name: formData.name,
@@ -232,12 +234,12 @@ export function RoomManagementView({
           brailleSignage: formData.brailleSignage,
           stepFreeAccess: formData.stepFreeAccess,
         });
-        toast.success("Room Created", `${formData.name} added to facilities.`);
+        toast.success(t("b3.rooms.toast.createdTitle"), t("b3.rooms.toast.createdDesc", { name: formData.name }));
       }
       setFormModalOpen(false);
       await loadRooms();
     } catch {
-      toast.error("Operation Failed", "Could not save room facility.");
+      toast.error(t("b3.shared.operationFailed"), t("b3.rooms.toast.saveFailedDesc"));
     } finally {
       setActionLoading(false);
     }
@@ -250,15 +252,18 @@ export function RoomManagementView({
     try {
       await api.rooms.update(room.roomId, { status: nextStatus });
       toast.success(
-        "Status Changed",
-        `${room.name} is now ${nextStatus === "ACTIVE" ? "Operational" : "Under Maintenance"}.`
+        t("b3.rooms.toast.statusChangedTitle"),
+        t("b3.rooms.toast.statusChangedDesc", {
+          name: room.name,
+          status: nextStatus === "ACTIVE" ? t("b3.rooms.operational") : t("status.UNDER_MAINTENANCE"),
+        })
       );
       if (selectedRoomForDetail?.roomId === room.roomId) {
         setSelectedRoomForDetail({ ...selectedRoomForDetail, status: nextStatus });
       }
       await loadRooms();
     } catch {
-      toast.error("Failed", "Could not update room operational status.");
+      toast.error(t("b3.shared.failed"), t("b3.rooms.toast.statusFailedDesc"));
     } finally {
       setActionLoading(false);
     }
@@ -268,21 +273,21 @@ export function RoomManagementView({
     const target = rooms.find((r) => r.roomId === roomId);
     setConfirmDialog({
       isOpen: true,
-      title: `Delete ${target?.name || "Room"}`,
-      message: "Are you sure you want to permanently delete this room facility? This cannot be undone.",
+      title: t("b3.rooms.confirm.deleteTitle", { name: target?.name || t("b3.rooms.roomSingular") }),
+      message: t("b3.rooms.confirm.deleteMessage"),
       variant: "danger",
-      confirmText: "Delete Room",
+      confirmText: t("b3.rooms.deleteRoom"),
       onConfirm: async () => {
         setActionLoading(true);
         try {
           await api.rooms.delete(roomId);
-          toast.success("Room Removed", "Room deleted successfully.");
+          toast.success(t("b3.rooms.toast.removedTitle"), t("b3.rooms.toast.removedDesc"));
           selectedRoomIds.delete(roomId);
           setSelectedRoomIds(new Set(selectedRoomIds));
           setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
           await loadRooms();
         } catch {
-          toast.error("Deletion Blocked", "Cannot delete room with active bookings.");
+          toast.error(t("b3.shared.deletionBlocked"), t("b3.rooms.toast.deleteBlockedDesc"));
         } finally {
           setActionLoading(false);
         }
@@ -320,7 +325,7 @@ export function RoomManagementView({
       } catch {}
     }
     setActionLoading(false);
-    toast.success(`Updated ${count} rooms to Active.`);
+    toast.success(t("b3.rooms.toast.bulkActive", { count }));
     setSelectedRoomIds(new Set());
     loadRooms();
   };
@@ -335,7 +340,7 @@ export function RoomManagementView({
       } catch {}
     }
     setActionLoading(false);
-    toast.success(`Marked ${count} rooms Under Maintenance.`);
+    toast.success(t("b3.rooms.toast.bulkMaintenance", { count }));
     setSelectedRoomIds(new Set());
     loadRooms();
   };
@@ -343,10 +348,10 @@ export function RoomManagementView({
   const handleBulkDelete = () => {
     setConfirmDialog({
       isOpen: true,
-      title: `Delete ${selectedRoomIds.size} Rooms`,
-      message: "Are you sure you want to permanently delete all selected room facilities?",
+      title: t("b3.rooms.confirm.bulkDeleteTitle", { count: selectedRoomIds.size }),
+      message: t("b3.rooms.confirm.bulkDeleteMessage"),
       variant: "danger",
-      confirmText: "Delete Selected",
+      confirmText: t("b3.shared.deleteSelected"),
       onConfirm: async () => {
         setActionLoading(true);
         let count = 0;
@@ -357,7 +362,7 @@ export function RoomManagementView({
           } catch {}
         }
         setActionLoading(false);
-        toast.success(`Deleted ${count} rooms.`);
+        toast.success(t("b3.rooms.toast.bulkDeleted", { count }));
         setSelectedRoomIds(new Set());
         setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
         loadRooms();
@@ -380,13 +385,13 @@ export function RoomManagementView({
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Selected Rooms");
     XLSX.writeFile(wb, "Selected_Rooms_Export.xlsx");
-    toast.success("Excel Exported", `Saved ${data.length} selected rooms.`);
+    toast.success(t("b3.shared.excelExported"), t("b3.rooms.toast.exportSelectedDesc", { count: data.length }));
   };
 
   const handleExportExcel = () => {
     const listToExport = filteredAndSortedRooms;
     if (listToExport.length === 0) {
-      toast.warning("Export Warning", "No room facilities to export.");
+      toast.warning(t("b3.shared.exportWarning"), t("b3.rooms.toast.exportEmptyDesc"));
       return;
     }
     const data = listToExport.map((r) => ({
@@ -401,7 +406,7 @@ export function RoomManagementView({
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Rooms");
     XLSX.writeFile(wb, "Meeting_Rooms_Export.xlsx");
-    toast.success("Excel Exported", `Saved ${data.length} rooms to spreadsheet.`);
+    toast.success(t("b3.shared.excelExported"), t("b3.rooms.toast.exportAllDesc", { count: data.length }));
   };
 
   return (
@@ -492,7 +497,7 @@ export function RoomManagementView({
           totalItems={filteredAndSortedRooms.length}
           onPageChange={setCurrentPage}
           onPageSizeChange={setPageSize}
-          itemLabel="rooms"
+          itemLabel={t("b3.rooms.roomsLower")}
         />
       </div>
 

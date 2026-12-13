@@ -6,6 +6,7 @@ import { api, User, Department } from "@/lib/api";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/Toast";
 import { useAuth } from "@/lib/auth";
+import { useLanguage } from "@/lib/i18n";
 import {
   DepartmentHeader,
   DepartmentStatsCards,
@@ -31,6 +32,7 @@ export function DepartmentManagementView({
   currentUser = null,
 }: DepartmentManagementViewProps = {}) {
   const toast = useToast();
+  const { t } = useLanguage();
   const { user: authUser } = useAuth();
   const effectiveUser = currentUser || authUser;
   const isAdmin = effectiveUser?.role === "ADMIN";
@@ -99,7 +101,7 @@ export function DepartmentManagementView({
       setDepartments(deptsData || []);
       setUsers(usersData || []);
     } catch {
-      toast.error("Failed to load departments from backend.");
+      toast.error(t("b3.depts.toast.loadFailed"));
     } finally {
       setLoading(false);
     }
@@ -158,7 +160,7 @@ export function DepartmentManagementView({
     const assignedMembers = users.filter((u) => u.departmentId).length;
     const unassignedMembers = users.filter((u) => !u.departmentId).length;
 
-    let largestDeptName = "None";
+    let largestDeptName = t("common.none");
     let largestDeptCount = 0;
 
     departments.forEach((d) => {
@@ -173,10 +175,10 @@ export function DepartmentManagementView({
       totalDepts,
       assignedMembers,
       unassignedMembers,
-      largestDeptName: largestDeptCount > 0 ? largestDeptName : "None",
+      largestDeptName: largestDeptCount > 0 ? largestDeptName : t("common.none"),
       largestDeptCount,
     };
-  }, [departments, users]);
+  }, [departments, users, t]);
 
   // Reset all filters & sorting
   const handleResetFilters = () => {
@@ -221,7 +223,7 @@ export function DepartmentManagementView({
   // Export to Excel (.xlsx)
   const handleExportExcel = () => {
     if (filteredAndSortedDepartments.length === 0) {
-      toast.error("No departments to export matching current search criteria.");
+      toast.error(t("b3.depts.toast.exportEmpty"));
       return;
     }
 
@@ -244,10 +246,10 @@ export function DepartmentManagementView({
         `departments_directory_${new Date().toISOString().slice(0, 10)}.xlsx`
       );
       toast.success(
-        `Exported ${filteredAndSortedDepartments.length} department records to Excel (.xlsx).`
+        t("b3.depts.toast.exportedCount", { count: filteredAndSortedDepartments.length })
       );
     } catch {
-      toast.error("Failed to export Excel file.");
+      toast.error(t("b3.shared.exportFailed"));
     }
   };
 
@@ -287,7 +289,7 @@ export function DepartmentManagementView({
   const handleSubmitDeptForm = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!deptForm.name.trim()) {
-      toast.error("Department name is required.");
+      toast.error(t("b3.depts.toast.nameRequired"));
       return;
     }
 
@@ -300,7 +302,7 @@ export function DepartmentManagementView({
           monthlyHourQuota: deptForm.monthlyHourQuota ?? 200,
           monthlyBudgetQuota: deptForm.monthlyBudgetQuota ?? 5000,
         });
-        toast.success(`Department "${deptForm.name.trim()}" created successfully.`);
+        toast.success(t("b3.depts.toast.created", { name: deptForm.name.trim() }));
       } else if (formMode === "edit" && editingDeptId) {
         await api.departments.update(editingDeptId, {
           name: deptForm.name.trim(),
@@ -308,7 +310,7 @@ export function DepartmentManagementView({
           monthlyHourQuota: deptForm.monthlyHourQuota ?? 200,
           monthlyBudgetQuota: deptForm.monthlyBudgetQuota ?? 5000,
         });
-        toast.success(`Department "${deptForm.name.trim()}" updated successfully.`);
+        toast.success(t("b3.depts.toast.updated", { name: deptForm.name.trim() }));
       }
 
       setFormModalOpen(false);
@@ -317,7 +319,7 @@ export function DepartmentManagementView({
     } catch (err: any) {
       toast.error(
         err?.message ||
-          `Failed to ${formMode === "create" ? "create" : "update"} department.`
+          (formMode === "create" ? t("b3.depts.toast.createFailed") : t("b3.depts.toast.updateFailed"))
       );
     } finally {
       setActionLoading(false);
@@ -330,19 +332,18 @@ export function DepartmentManagementView({
 
     setConfirmDialog({
       isOpen: true,
-      title: "Delete Department",
-      message: `Are you sure you want to permanently delete department "${name}"? ${
+      title: t("b3.depts.deleteDept"),
+      message:
         assignedCount > 0
-          ? `${assignedCount} assigned team members will be safely unassigned.`
-          : "This action cannot be undone."
-      }`,
+          ? t("b3.depts.confirm.deleteMessageAssigned", { name, count: assignedCount })
+          : t("b3.depts.confirm.deleteMessage", { name }),
       variant: "danger",
-      confirmText: "Delete Department",
+      confirmText: t("b3.depts.deleteDept"),
       onConfirm: async () => {
         setActionLoading(true);
         try {
           await api.departments.delete(id);
-          toast.success(`Department "${name}" deleted.`);
+          toast.success(t("b3.depts.toast.deleted", { name }));
           setSelectedDeptIds((prev) => {
             const next = new Set(prev);
             next.delete(id);
@@ -351,7 +352,7 @@ export function DepartmentManagementView({
           setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
           loadData();
         } catch (err: any) {
-          toast.error(err?.message || "Failed to delete department.");
+          toast.error(err?.message || t("b3.depts.toast.deleteFailed"));
         } finally {
           setActionLoading(false);
         }
@@ -366,10 +367,10 @@ export function DepartmentManagementView({
 
     setConfirmDialog({
       isOpen: true,
-      title: `Delete ${toDeleteIds.length} Departments`,
-      message: `Are you sure you want to permanently delete these ${toDeleteIds.length} selected departments? Any assigned members will be safely unassigned.`,
+      title: t("b3.depts.confirm.bulkDeleteTitle", { count: toDeleteIds.length }),
+      message: t("b3.depts.confirm.bulkDeleteMessage", { count: toDeleteIds.length }),
       variant: "danger",
-      confirmText: "Delete Selected",
+      confirmText: t("b3.shared.deleteSelected"),
       onConfirm: async () => {
         setActionLoading(true);
         let success = 0;
@@ -380,7 +381,7 @@ export function DepartmentManagementView({
           } catch {}
         }
         setActionLoading(false);
-        toast.success(`Deleted ${success} departments.`);
+        toast.success(t("b3.depts.toast.bulkDeleted", { count: success }));
         setSelectedDeptIds(new Set());
         setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
         loadData();

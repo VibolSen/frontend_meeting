@@ -5,6 +5,7 @@ import { MapPin, Users, Plus } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Meeting, MeetingStatus } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n";
 import { TimelineGridProps, TIMELINE_HOURS } from "./types";
 
 export function TimelineGrid({
@@ -14,6 +15,7 @@ export function TimelineGrid({
   onBookSlot,
   onViewMeeting,
 }: TimelineGridProps) {
+  const { t } = useLanguage();
   const hours = TIMELINE_HOURS.slice(0, 10); // 8:00 to 17:00 (10 slots)
 
   // Meeting position calculation relative to 08:00 - 18:00 (10 hours total)
@@ -61,7 +63,7 @@ export function TimelineGrid({
         {/* Header: Hourly Timeline Columns */}
         <div className="grid grid-cols-12 border-b border-slate-200 bg-slate-50/80 sticky top-0 z-20">
           <div className="col-span-3 p-3.5 text-xs font-bold text-slate-600 uppercase tracking-wider border-r border-slate-200">
-            Conference Rooms
+            {t("timeline.conferenceRooms")}
           </div>
           <div className="col-span-9 grid grid-cols-10 text-[11px] font-bold text-slate-600">
             {hours.map((hour) => (
@@ -78,7 +80,7 @@ export function TimelineGrid({
         {/* Room Rows */}
         {rooms.length === 0 ? (
           <div className="p-12 text-center text-slate-500">
-            No rooms found matching the criteria.
+            {t("timeline.noRooms")}
           </div>
         ) : (
           rooms.map((room) => {
@@ -107,7 +109,7 @@ export function TimelineGrid({
                           : "neutral"
                       }
                     >
-                      {room.status === "ACTIVE" ? "Ready" : "Maint."}
+                      {room.status === "ACTIVE" ? t("timeline.roomReady") : t("timeline.roomMaint")}
                     </Badge>
                   </div>
                   <div className="flex items-center gap-3 text-xs text-slate-500">
@@ -117,7 +119,7 @@ export function TimelineGrid({
                     </span>
                     <span className="flex items-center gap-1 shrink-0 font-medium">
                       <Users className="w-3 h-3 text-slate-400 shrink-0" />
-                      {room.capacity} seats
+                      {t("timeline.seatsCount", { count: room.capacity })}
                     </span>
                   </div>
                 </div>
@@ -148,8 +150,8 @@ export function TimelineGrid({
                         }`}
                         title={
                           room.status === "ACTIVE"
-                            ? `Click to book ${room.name} at ${startHourStr} - ${endHourStr}`
-                            : `${room.name} is currently under maintenance`
+                            ? t("timeline.clickToBook", { room: room.name, start: startHourStr, end: endHourStr })
+                            : t("timeline.roomUnderMaint", { room: room.name })
                         }
                       >
                         {room.status === "ACTIVE" && (
@@ -194,9 +196,9 @@ export function TimelineGrid({
                           </span>
                         </div>
                         <div className="flex items-center justify-between text-[10px] opacity-90 font-medium">
-                          <span className="truncate">By {m.organizer?.name || "Organizer"}</span>
+                          <span className="truncate">{t("meetings.byOrganizer", { name: m.organizer?.name || t("role.ORGANIZER") })}</span>
                           <span className="font-bold tracking-wider text-[9px] uppercase">
-                            {m.status}
+                            {t(`status.${m.status}`, m.status)}
                           </span>
                         </div>
                       </div>

@@ -13,6 +13,7 @@ import { Material } from "@/lib/api";
 import { Modal } from "@/components/ui/modal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/lib/i18n";
 
 interface MaterialDetailsModalProps {
   isOpen: boolean;
@@ -33,6 +34,7 @@ export function MaterialDetailsModal({
   onAdjustStock,
   actionLoading,
 }: MaterialDetailsModalProps) {
+  const { t } = useLanguage();
   if (!material) return null;
 
   const isLowStock = material.quantityAvailable > 0 && material.quantityAvailable < 5;
@@ -42,8 +44,8 @@ export function MaterialDetailsModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Material Item Specifications"
-      description="Inventory details, current stock levels, and quick stock adjustments."
+      title={t("b3.materials.details.title")}
+      description={t("b3.materials.details.description")}
       maxWidth="md"
     >
       <div className="space-y-4">
@@ -57,24 +59,24 @@ export function MaterialDetailsModal({
               <h3 className="text-lg font-bold text-slate-900 dark:text-white">{material.name}</h3>
               <div className="inline-flex items-center gap-1.5 mt-1 text-[11px] font-semibold tracking-wider uppercase text-cyan-700 bg-cyan-100/70 px-2 py-0.5 rounded-md">
                 <Layers className="w-3 h-3" />
-                {material.type}
+                {t(`b3.materials.catShort.${material.type}`, material.type)}
               </div>
               <div className="text-[11px] text-slate-400 font-mono mt-1">
-                Item ID: #{material.materialId}
+                {t("b3.materials.details.itemId", { id: material.materialId })}
               </div>
             </div>
           </div>
 
           <div>
             {isOutOfStock ? (
-              <Badge variant="neutral">Out of Stock</Badge>
+              <Badge variant="neutral">{t("b3.materials.status.outOfStock")}</Badge>
             ) : isLowStock ? (
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-md border border-amber-200">
                 <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-                Low Stock
+                {t("b3.materials.status.lowStock")}
               </span>
             ) : (
-              <Badge variant="available">In Stock</Badge>
+              <Badge variant="available">{t("b3.materials.status.inStock")}</Badge>
             )}
           </div>
         </div>
@@ -82,8 +84,8 @@ export function MaterialDetailsModal({
         {/* Stock Level Card with Quick Stepper */}
         <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-slate-500 font-medium">Warehouse Inventory</span>
-            <span className="text-[11px] font-mono text-slate-400">Real-time Count</span>
+            <span className="text-slate-500 font-medium">{t("b3.materials.details.warehouseInventory")}</span>
+            <span className="text-[11px] font-mono text-slate-400">{t("b3.materials.details.realtimeCount")}</span>
           </div>
 
           <div className="flex items-center justify-between">
@@ -91,7 +93,7 @@ export function MaterialDetailsModal({
               <span className="text-3xl font-bold font-mono text-slate-900">
                 {material.quantityAvailable}
               </span>
-              <span className="text-xs text-slate-500 font-medium">units ready</span>
+              <span className="text-xs text-slate-500 font-medium">{t("b3.materials.details.unitsReady")}</span>
             </div>
 
             {isAdmin && (
@@ -102,7 +104,7 @@ export function MaterialDetailsModal({
                   onClick={() => onAdjustStock(material, -1)}
                   disabled={actionLoading || material.quantityAvailable <= 0}
                   className="h-8 text-xs px-2.5"
-                  title="Deduct 1"
+                  title={t("b3.materials.deductOne")}
                 >
                   <MinusCircle className="w-3.5 h-3.5 mr-1 text-slate-600" />
                   -1
@@ -113,7 +115,7 @@ export function MaterialDetailsModal({
                   onClick={() => onAdjustStock(material, 1)}
                   disabled={actionLoading}
                   className="h-8 text-xs px-2.5"
-                  title="Add 1"
+                  title={t("b3.materials.addOne")}
                 >
                   <PlusCircle className="w-3.5 h-3.5 mr-1 text-cyan-600" />
                   +1
@@ -128,9 +130,9 @@ export function MaterialDetailsModal({
           <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
             <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             <div>
-              <div className="font-bold">Inventory Low Stock Alert</div>
+              <div className="font-bold">{t("b3.materials.details.lowStockTitle")}</div>
               <div className="text-[11px] text-amber-800/90 mt-0.5">
-                Current inventory is below the recommended threshold of 5 units. Consider replenishing this item soon to prevent meeting logistical shortages.
+                {t("b3.materials.details.lowStockDesc")}
               </div>
             </div>
           </div>
@@ -150,7 +152,7 @@ export function MaterialDetailsModal({
               leftIcon={<Edit2 className="w-3.5 h-3.5 text-slate-500 shrink-0" />}
               className="text-xs text-slate-700 border-slate-200 hover:bg-slate-50"
             >
-              Edit
+              {t("common.edit")}
             </Button>
           )}
           <Button
@@ -160,7 +162,7 @@ export function MaterialDetailsModal({
             onClick={onClose}
             className="text-xs"
           >
-            Close
+            {t("common.close")}
           </Button>
         </div>
       </div>

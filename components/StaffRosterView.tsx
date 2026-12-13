@@ -6,6 +6,7 @@ import { api, Staff, StaffRole, StaffAvailability, User } from "@/lib/api";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/Toast";
 import { useAuth } from "@/lib/auth";
+import { useLanguage } from "@/lib/i18n";
 
 import {
   StaffHeader,
@@ -38,6 +39,7 @@ export function StaffRosterView({
   currentUser = null,
 }: StaffRosterViewProps = {}) {
   const toast = useToast();
+  const { t } = useLanguage();
   const { user: authUser } = useAuth();
   const effectiveUser = currentUser || authUser;
   const isAdmin = effectiveUser?.role === "ADMIN";
@@ -96,7 +98,7 @@ export function StaffRosterView({
       const data = await api.staff.getAll();
       setStaffList(data || []);
     } catch {
-      toast.error("Failed to load staff roster", "Check backend connection.");
+      toast.error(t("b3.staff.toast.loadFailedTitle"), t("b3.shared.checkBackend"));
     } finally {
       setLoading(false);
     }
@@ -192,7 +194,7 @@ export function StaffRosterView({
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name.trim()) {
-      toast.warning("Validation Error", "Please provide staff member name.");
+      toast.warning(t("b3.shared.validationError"), t("b3.staff.toast.provideName"));
       return;
     }
 
@@ -210,7 +212,7 @@ export function StaffRosterView({
           availabilityStatus: formData.availabilityStatus,
           userId: formData.userId,
         });
-        toast.success("Profile Updated", `${formData.name} saved.`);
+        toast.success(t("b3.staff.toast.updatedTitle"), t("b3.staff.toast.updatedDesc", { name: formData.name }));
       } else {
         await api.staff.create({
           name: formData.name,
@@ -223,12 +225,12 @@ export function StaffRosterView({
           availabilityStatus: formData.availabilityStatus,
           userId: formData.userId,
         });
-        toast.success("Staff Enrolled", `${formData.name} added to roster.`);
+        toast.success(t("b3.staff.toast.enrolledTitle"), t("b3.staff.toast.enrolledDesc", { name: formData.name }));
       }
       setFormModalOpen(false);
       await loadStaff();
     } catch {
-      toast.error("Operation Failed", "Could not save staff member.");
+      toast.error(t("b3.shared.operationFailed"), t("b3.staff.toast.saveFailedDesc"));
     } finally {
       setActionLoading(false);
     }
@@ -241,15 +243,18 @@ export function StaffRosterView({
     try {
       await api.staff.update(staff.staffId, { availabilityStatus: nextStatus });
       toast.success(
-        "Roster Updated",
-        `${staff.name} is now ${nextStatus === "AVAILABLE" ? "Available" : "Off Duty"}.`
+        t("b3.staff.toast.rosterUpdatedTitle"),
+        t("b3.staff.toast.rosterUpdatedDesc", {
+          name: staff.name,
+          status: nextStatus === "AVAILABLE" ? t("status.AVAILABLE") : t("b3.staff.offDuty"),
+        })
       );
       if (selectedStaffForDetail?.staffId === staff.staffId) {
         setSelectedStaffForDetail({ ...selectedStaffForDetail, availabilityStatus: nextStatus });
       }
       await loadStaff();
     } catch {
-      toast.error("Failed", "Could not change staff availability.");
+      toast.error(t("b3.shared.failed"), t("b3.staff.toast.availFailedDesc"));
     } finally {
       setActionLoading(false);
     }
@@ -259,21 +264,21 @@ export function StaffRosterView({
     const target = staffList.find((s) => s.staffId === staffId);
     setConfirmDialog({
       isOpen: true,
-      title: `Remove ${target?.name || "Staff Member"}`,
-      message: "Are you sure you want to remove this staff member from the roster? This cannot be undone.",
+      title: t("b3.staff.confirm.removeTitle", { name: target?.name || t("b3.staff.staffMember") }),
+      message: t("b3.staff.confirm.removeMessage"),
       variant: "danger",
-      confirmText: "Remove Staff",
+      confirmText: t("b3.staff.removeStaff"),
       onConfirm: async () => {
         setActionLoading(true);
         try {
           await api.staff.delete(staffId);
-          toast.success("Staff Removed", "Removed from staff roster.");
+          toast.success(t("b3.staff.toast.removedTitle"), t("b3.staff.toast.removedDesc"));
           selectedStaffIds.delete(staffId);
           setSelectedStaffIds(new Set(selectedStaffIds));
           setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
           await loadStaff();
         } catch {
-          toast.error("Failed", "Cannot delete staff currently assigned to meetings.");
+          toast.error(t("b3.shared.failed"), t("b3.staff.toast.deleteBlockedDesc"));
         } finally {
           setActionLoading(false);
         }
@@ -311,7 +316,7 @@ export function StaffRosterView({
       } catch {}
     }
     setActionLoading(false);
-    toast.success(`Marked ${count} staff Available.`);
+    toast.success(t("b3.staff.toast.bulkAvailable", { count }));
     setSelectedStaffIds(new Set());
     loadStaff();
   };
@@ -326,7 +331,7 @@ export function StaffRosterView({
       } catch {}
     }
     setActionLoading(false);
-    toast.success(`Marked ${count} staff Off Duty.`);
+    toast.success(t("b3.staff.toast.bulkOffDuty", { count }));
     setSelectedStaffIds(new Set());
     loadStaff();
   };
@@ -334,10 +339,10 @@ export function StaffRosterView({
   const handleBulkDelete = () => {
     setConfirmDialog({
       isOpen: true,
-      title: `Remove ${selectedStaffIds.size} Staff Members`,
-      message: "Are you sure you want to remove all selected staff members from the roster?",
+      title: t("b3.staff.confirm.bulkRemoveTitle", { count: selectedStaffIds.size }),
+      message: t("b3.staff.confirm.bulkRemoveMessage"),
       variant: "danger",
-      confirmText: "Remove Selected",
+      confirmText: t("b3.staff.removeSelected"),
       onConfirm: async () => {
         setActionLoading(true);
         let count = 0;
@@ -348,7 +353,7 @@ export function StaffRosterView({
           } catch {}
         }
         setActionLoading(false);
-        toast.success(`Removed ${count} staff members.`);
+        toast.success(t("b3.staff.toast.bulkRemoved", { count }));
         setSelectedStaffIds(new Set());
         setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
         loadStaff();
@@ -370,13 +375,13 @@ export function StaffRosterView({
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Selected Staff");
     XLSX.writeFile(wb, "Selected_Staff_Export.xlsx");
-    toast.success("Excel Exported", `Saved ${data.length} selected staff.`);
+    toast.success(t("b3.shared.excelExported"), t("b3.staff.toast.exportSelectedDesc", { count: data.length }));
   };
 
   const handleExportExcel = () => {
     const listToExport = filteredAndSortedStaff;
     if (listToExport.length === 0) {
-      toast.warning("Export Warning", "No staff members to export.");
+      toast.warning(t("b3.shared.exportWarning"), t("b3.staff.toast.exportEmptyDesc"));
       return;
     }
     const data = listToExport.map((s) => ({
@@ -390,7 +395,7 @@ export function StaffRosterView({
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Staff");
     XLSX.writeFile(wb, "Staff_Roster_Export.xlsx");
-    toast.success("Excel Exported", `Saved ${data.length} staff to spreadsheet.`);
+    toast.success(t("b3.shared.excelExported"), t("b3.staff.toast.exportAllDesc", { count: data.length }));
   };
 
   return (
@@ -483,7 +488,7 @@ export function StaffRosterView({
           totalItems={filteredAndSortedStaff.length}
           onPageChange={setCurrentPage}
           onPageSizeChange={setPageSize}
-          itemLabel="staff"
+          itemLabel={t("b3.staff.staffLower")}
         />
       </div>
 

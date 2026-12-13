@@ -1,3 +1,5 @@
+"use client";
+
 import React from "react";
 import {
   Users,
@@ -23,6 +25,7 @@ import { UserRoleBadge } from "./UserRoleBadge";
 import { UserStatusBadge } from "./UserStatusBadge";
 import { BookingAccessBadge } from "./BookingAccessBadge";
 import { UserAvatar } from "./UserAvatar";
+import { useLanguage } from "@/lib/i18n";
 
 interface UserTableProps {
   users: User[];
@@ -59,11 +62,12 @@ export function UserTable({
   onToggleStatus,
   onToggleBookingAccess,
 }: UserTableProps) {
+  const { t } = useLanguage();
   if (loading) {
     return (
       <div className="p-12 text-center text-slate-400">
         <div className="w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-        <span className="text-xs">Loading users directory...</span>
+        <span className="text-xs">{t("b3.users.loading")}</span>
       </div>
     );
   }
@@ -72,9 +76,9 @@ export function UserTable({
     return (
       <div className="p-12 text-center bg-white rounded-xl border border-slate-200 shadow-xs">
         <Users className="w-10 h-10 text-slate-300 mx-auto mb-2 stroke-[1.5]" />
-        <h3 className="text-sm font-semibold text-slate-800">No users found</h3>
+        <h3 className="text-sm font-semibold text-slate-800">{t("b3.users.empty.title")}</h3>
         <p className="text-xs text-slate-400 mt-0.5">
-          Try adjusting your search criteria or add a new user.
+          {t("b3.users.empty.subtitle")}
         </p>
       </div>
     );
@@ -108,7 +112,7 @@ export function UserTable({
                     checked={isAllSelected && users.length > 0}
                     onChange={onToggleSelectAll}
                     className="w-3.5 h-3.5 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500 cursor-pointer"
-                    title="Select All on page"
+                    title={t("b3.shared.selectAllPage")}
                   />
                 </th>
               )}
@@ -124,7 +128,7 @@ export function UserTable({
                 }}
                 className="py-2.5 px-4 sticky z-30 border-b border-slate-200 border-r border-slate-100"
               >
-                Member Profile
+                {t("b3.users.table.memberProfile")}
               </th>
 
               {/* PINNED 3: Actions (Pinned together with Member Profile) */}
@@ -138,35 +142,35 @@ export function UserTable({
                 }}
                 className="py-2.5 px-4 sticky z-30 border-b border-slate-200 border-r-2 border-slate-300 shadow-[4px_0_12px_rgba(0,0,0,0.08)]"
               >
-                Actions
+                {t("common.actions")}
               </th>
 
               {/* SCROLLABLE: User ID */}
               <th className="py-2.5 px-3.5 min-w-[80px] bg-slate-50 border-b border-slate-200">ID</th>
 
               {/* SCROLLABLE: System Role */}
-              <th className="py-2.5 px-3.5 min-w-[120px] bg-slate-50 border-b border-slate-200">Role</th>
+              <th className="py-2.5 px-3.5 min-w-[120px] bg-slate-50 border-b border-slate-200">{t("b3.staff.role")}</th>
 
               {/* SCROLLABLE: Job Title */}
-              <th className="py-2.5 px-3.5 min-w-[180px] bg-slate-50 border-b border-slate-200">Job Title</th>
+              <th className="py-2.5 px-3.5 min-w-[180px] bg-slate-50 border-b border-slate-200">{t("b3.users.jobTitle")}</th>
 
               {/* SCROLLABLE: Department */}
-              <th className="py-2.5 px-3.5 min-w-[170px] bg-slate-50 border-b border-slate-200">Department</th>
+              <th className="py-2.5 px-3.5 min-w-[170px] bg-slate-50 border-b border-slate-200">{t("b3.depts.department")}</th>
 
               {/* SCROLLABLE: Account Status */}
-              <th className="py-2.5 px-3.5 min-w-[120px] bg-slate-50 border-b border-slate-200">Account Status</th>
+              <th className="py-2.5 px-3.5 min-w-[120px] bg-slate-50 border-b border-slate-200">{t("b3.users.accountStatus")}</th>
 
               {/* SCROLLABLE: Booking Access / Probation */}
-              <th className="py-2.5 px-3.5 min-w-[180px] bg-slate-50 border-b border-slate-200">Booking Privilege</th>
+              <th className="py-2.5 px-3.5 min-w-[180px] bg-slate-50 border-b border-slate-200">{t("b3.users.bookingPrivilege")}</th>
 
               {/* SCROLLABLE: Phone Contact */}
-              <th className="py-2.5 px-3.5 min-w-[150px] bg-slate-50 border-b border-slate-200">Phone Number</th>
+              <th className="py-2.5 px-3.5 min-w-[150px] bg-slate-50 border-b border-slate-200">{t("b3.users.phoneNumber")}</th>
 
               {/* SCROLLABLE: Telegram Integration */}
-              <th className="py-2.5 px-3.5 min-w-[190px] bg-slate-50 border-b border-slate-200">Telegram Alerts</th>
+              <th className="py-2.5 px-3.5 min-w-[190px] bg-slate-50 border-b border-slate-200">{t("b3.users.telegramAlerts")}</th>
 
               {/* SCROLLABLE: Date Joined */}
-              <th className="py-2.5 px-3.5 min-w-[130px] bg-slate-50 border-b border-slate-200">Date Joined</th>
+              <th className="py-2.5 px-3.5 min-w-[130px] bg-slate-50 border-b border-slate-200">{t("b3.users.dateJoined")}</th>
             </tr>
           </thead>
 
@@ -244,7 +248,7 @@ export function UserTable({
                           <span className="truncate">{u.name}</span>
                           {isSelf && (
                             <span className="shrink-0 text-[10px] font-semibold text-indigo-600 bg-indigo-50 px-1.5 py-0.2 rounded border border-indigo-200">
-                              You
+                              {t("b3.users.you")}
                             </span>
                           )}
                         </p>
@@ -273,7 +277,7 @@ export function UserTable({
                         variant="ghost"
                         size="icon-sm"
                         onClick={() => onViewUser(u)}
-                        title="View Details"
+                        title={t("b3.shared.viewDetails")}
                         className="text-slate-400 hover:text-indigo-600 hover:bg-indigo-50"
                       >
                         <Eye className="w-3.5 h-3.5" />
@@ -287,7 +291,7 @@ export function UserTable({
                           size="icon-sm"
                           onClick={() => onEditUser(u)}
                           disabled={actionLoading}
-                          title="Edit User"
+                          title={t("b3.users.editUser")}
                           className="text-slate-400 hover:text-amber-600 hover:bg-amber-50"
                         >
                           <Pencil className="w-3.5 h-3.5" />
@@ -304,8 +308,8 @@ export function UserTable({
                           disabled={actionLoading}
                           title={
                             u.bookingAccess === "VIEW_ONLY"
-                              ? "Grant Full Access (Passed Probation)"
-                              : "Restrict to View Only (Probation Staff)"
+                              ? t("b3.users.grantFullAccess")
+                              : t("b3.users.restrictViewOnly")
                           }
                           className={`hover:bg-slate-100 ${
                             u.bookingAccess === "VIEW_ONLY"
@@ -331,10 +335,10 @@ export function UserTable({
                           disabled={actionLoading || isSelf}
                           title={
                             isSelf
-                              ? "Cannot change your own account status"
+                              ? t("b3.users.toast.cannotChangeSelfStatus")
                               : u.status === "SUSPENDED"
-                              ? "Activate Account"
-                              : "Suspend Account"
+                              ? t("b3.users.activateAccount")
+                              : t("b3.users.suspendAccount")
                           }
                           className={
                             isSelf
@@ -360,7 +364,7 @@ export function UserTable({
                           size="icon-sm"
                           onClick={() => onDeleteUser(u.userId, u.name)}
                           disabled={actionLoading || isSelf}
-                          title={isSelf ? "Cannot delete your own account" : "Delete User"}
+                          title={isSelf ? t("b3.users.toast.cannotDeleteSelf") : t("b3.users.deleteUser")}
                           className={
                             isSelf
                               ? "text-slate-300 opacity-30 cursor-not-allowed hover:bg-transparent"
@@ -399,7 +403,7 @@ export function UserTable({
                   <td className="py-2.5 px-3.5 whitespace-nowrap border-b border-slate-100">
                     <span className="inline-flex items-center gap-1.5 text-slate-600 font-medium">
                       <Building className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      {dept?.name || u.departmentName || "Unassigned"}
+                      {dept?.name || u.departmentName || t("b3.ops.hk.unassigned")}
                     </span>
                   </td>
 
@@ -411,9 +415,11 @@ export function UserTable({
                       onToggle={() => onToggleStatus?.(u)}
                       title={
                         isSelf
-                          ? "Cannot change your own account status"
+                          ? t("b3.users.toast.cannotChangeSelfStatus")
                           : isAdmin
-                          ? `Click to ${u.status === "SUSPENDED" ? "activate" : "suspend"} account`
+                          ? u.status === "SUSPENDED"
+                            ? t("b3.users.clickActivate")
+                            : t("b3.users.clickSuspend")
                           : undefined
                       }
                     />
@@ -427,11 +433,9 @@ export function UserTable({
                       onToggle={() => onToggleBookingAccess?.(u)}
                       title={
                         isAdmin
-                          ? `Click to toggle: ${
-                              u.bookingAccess === "VIEW_ONLY"
-                                ? "Grant Full Access (Passed Probation)"
-                                : "Set View Only (Probation Staff)"
-                            }`
+                          ? u.bookingAccess === "VIEW_ONLY"
+                            ? t("b3.users.grantFullAccess")
+                            : t("b3.users.restrictViewOnly")
                           : undefined
                       }
                     />
@@ -458,17 +462,17 @@ export function UserTable({
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-600 hover:text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full border border-sky-200 transition-colors"
-                          title="Open Telegram Chat"
+                          title={t("b3.users.openTelegram")}
                         >
                           <Send className="w-2.5 h-2.5" />
                           @{u.telegramUsername.replace("@", "")}
                         </a>
                         {u.telegramNotificationsEnabled ? (
-                          <span title={`Reminders ON (${u.telegramReminderMinutes || 10}m before)`} className="inline-flex">
+                          <span title={t("b3.users.remindersOnMins", { mins: u.telegramReminderMinutes || 10 })} className="inline-flex">
                             <Bell className="w-3 h-3 text-emerald-500 shrink-0" />
                           </span>
                         ) : (
-                          <span title="Notifications Disabled" className="inline-flex">
+                          <span title={t("b3.users.notificationsDisabled")} className="inline-flex">
                             <BellOff className="w-3 h-3 text-slate-300 shrink-0" />
                           </span>
                         )}
@@ -479,17 +483,17 @@ export function UserTable({
                           ID: {u.telegramChatId}
                         </span>
                         {u.telegramNotificationsEnabled ? (
-                          <span title="Reminders ON" className="inline-flex">
+                          <span title={t("b3.users.remindersOn")} className="inline-flex">
                             <Bell className="w-3 h-3 text-emerald-500 shrink-0" />
                           </span>
                         ) : (
-                          <span title="Notifications Disabled" className="inline-flex">
+                          <span title={t("b3.users.notificationsDisabled")} className="inline-flex">
                             <BellOff className="w-3 h-3 text-slate-300 shrink-0" />
                           </span>
                         )}
                       </div>
                     ) : (
-                      <span className="text-slate-400 italic text-[11px]">Not linked</span>
+                      <span className="text-slate-400 italic text-[11px]">{t("b3.users.notLinked")}</span>
                     )}
                   </td>
 

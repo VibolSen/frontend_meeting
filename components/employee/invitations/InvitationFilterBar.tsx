@@ -3,6 +3,7 @@
 import React from "react";
 import { Search, MailCheck, Filter } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { useLanguage } from "@/lib/i18n";
 
 export type InvitationTab = "all" | "PENDING" | "ACCEPTED" | "DECLINED";
 
@@ -21,6 +22,7 @@ export function InvitationFilterBar({
   onTabChange,
   pendingCount,
 }: InvitationFilterBarProps) {
+  const { t } = useLanguage();
   return (
     <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
       {/* Search Input */}
@@ -29,7 +31,7 @@ export function InvitationFilterBar({
         <Input
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Filter invitations by title, host, room..."
+          placeholder={t("empInv.filter.searchPlaceholder")}
           className="pl-9 text-xs h-9"
         />
       </div>
@@ -44,7 +46,7 @@ export function InvitationFilterBar({
               : "bg-slate-100 text-slate-600 hover:bg-slate-200"
           }`}
         >
-          All Invitations
+          {t("empInv.filter.allInvitations")}
         </button>
 
         <button
@@ -55,7 +57,7 @@ export function InvitationFilterBar({
               : "bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200"
           }`}
         >
-          <span>Pending Action</span>
+          <span>{t("empInv.stats.pendingAction")}</span>
           {pendingCount > 0 && (
             <span
               className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
@@ -77,7 +79,7 @@ export function InvitationFilterBar({
               : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200"
           }`}
         >
-          Accepted
+          {t("status.ACCEPTED")}
         </button>
 
         <button
@@ -88,7 +90,7 @@ export function InvitationFilterBar({
               : "bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200"
           }`}
         >
-          Declined
+          {t("status.DECLINED")}
         </button>
       </div>
     </div>

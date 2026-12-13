@@ -37,6 +37,7 @@ import {
   TelegramValidationResult,
 } from "@/lib/api";
 import { useToast } from "@/components/Toast";
+import { useLanguage } from "@/lib/i18n";
 
 interface NotificationSettingsTabProps {
   settings: AppSettings;
@@ -62,6 +63,7 @@ export function NotificationSettingsTab({
   isAdmin = false,
 }: NotificationSettingsTabProps) {
   const toast = useToast();
+  const { t } = useLanguage();
   const { user, setUser } = useAuth();
   const effectiveIsAdmin = isAdmin || user?.role === "ADMIN";
 
@@ -394,34 +396,42 @@ export function NotificationSettingsTab({
     }
   };
 
+  const presetLeadTimes = [
+    { minutes: 5, label: t("settings.notif.lead5"), badge: t("settings.notif.badgeShort") },
+    { minutes: 10, label: t("settings.notif.lead10"), badge: t("settings.notif.badgeDefault"), recommended: true },
+    { minutes: 15, label: t("settings.notif.lead15"), badge: t("settings.notif.badgeStandard") },
+    { minutes: 30, label: t("settings.notif.lead30"), badge: t("settings.notif.badgeGenerous") },
+    { minutes: 60, label: t("settings.notif.lead60"), badge: t("settings.notif.badgeEarly") },
+  ];
+
   const notificationToggles = [
     {
       key: "notifyNewInvitations" as const,
       icon: CalendarCheck,
-      title: "Meeting Invitations",
-      description: "Notify immediately when you are invited or assigned to a meeting",
-      badge: "Essential",
+      title: t("settings.notif.invitationsTitle"),
+      description: t("settings.notif.invitationsDesc"),
+      badge: t("settings.notif.badgeEssential"),
     },
     {
       key: "notifyMeetingChanges" as const,
       icon: CalendarClock,
-      title: "Rescheduled Meetings & Agenda Updates",
-      description: "Alert when room assignment, start/end time, or agenda notes change",
-      badge: "Real-time",
+      title: t("settings.notif.rescheduledTitle"),
+      description: t("settings.notif.rescheduledDesc"),
+      badge: t("settings.notif.badgeRealtime"),
     },
     {
       key: "notifyCancellations" as const,
       icon: CalendarX,
-      title: "Cancellations & Attendee Declines",
-      description: "Receive instant updates when a session is revoked or a key participant declines",
-      badge: "Real-time",
+      title: t("settings.notif.cancellationsTitle"),
+      description: t("settings.notif.cancellationsDesc"),
+      badge: t("settings.notif.badgeRealtime"),
     },
     {
       key: "notifyReminders" as const,
       icon: Clock,
-      title: "In-App Audio Chime & Banner",
-      description: "Display an in-app banner and sound before your meeting starts",
-      badge: "Pre-meeting",
+      title: t("settings.notif.chimeBannerTitle"),
+      description: t("settings.notif.chimeBannerDesc"),
+      badge: t("settings.notif.badgePreMeeting"),
     },
   ];
 
@@ -429,10 +439,10 @@ export function NotificationSettingsTab({
     <div className="space-y-6 animate-in fade-in duration-150">
       <div>
         <h3 className="text-sm font-bold text-slate-900 tracking-tight">
-          Notification & Alert Channels
+          {t("settings.notif.title")}
         </h3>
         <p className="text-xs text-slate-500 mt-0.5">
-          Configure real-time Telegram bot broadcasts, live bot credentials, countdown lead times, in-app triggers, and email digests.
+          {t("settings.notif.desc")}
         </p>
       </div>
 
@@ -448,30 +458,30 @@ export function NotificationSettingsTab({
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs font-bold text-slate-900 dark:text-white">
-                    Telegram Server Bot Gateway
+                    {t("settings.notif.gatewayTitle")}
                   </span>
                   <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-violet-100 text-violet-800 inline-flex items-center gap-1">
                     <ShieldCheck className="w-3 h-3 text-violet-700" />
-                    Admin Config
+                    {t("settings.notif.adminConfig")}
                   </span>
                   {adminConfig?.hasToken && adminBotEnabled ? (
                     <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                      Gateway Online
+                      {t("settings.notif.gatewayOnline")}
                     </span>
                   ) : !adminConfig?.hasToken ? (
                     <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
                       <AlertCircle className="w-3 h-3 text-amber-600" />
-                      Token Required
+                      {t("settings.notif.tokenRequired")}
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
-                      Gateway Inactive
+                      {t("settings.notif.gatewayInactive")}
                     </span>
                   )}
                 </div>
                 <p className="text-[11px] text-slate-500 mt-0.5">
-                  Manage the server-side Telegram bot credentials stored directly in MySQL with instant live activation.
+                  {t("settings.notif.gatewayDesc")}
                 </p>
               </div>
             </div>
@@ -479,7 +489,7 @@ export function NotificationSettingsTab({
             {/* Master Bot Gateway Switch */}
             <div className="flex items-center gap-2.5 self-end sm:self-center bg-violet-50/60 dark:bg-slate-800/60 px-3 py-1.5 rounded-xl border border-violet-100 dark:border-slate-700">
               <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
-                {adminBotEnabled ? "Gateway Active" : "Gateway Paused"}
+                {adminBotEnabled ? t("settings.notif.gatewayActive") : t("settings.notif.gatewayPaused")}
               </span>
               <button
                 type="button"
@@ -519,25 +529,26 @@ export function NotificationSettingsTab({
                   {validationResult.valid ? (
                     <div>
                       <div className="font-bold flex items-center gap-2">
-                        <span>Telegram Bot Verified & Ready</span>
+                        <span>{t("settings.notif.verifiedReady")}</span>
                         <span className="px-2 py-0.5 rounded-full text-[10px] bg-emerald-200/80 text-emerald-900 font-mono">
                           ID: {validationResult.botId}
                         </span>
                       </div>
                       <p className="text-[11px] text-emerald-800 mt-0.5 leading-relaxed">
-                        Successfully connected to bot{" "}
-                        <span className="font-bold">@{validationResult.username}</span>
-                        {validationResult.botName && ` (${validationResult.botName})`}. Outgoing reminder alerts will dispatch seamlessly.
+                        {t("settings.notif.verifiedDesc", {
+                          username: validationResult.username || "",
+                          botName: validationResult.botName ? ` (${validationResult.botName})` : "",
+                        })}
                       </p>
                     </div>
                   ) : (
                     <div>
-                      <div className="font-bold">Token Verification Failed</div>
+                      <div className="font-bold">{t("settings.notif.verifyFailedTitle")}</div>
                       <p className="text-[11px] text-rose-800 mt-0.5 leading-relaxed">
-                        {validationResult.errorMessage || "The Telegram API returned an error for this token."}
+                        {validationResult.errorMessage || t("settings.notif.verifyFailedFallback")}
                       </p>
                       <p className="text-[10px] text-rose-700 mt-1">
-                        Tip: Open Telegram, chat with <span className="font-semibold">@BotFather</span>, and issue <code className="bg-rose-100 px-1 py-0.2 rounded font-mono">/token</code> to inspect or regenerate your bot key.
+                        {t("settings.notif.botFatherTip")}
                       </p>
                     </div>
                   )}
@@ -552,16 +563,16 @@ export function NotificationSettingsTab({
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                     <KeyRound className="w-3.5 h-3.5 text-violet-600" />
-                    <span>Telegram Bot Token</span>
+                    <span>{t("settings.notif.botToken")}</span>
                   </label>
                   <span className="text-[10px] text-slate-500">
                     {adminConfig?.hasToken ? (
                       <span className="text-emerald-700 font-semibold inline-flex items-center gap-1">
                         <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                        Stored in MySQL ({adminConfig.botTokenMasked})
+                        {t("settings.notif.storedInMysql", { masked: adminConfig.botTokenMasked || "" })}
                       </span>
                     ) : (
-                      <span className="text-amber-700 font-semibold">Not configured</span>
+                      <span className="text-amber-700 font-semibold">{t("settings.notif.notConfigured")}</span>
                     )}
                   </span>
                 </div>
@@ -572,8 +583,8 @@ export function NotificationSettingsTab({
                     onChange={(e) => setAdminTokenInput(e.target.value)}
                     placeholder={
                       adminConfig?.hasToken
-                        ? "Enter new token to replace existing stored key"
-                        : "Paste bot token e.g. 8874617484:AAFev-b... from @BotFather"
+                        ? t("settings.notif.tokenPlaceholderReplace")
+                        : t("settings.notif.tokenPlaceholderNew")
                     }
                     className="w-full pl-3.5 pr-20 py-2.5 rounded-xl border border-slate-200 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 text-xs font-mono text-slate-900 bg-white shadow-2xs"
                   />
@@ -581,7 +592,7 @@ export function NotificationSettingsTab({
                     <button
                       type="button"
                       onClick={() => setShowToken(!showToken)}
-                      title={showToken ? "Hide Token" : "Show Token"}
+                      title={showToken ? t("settings.notif.hideToken") : t("settings.notif.showToken")}
                       className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
                     >
                       {showToken ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -593,20 +604,20 @@ export function NotificationSettingsTab({
                       className="px-2.5 py-1 rounded-lg bg-violet-100 hover:bg-violet-200 text-violet-900 text-[11px] font-semibold transition-colors flex items-center gap-1 cursor-pointer disabled:opacity-40"
                     >
                       <RefreshCw className={`w-3 h-3 ${isValidatingToken ? "animate-spin text-violet-700" : ""}`} />
-                      <span>{isValidatingToken ? "Testing..." : "Verify"}</span>
+                      <span>{isValidatingToken ? t("settings.notif.testing") : t("settings.notif.verify")}</span>
                     </button>
                   </div>
                 </div>
                 <p className="text-[10px] text-slate-500 leading-relaxed">
-                  Issued exclusively by <a href="https://t.me/BotFather" target="_blank" rel="noreferrer" className="text-violet-700 font-semibold hover:underline">@BotFather</a>. Never committed to Git repositories or hardcoded in configuration files.
+                  {t("settings.notif.botFatherNote")}
                 </p>
               </div>
 
               {/* Bot Username */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center justify-between">
-                  <span>Bot Handle / Username</span>
-                  <span className="text-[10px] text-slate-400 font-normal">Without @</span>
+                  <span>{t("settings.notif.botHandle")}</span>
+                  <span className="text-[10px] text-slate-400 font-normal">{t("settings.notif.withoutAt")}</span>
                 </label>
                 <div className="relative">
                   <span className="absolute left-3 top-2.5 text-xs font-mono text-slate-400">@</span>
@@ -619,7 +630,7 @@ export function NotificationSettingsTab({
                   />
                 </div>
                 <p className="text-[10px] text-slate-500 leading-relaxed truncate">
-                  Link:{" "}
+                  {t("settings.notif.link")}{" "}
                   <a
                     href={`https://t.me/${adminBotUsername}`}
                     target="_blank"
@@ -635,8 +646,8 @@ export function NotificationSettingsTab({
               {/* Default Broadcast Chat ID */}
               <div className="space-y-1.5 md:col-span-2">
                 <label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center justify-between">
-                  <span>Default Broadcast Chat / Channel ID</span>
-                  <span className="text-[10px] text-slate-400 font-normal">Company group or channel</span>
+                  <span>{t("settings.notif.defaultChatId")}</span>
+                  <span className="text-[10px] text-slate-400 font-normal">{t("settings.notif.companyGroup")}</span>
                 </label>
                 <input
                   type="text"
@@ -646,15 +657,15 @@ export function NotificationSettingsTab({
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 text-xs font-mono text-slate-900 bg-white shadow-2xs"
                 />
                 <p className="text-[10px] text-slate-500 leading-relaxed">
-                  Fallback recipient for system-wide announcements or unassigned room event alerts.
+                  {t("settings.notif.defaultChatIdDesc")}
                 </p>
               </div>
 
               {/* Default Lead Minutes */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center justify-between">
-                  <span>Default System Lead Time</span>
-                  <span className="text-[10px] text-slate-400 font-normal">Minutes</span>
+                  <span>{t("settings.notif.defaultLeadTime")}</span>
+                  <span className="text-[10px] text-slate-400 font-normal">{t("settings.notif.minutes")}</span>
                 </label>
                 <input
                   type="number"
@@ -665,7 +676,7 @@ export function NotificationSettingsTab({
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 text-xs font-mono text-slate-900 bg-white shadow-2xs"
                 />
                 <p className="text-[10px] text-slate-500 leading-relaxed">
-                  Default countdown minutes for participants who have not set a custom preference.
+                  {t("settings.notif.defaultLeadDesc")}
                 </p>
               </div>
             </div>
@@ -679,7 +690,7 @@ export function NotificationSettingsTab({
                 className="px-3.5 py-2 rounded-xl border border-violet-200 bg-violet-50/70 hover:bg-violet-100 text-xs font-semibold text-violet-900 transition-all flex items-center gap-1.5 active:scale-95 cursor-pointer disabled:opacity-50"
               >
                 <Send className="w-3.5 h-3.5 text-violet-700" />
-                <span>{isSendingAdminBroadcastTest ? "Sending Test..." : "Send Server Broadcast Test"}</span>
+                <span>{isSendingAdminBroadcastTest ? t("settings.notif.sendingTest") : t("settings.notif.sendBroadcastTest")}</span>
               </button>
 
               <button
@@ -689,7 +700,7 @@ export function NotificationSettingsTab({
                 className="px-4 py-2 rounded-xl bg-linear-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 active:scale-95 text-white text-xs font-semibold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <Save className="w-3.5 h-3.5" />
-                <span>{isSavingAdminConfig ? "Persisting..." : "Save Server Configuration"}</span>
+                <span>{isSavingAdminConfig ? t("settings.notif.persisting") : t("settings.notif.saveServerConfig")}</span>
               </button>
             </div>
 
@@ -699,14 +710,10 @@ export function NotificationSettingsTab({
                 <div>
                   <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                     <Bot className="w-3.5 h-3.5 text-violet-600" />
-                    Interactive Bot Commands & Webhook
+                    {t("settings.notif.webhookTitle")}
                   </h4>
                   <p className="text-[11px] text-slate-500">
-                    Supports <code className="font-mono bg-slate-100 px-1 rounded">/status</code>,{" "}
-                    <code className="font-mono bg-slate-100 px-1 rounded">/book</code>,{" "}
-                    <code className="font-mono bg-slate-100 px-1 rounded">/rsvp</code>,{" "}
-                    <code className="font-mono bg-slate-100 px-1 rounded">/cancel</code>, and{" "}
-                    <code className="font-mono bg-slate-100 px-1 rounded">/tasks</code> with inline action buttons.
+                    {t("settings.notif.webhookDesc")}
                   </p>
                 </div>
               </div>
@@ -725,13 +732,13 @@ export function NotificationSettingsTab({
                   disabled={isSettingWebhook}
                   className="px-3.5 py-2 rounded-xl border border-violet-200 bg-violet-50 hover:bg-violet-100 text-xs font-semibold text-violet-900 cursor-pointer disabled:opacity-50"
                 >
-                  {isSettingWebhook ? "Registering..." : "Register Webhook"}
+                  {isSettingWebhook ? t("settings.notif.registering") : t("settings.notif.registerWebhook")}
                 </button>
               </div>
 
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[10px] font-bold uppercase text-slate-500 mr-1">Command Simulator:</span>
+                  <span className="text-[10px] font-bold uppercase text-slate-500 mr-1">{t("settings.notif.commandSimulator")}</span>
                   {["/help", "/status", "/tasks", "/book"].map((cmd) => (
                     <button
                       key={cmd}
@@ -760,7 +767,7 @@ export function NotificationSettingsTab({
                     disabled={isSimulatingCmd}
                     className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                   >
-                    {isSimulatingCmd ? "Running..." : "Test Command"}
+                    {isSimulatingCmd ? t("settings.notif.running") : t("settings.notif.testCommand")}
                   </button>
                 </div>
                 {simReply && (
@@ -785,20 +792,20 @@ export function NotificationSettingsTab({
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-slate-900 dark:text-white">
-                  Personal Telegram Meeting Alerts
+                  {t("settings.notif.personalTitle")}
                 </span>
                 <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-sky-100 text-sky-800">
-                  Staff Preference
+                  {t("settings.notif.staffPref")}
                 </span>
                 {botStatus?.botEnabled && (
                   <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    Online
+                    {t("settings.notif.online")}
                   </span>
                 )}
               </div>
               <p className="text-[11px] text-slate-500 mt-0.5">
-                Official Bot:{" "}
+                {t("settings.notif.officialBot")}{" "}
                 <a
                   href={botStatus?.botLink || `https://t.me/${adminBotUsername || "MMS_Meeting_Alert_Bot"}`}
                   target="_blank"
@@ -815,7 +822,7 @@ export function NotificationSettingsTab({
           {/* User Alerts Switch */}
           <div className="flex items-center gap-2.5 self-end sm:self-center">
             <span className="text-[11px] font-semibold text-slate-600">
-              {telegramNotificationsEnabled ? "My Alerts Active" : "My Alerts Paused"}
+              {telegramNotificationsEnabled ? t("settings.notif.myAlertsActive") : t("settings.notif.myAlertsPaused")}
             </span>
             <button
               type="button"
@@ -841,8 +848,8 @@ export function NotificationSettingsTab({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-800 flex items-center justify-between">
-                <span>Your Personal Telegram Chat ID</span>
-                <span className="text-[10px] text-slate-400 font-normal">Required for direct DM alerts</span>
+                <span>{t("settings.notif.yourChatId")}</span>
+                <span className="text-[10px] text-slate-400 font-normal">{t("settings.notif.requiredDirectDm")}</span>
               </label>
               <div className="relative">
                 <input
@@ -854,24 +861,14 @@ export function NotificationSettingsTab({
                 />
               </div>
               <p className="text-[10px] text-slate-500 leading-relaxed">
-                Find your Chat ID by messaging{" "}
-                <a
-                  href="https://t.me/userinfobot"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-sky-700 font-semibold hover:underline inline-flex items-center gap-0.5"
-                >
-                  @userinfobot
-                  <ExternalLink className="w-2.5 h-2.5" />
-                </a>{" "}
-                on Telegram or typing <code className="bg-slate-100 px-1 py-0.2 rounded font-mono text-slate-700">/start</code> in our official bot.
+                {t("settings.notif.findChatIdHint")}
               </p>
             </div>
 
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-800 flex items-center justify-between">
-                <span>Your Telegram Username (Optional)</span>
-                <span className="text-[10px] text-slate-400 font-normal">For display & roster tagging</span>
+                <span>{t("settings.notif.yourUsername")}</span>
+                <span className="text-[10px] text-slate-400 font-normal">{t("settings.notif.forDisplayTagging")}</span>
               </label>
               <div className="relative">
                 <span className="absolute left-3 top-2 text-xs font-mono text-slate-400">@</span>
@@ -884,7 +881,7 @@ export function NotificationSettingsTab({
                 />
               </div>
               <p className="text-[10px] text-slate-500 leading-relaxed">
-                Matches your handle: <span className="font-semibold text-slate-700">t.me/{telegramUsername || "username"}</span>
+                {t("settings.notif.matchesHandle")} <span className="font-semibold text-slate-700">t.me/{telegramUsername || "username"}</span>
               </p>
             </div>
           </div>
@@ -896,14 +893,14 @@ export function NotificationSettingsTab({
                 <div className="flex items-center gap-2">
                   <Clock className="w-4 h-4 text-sky-600" />
                   <span className="text-xs font-bold text-slate-900">
-                    Pre-Meeting Reminder Lead Time
+                    {t("settings.notif.leadTimeTitle")}
                   </span>
                   <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-sky-100 text-sky-800">
-                    Personal Setting
+                    {t("settings.notif.personalSetting")}
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-500 mt-0.5">
-                  Choose how many minutes prior to meeting start time you want the Telegram reminder alert.
+                  {t("settings.notif.leadTimeDesc")}
                 </p>
               </div>
 
@@ -911,16 +908,16 @@ export function NotificationSettingsTab({
               <div className="shrink-0 px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-sky-900 text-xs font-semibold flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-sky-600" />
                 <span>
-                  {isCustomMinutes
-                    ? `${customMinutesInput || 10} min before`
-                    : `${telegramReminderMinutes} min before`}
+                  {t("settings.notif.minBefore", {
+                    mins: isCustomMinutes ? customMinutesInput || 10 : telegramReminderMinutes,
+                  })}
                 </span>
               </div>
             </div>
 
             {/* Presets Grid */}
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-              {PRESET_LEAD_TIMES.map((preset) => {
+              {presetLeadTimes.map((preset) => {
                 const isSelected = !isCustomMinutes && telegramReminderMinutes === preset.minutes;
                 return (
                   <button
@@ -959,13 +956,13 @@ export function NotificationSettingsTab({
                     : "border-slate-200 hover:border-slate-300 bg-white text-slate-700"
                 }`}
               >
-                <span className="text-xs font-bold">Custom</span>
+                <span className="text-xs font-bold">{t("settings.notif.custom")}</span>
                 <span
                   className={`text-[9px] mt-0.5 px-1 rounded ${
                     isCustomMinutes ? "bg-sky-600 text-white" : "text-slate-400"
                   }`}
                 >
-                  Flexible
+                  {t("settings.notif.flexible")}
                 </span>
               </button>
             </div>
@@ -974,7 +971,7 @@ export function NotificationSettingsTab({
             {isCustomMinutes && (
               <div className="pt-2 flex items-center gap-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-slate-600 font-medium">Alert me:</span>
+                  <span className="text-xs text-slate-600 font-medium">{t("settings.notif.alertMe")}</span>
                   <input
                     type="number"
                     min="1"
@@ -984,7 +981,7 @@ export function NotificationSettingsTab({
                     className="w-20 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
                   />
                   <span className="text-xs text-slate-600 font-medium">
-                    minutes before start (1 - 1440 mins)
+                    {t("settings.notif.minutesBeforeStart")}
                   </span>
                 </div>
               </div>
@@ -1000,7 +997,7 @@ export function NotificationSettingsTab({
               className="px-3.5 py-2 rounded-xl border border-sky-200 bg-sky-50/60 hover:bg-sky-100 text-xs font-semibold text-sky-800 transition-all flex items-center gap-1.5 active:scale-95 cursor-pointer disabled:opacity-50"
             >
               <Send className="w-3.5 h-3.5" />
-              <span>{isSendingTest ? "Sending Test..." : "Send Test to My Telegram"}</span>
+              <span>{isSendingTest ? t("settings.notif.sendingTest") : t("settings.notif.sendMyTest")}</span>
             </button>
 
             <button
@@ -1010,7 +1007,7 @@ export function NotificationSettingsTab({
               className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 active:scale-95 text-white text-xs font-semibold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <Save className="w-3.5 h-3.5" />
-              <span>{isSavingTelegram ? "Saving..." : "Save Telegram Preferences"}</span>
+              <span>{isSavingTelegram ? t("common.saving") : t("settings.notif.saveTelegramPrefs")}</span>
             </button>
           </div>
         </div>
@@ -1021,9 +1018,9 @@ export function NotificationSettingsTab({
         <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Bell className="w-4 h-4 text-indigo-600" />
-            <span className="text-xs font-bold text-slate-900">In-App Event Triggers</span>
+            <span className="text-xs font-bold text-slate-900">{t("settings.notif.inAppTitle")}</span>
           </div>
-          <span className="text-[11px] text-slate-400 font-medium">Applied immediately</span>
+          <span className="text-[11px] text-slate-400 font-medium">{t("settings.notif.appliedImmediately")}</span>
         </div>
 
         <div className="divide-y divide-slate-100">
@@ -1076,31 +1073,31 @@ export function NotificationSettingsTab({
       <div className="p-5 rounded-2xl border border-slate-200/90 bg-white shadow-xs space-y-4">
         <div className="flex items-center gap-2 text-slate-900">
           <Mail className="w-4 h-4 text-indigo-600" />
-          <h4 className="text-xs font-bold">Email Digest Frequency</h4>
+          <h4 className="text-xs font-bold">{t("settings.notif.emailDigestTitle")}</h4>
         </div>
         <p className="text-[11px] text-slate-500">
-          Control how often meeting summaries and invites are sent to your verified email inbox.
+          {t("settings.notif.emailDigestDesc")}
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {[
             {
               id: "instant",
-              title: "Instant Updates",
-              tag: "Recommended",
-              desc: "Immediate email for every booking, reschedule, or room confirmation.",
+              title: t("settings.notif.instantTitle"),
+              tag: t("settings.notif.recommended"),
+              desc: t("settings.notif.instantDesc"),
             },
             {
               id: "daily",
-              title: "Daily Digest",
+              title: t("settings.notif.dailyTitle"),
               tag: "08:00 AM",
-              desc: "Single consolidated email each morning with your agenda and action items.",
+              desc: t("settings.notif.dailyDesc"),
             },
             {
               id: "off",
-              title: "Off",
-              tag: "In-App Only",
-              desc: "No emails. All notices and invitations will appear strictly inside the web app.",
+              title: t("settings.notif.offTitle"),
+              tag: t("settings.notif.inAppOnly"),
+              desc: t("settings.notif.offDesc"),
             },
           ].map((opt) => {
             const isSelected = settings.emailDigest === opt.id;
@@ -1133,7 +1130,7 @@ export function NotificationSettingsTab({
                 {isSelected && (
                   <div className="mt-2 flex items-center gap-1 text-[11px] text-indigo-600 font-semibold">
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Active Plan</span>
+                    <span>{t("settings.notif.activePlan")}</span>
                   </div>
                 )}
               </button>
@@ -1152,10 +1149,10 @@ export function NotificationSettingsTab({
               </div>
               <div>
                 <h4 className="text-xs font-bold text-slate-900">
-                  Daily Agenda Digests &amp; Escalation Rules
+                  {t("settings.notif.digestEscalationTitle")}
                 </h4>
                 <p className="text-[11px] text-slate-500 mt-0.5">
-                  Configure morning localized (EN/KM) agenda summaries and automated escalations for unassigned support staff or pending RSVPs.
+                  {t("settings.notif.digestEscalationDesc")}
                 </p>
               </div>
             </div>
@@ -1164,7 +1161,7 @@ export function NotificationSettingsTab({
           {onSystemSettingChange && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Daily Digest Hour (0-23)</label>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">{t("settings.notif.digestHourLabel")}</label>
                 <input
                   type="number"
                   min={0}
@@ -1175,7 +1172,7 @@ export function NotificationSettingsTab({
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Unassigned Support Escalation (Hours Before)</label>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">{t("settings.notif.supportEscLabel")}</label>
                 <input
                   type="number"
                   min={1}
@@ -1186,7 +1183,7 @@ export function NotificationSettingsTab({
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Pending RSVP Escalation (Hours Before)</label>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">{t("settings.notif.rsvpEscLabel")}</label>
                 <input
                   type="number"
                   min={1}
@@ -1218,7 +1215,7 @@ export function NotificationSettingsTab({
               }}
               className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
             >
-              {isRunningDigest ? "Dispatching..." : "Run Daily Digest Now"}
+              {isRunningDigest ? t("settings.notif.dispatching") : t("settings.notif.runDigestNow")}
             </button>
             <button
               type="button"
@@ -1238,7 +1235,7 @@ export function NotificationSettingsTab({
               }}
               className="px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold cursor-pointer disabled:opacity-50"
             >
-              {isRunningEscalation ? "Checking..." : "Run Escalation Check Now"}
+              {isRunningEscalation ? t("settings.notif.checking") : t("settings.notif.runEscalationNow")}
             </button>
             {automationReport && (
               <span className="text-[11px] text-slate-600 font-medium">{automationReport}</span>
@@ -1258,9 +1255,9 @@ export function NotificationSettingsTab({
             )}
           </div>
           <div>
-            <h4 className="text-xs font-bold text-slate-900">Audible Alert Sound</h4>
+            <h4 className="text-xs font-bold text-slate-900">{t("settings.notif.audibleTitle")}</h4>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              Play a subtle double chime when urgent invitations or reminder toasts appear on screen.
+              {t("settings.notif.audibleDesc")}
             </p>
           </div>
         </div>
@@ -1273,7 +1270,7 @@ export function NotificationSettingsTab({
             className="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 transition-colors flex items-center gap-1.5 active:scale-95 cursor-pointer disabled:opacity-50"
           >
             <Volume2 className="w-3.5 h-3.5 text-indigo-600" />
-            <span>{isPlayingChime ? "Playing..." : "Test Chime"}</span>
+            <span>{isPlayingChime ? t("settings.notif.playing") : t("settings.notif.testChime")}</span>
           </button>
 
           <button

@@ -1,8 +1,11 @@
+"use client";
+
 import React, { useState } from "react";
 import { Building, Shield, Trash2, X, Check, Users, UserCheck, CalendarCheck, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { Department, UserRole, UserStatus, BookingAccessLevel } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n";
 
 interface BulkActionsBarProps {
   selectedCount: number;
@@ -27,6 +30,7 @@ export function BulkActionsBar({
   onBatchDelete,
   actionLoading,
 }: BulkActionsBarProps) {
+  const { t } = useLanguage();
   const [deptModalOpen, setDeptModalOpen] = useState(false);
   const [selectedDeptId, setSelectedDeptId] = useState<number | undefined>(undefined);
 
@@ -49,7 +53,7 @@ export function BulkActionsBar({
           <span className="w-6 h-6 rounded-lg bg-indigo-500 text-white font-extrabold text-xs flex items-center justify-center">
             {selectedCount}
           </span>
-          <span className="text-xs font-semibold hidden sm:inline">Selected</span>
+          <span className="text-xs font-semibold hidden sm:inline">{t("b3.shared.selected")}</span>
         </div>
 
         <div className="flex items-center gap-1.5 flex-wrap">
@@ -64,7 +68,7 @@ export function BulkActionsBar({
               className="text-xs text-slate-200 hover:text-white hover:bg-slate-800 h-8 px-2.5"
               disabled={actionLoading}
             >
-              Set Access
+              {t("b3.users.bulk.setAccess")}
             </Button>
           )}
 
@@ -79,7 +83,7 @@ export function BulkActionsBar({
               className="text-xs text-slate-200 hover:text-white hover:bg-slate-800 h-8 px-2.5"
               disabled={actionLoading}
             >
-              Set Status
+              {t("b3.users.bulk.setStatus")}
             </Button>
           )}
 
@@ -93,7 +97,7 @@ export function BulkActionsBar({
             className="text-xs text-slate-200 hover:text-white hover:bg-slate-800 h-8 px-2.5"
             disabled={actionLoading}
           >
-            Reassign Dept
+            {t("b3.users.bulk.reassignDept")}
           </Button>
 
           {/* Batch Role */}
@@ -106,7 +110,7 @@ export function BulkActionsBar({
             className="text-xs text-slate-200 hover:text-white hover:bg-slate-800 h-8 px-2.5"
             disabled={actionLoading}
           >
-            Change Role
+            {t("b3.users.bulk.changeRole")}
           </Button>
 
           {/* Batch Delete */}
@@ -119,7 +123,7 @@ export function BulkActionsBar({
             className="text-xs text-rose-300 hover:text-rose-100 hover:bg-rose-950/50 h-8 px-2.5"
             disabled={actionLoading}
           >
-            Delete
+            {t("common.delete")}
           </Button>
 
           {/* Clear Selection */}
@@ -127,7 +131,7 @@ export function BulkActionsBar({
             type="button"
             onClick={onClearSelection}
             className="text-slate-400 hover:text-white p-1 rounded-lg transition-colors cursor-pointer ml-1"
-            title="Clear Selection"
+            title={t("b3.shared.clearSelection")}
           >
             <X className="w-4 h-4" />
           </button>
@@ -139,24 +143,24 @@ export function BulkActionsBar({
         <Modal
           isOpen={statusModalOpen}
           onClose={() => setStatusModalOpen(false)}
-          title={`Set Account Status (${selectedCount} Users)`}
+          title={t("b3.users.bulk.statusModalTitle", { count: selectedCount })}
         >
           <div className="space-y-4">
             <p className="text-xs text-slate-500">
-              Select the account status to assign to all <strong>{selectedCount}</strong> selected member accounts.
+              {t("b3.users.bulk.statusModalDesc", { count: selectedCount })}
             </p>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Account Status
+                {t("b3.users.accountStatus")}
               </label>
               <select
                 value={selectedStatus}
                 onChange={(e) => setSelectedStatus(e.target.value as UserStatus)}
                 className="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg p-2 font-medium focus:outline-none focus:border-indigo-500"
               >
-                <option value="ACTIVE">ACTIVE (Full access permitted)</option>
-                <option value="SUSPENDED">SUSPENDED (System login blocked)</option>
+                <option value="ACTIVE">{t("b3.users.bulk.statusActiveOpt")}</option>
+                <option value="SUSPENDED">{t("b3.users.bulk.statusSuspendedOpt")}</option>
               </select>
             </div>
 
@@ -167,7 +171,7 @@ export function BulkActionsBar({
                 size="sm"
                 onClick={() => setStatusModalOpen(false)}
               >
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button
                 type="button"
@@ -179,7 +183,7 @@ export function BulkActionsBar({
                   setStatusModalOpen(false);
                 }}
               >
-                Apply to {selectedCount} Users
+                {t("b3.users.bulk.applyBtn", { count: selectedCount })}
               </Button>
             </div>
           </div>
@@ -190,17 +194,16 @@ export function BulkActionsBar({
       <Modal
         isOpen={deptModalOpen}
         onClose={() => setDeptModalOpen(false)}
-        title={`Reassign Department (${selectedCount} Users)`}
+        title={t("b3.users.bulk.deptModalTitle", { count: selectedCount })}
       >
         <div className="space-y-4">
           <p className="text-xs text-slate-500">
-            Select the new department affiliation to apply to all{" "}
-            <strong>{selectedCount}</strong> selected member accounts.
+            {t("b3.users.bulk.deptModalDesc", { count: selectedCount })}
           </p>
 
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">
-              Select Department
+              {t("b3.users.bulk.selectDept")}
             </label>
             <select
               value={selectedDeptId ?? ""}
@@ -209,7 +212,7 @@ export function BulkActionsBar({
               }
               className="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg p-2 font-medium focus:outline-none focus:border-indigo-500"
             >
-              <option value="">None (Unassign Department)</option>
+              <option value="">{t("b3.users.bulk.unassignDeptOpt")}</option>
               {departments.map((d) => (
                 <option key={d.departmentId} value={d.departmentId}>
                   {d.name}
@@ -225,7 +228,7 @@ export function BulkActionsBar({
               size="sm"
               onClick={() => setDeptModalOpen(false)}
             >
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               type="button"
@@ -237,7 +240,7 @@ export function BulkActionsBar({
                 setDeptModalOpen(false);
               }}
             >
-              Apply to {selectedCount} Users
+              {t("b3.users.bulk.applyBtn", { count: selectedCount })}
             </Button>
           </div>
         </div>
@@ -247,26 +250,25 @@ export function BulkActionsBar({
       <Modal
         isOpen={roleModalOpen}
         onClose={() => setRoleModalOpen(false)}
-        title={`Change System Role (${selectedCount} Users)`}
+        title={t("b3.users.bulk.roleModalTitle", { count: selectedCount })}
       >
         <div className="space-y-4">
           <p className="text-xs text-slate-500">
-            Choose the new security access level to apply to all{" "}
-            <strong>{selectedCount}</strong> selected members.
+            {t("b3.users.bulk.roleModalDesc", { count: selectedCount })}
           </p>
 
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">
-              Select Role
+              {t("b3.users.bulk.selectRole")}
             </label>
             <select
               value={selectedRole}
               onChange={(e) => setSelectedRole(e.target.value as UserRole)}
               className="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg p-2 font-medium focus:outline-none focus:border-indigo-500"
             >
-              <option value="EMPLOYEE">EMPLOYEE (Standard Access)</option>
-              <option value="ORGANIZER">ORGANIZER (Meeting Creation)</option>
-              <option value="ADMIN">ADMIN (Full Administrative Control)</option>
+              <option value="EMPLOYEE">{t("b3.users.bulk.roleEmpOpt")}</option>
+              <option value="ORGANIZER">{t("b3.users.bulk.roleOrgOpt")}</option>
+              <option value="ADMIN">{t("b3.users.bulk.roleAdminOpt")}</option>
             </select>
           </div>
 
@@ -277,7 +279,7 @@ export function BulkActionsBar({
               size="sm"
               onClick={() => setRoleModalOpen(false)}
             >
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               type="button"
@@ -289,7 +291,7 @@ export function BulkActionsBar({
                 setRoleModalOpen(false);
               }}
             >
-              Apply to {selectedCount} Users
+              {t("b3.users.bulk.applyBtn", { count: selectedCount })}
             </Button>
           </div>
         </div>
@@ -300,24 +302,24 @@ export function BulkActionsBar({
         <Modal
           isOpen={accessModalOpen}
           onClose={() => setAccessModalOpen(false)}
-          title={`Set Booking Access (${selectedCount} Users)`}
+          title={t("b3.users.bulk.accessModalTitle", { count: selectedCount })}
         >
           <div className="space-y-4">
             <p className="text-xs text-slate-500">
-              Update booking privileges for all <strong>{selectedCount}</strong> selected staff. Use <strong>View Only</strong> for probation employees or interns to restrict them from booking rooms.
+              {t("b3.users.bulk.accessModalDesc", { count: selectedCount })}
             </p>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Booking Access Level
+                {t("b3.users.bookingAccessLevel")}
               </label>
               <select
                 value={selectedAccess}
                 onChange={(e) => setSelectedAccess(e.target.value as BookingAccessLevel)}
                 className="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg p-2 font-medium focus:outline-none focus:border-indigo-500"
               >
-                <option value="FULL_ACCESS">FULL_ACCESS (Can create room reservations & request equipment)</option>
-                <option value="VIEW_ONLY">VIEW_ONLY (Probation Staff / Intern - Restricted from booking)</option>
+                <option value="FULL_ACCESS">{t("b3.users.bulk.accessFullOpt")}</option>
+                <option value="VIEW_ONLY">{t("b3.users.bulk.accessViewOpt")}</option>
               </select>
             </div>
 
@@ -328,7 +330,7 @@ export function BulkActionsBar({
                 size="sm"
                 onClick={() => setAccessModalOpen(false)}
               >
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button
                 type="button"
@@ -340,7 +342,7 @@ export function BulkActionsBar({
                   setAccessModalOpen(false);
                 }}
               >
-                Apply to {selectedCount} Users
+                {t("b3.users.bulk.applyBtn", { count: selectedCount })}
               </Button>
             </div>
           </div>

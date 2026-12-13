@@ -1,6 +1,9 @@
+"use client";
+
 import React from "react";
 import { CheckCircle2, AlertOctagon } from "lucide-react";
 import { UserStatus } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n";
 
 interface UserStatusBadgeProps {
   status?: UserStatus;
@@ -15,6 +18,7 @@ export function UserStatusBadge({
   onToggle,
   title,
 }: UserStatusBadgeProps) {
+  const { t } = useLanguage();
   const isSuspended = status === "SUSPENDED";
 
   const badgeContent = (
@@ -32,8 +36,8 @@ export function UserStatusBadge({
         title ||
         (interactive
           ? isSuspended
-            ? "Click to activate user account"
-            : "Click to suspend user account"
+            ? t("b3.users.clickActivate")
+            : t("b3.users.clickSuspend")
           : undefined)
       }
       onClick={interactive && onToggle ? onToggle : undefined}
@@ -59,12 +63,12 @@ export function UserStatusBadge({
       {isSuspended ? (
         <span className="flex items-center gap-1">
           <AlertOctagon className="w-3 h-3 text-rose-600" />
-          Suspended
+          {t("status.SUSPENDED")}
         </span>
       ) : (
         <span className="flex items-center gap-1">
           <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-          Active
+          {t("status.ACTIVE")}
         </span>
       )}
     </span>

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { User, Meeting, DashboardSummary, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useLanguage } from "@/lib/i18n";
 import { OrganizerKPICards } from "./OrganizerKPICards";
 import { OrganizerQuickActions } from "./OrganizerQuickActions";
 import { OrganizerUpcomingFeed } from "./OrganizerUpcomingFeed";
@@ -19,6 +20,7 @@ interface OrganizerDashboardViewProps {
 export function OrganizerDashboardView({ initialUser }: OrganizerDashboardViewProps) {
   const router = useRouter();
   const { user: authUser } = useAuth();
+  const { t, lang } = useLanguage();
   const currentUser = initialUser || authUser;
 
   const [loading, setLoading] = useState(true);
@@ -26,7 +28,7 @@ export function OrganizerDashboardView({ initialUser }: OrganizerDashboardViewPr
   const [organizedMeetings, setOrganizedMeetings] = useState<Meeting[]>([]);
   const [dashboardSummary, setDashboardSummary] = useState<DashboardSummary | null>(null);
 
-  const currentDateStr = new Intl.DateTimeFormat("en-US", {
+  const currentDateStr = new Intl.DateTimeFormat(lang === "km" ? "km-KH" : "en-US", {
     weekday: "long",
     month: "short",
     day: "numeric",
@@ -65,17 +67,16 @@ export function OrganizerDashboardView({ initialUser }: OrganizerDashboardViewPr
           setOrganizedMeetings(allMeetings);
         }
       } else if (summaryRes.status === "rejected") {
-        throw new Error("Unable to connect to backend API server.");
+        throw new Error(t("orgDash.unableConnectApi"));
       }
     } catch (err: any) {
       setApiError(
-        err?.message ||
-          "Could not connect to backend API (http://localhost:8080/api). Please ensure Spring Boot is running."
+        err?.message || t("dash.apiConnectError")
       );
     } finally {
       setLoading(false);
     }
-  }, [currentUser?.userId]);
+  }, [currentUser?.userId, t]);
 
   useEffect(() => {
     loadData();
@@ -94,16 +95,16 @@ export function OrganizerDashboardView({ initialUser }: OrganizerDashboardViewPr
 
   // Handle meeting cancel
   const handleRequestCancel = async (meeting: Meeting) => {
-    const reason = window.prompt("Please enter a cancellation reason:");
+    const reason = window.prompt(t("orgDash.cancelPrompt"));
     if (reason === null) return; // user clicked cancel
     setActionLoading(true);
     try {
-      await api.meetings.cancel(meeting.meetingId, reason || "Cancelled by Organizer");
+      await api.meetings.cancel(meeting.meetingId, reason || t("orgDash.cancelledByOrganizer"));
       setDetailsModalOpen(false);
       setSelectedMeeting(null);
       await loadData();
     } catch (err: any) {
-      alert(err?.message || "Failed to cancel meeting.");
+      alert(err?.message || t("orgMeetings.cancelFailed"));
     } finally {
       setActionLoading(false);
     }
@@ -123,7 +124,7 @@ export function OrganizerDashboardView({ initialUser }: OrganizerDashboardViewPr
             onClick={() => loadData()}
             className="px-3 py-1 bg-amber-200/60 hover:bg-amber-200 text-amber-950 font-bold rounded-lg transition-colors cursor-pointer"
           >
-            Retry
+            {t("dash.retry")}
           </button>
         </div>
       )}
@@ -135,7 +136,7 @@ export function OrganizerDashboardView({ initialUser }: OrganizerDashboardViewPr
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-semibold">
                 <Sparkles className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
-                <span>Organizer Command Center</span>
+                <span>{t("orgDash.commandCenter")}</span>
               </span>
               <span className="text-[11px] text-slate-400 font-medium hidden sm:inline">
                 •
@@ -147,16 +148,16 @@ export function OrganizerDashboardView({ initialUser }: OrganizerDashboardViewPr
 
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-                Welcome back, {currentUser?.name || "Organizer"}
+                {t("dash.welcomeBack", { name: currentUser?.name || t("role.ORGANIZER") })}
               </h1>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                 <ShieldCheck className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
-                {currentUser?.role || "ORGANIZER"}
+                {t(`role.${currentUser?.role || "ORGANIZER"}`, currentUser?.role || "ORGANIZER")}
               </span>
             </div>
 
             <p className="text-xs sm:text-sm text-slate-600 max-w-xl leading-relaxed">
-              Coordinate company meetings, reserve conference rooms, assign catering and technical staff, and monitor attendee RSVPs in real time.
+              {t("orgDash.headerSubtitle")}
             </p>
           </div>
 
@@ -169,7 +170,7 @@ export function OrganizerDashboardView({ initialUser }: OrganizerDashboardViewPr
               className="h-8.5 text-xs px-3 bg-white"
               leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
             >
-              Refresh
+              {t("common.refresh")}
             </Button>
 
             <Button
@@ -180,7 +181,7 @@ export function OrganizerDashboardView({ initialUser }: OrganizerDashboardViewPr
               leftIcon={<Plus className="w-3.5 h-3.5" />}
               data-tour="nav-booking"
             >
-              Schedule Meeting
+              {t("common.scheduleMeeting")}
             </Button>
           </div>
         </div>

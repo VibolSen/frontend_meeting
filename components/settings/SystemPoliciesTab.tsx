@@ -16,6 +16,7 @@ import {
 import { AppSettings } from "@/lib/settings";
 import { api, BlackoutDate, PolicyRule } from "@/lib/api";
 import { useToast } from "@/components/Toast";
+import { useLanguage } from "@/lib/i18n";
 
 interface SystemPoliciesTabProps {
   settings?: AppSettings;
@@ -47,6 +48,23 @@ export function SystemPoliciesTab({
   onSystemSettingChange,
 }: SystemPoliciesTabProps) {
   const toast = useToast();
+  const { t } = useLanguage();
+
+  const advanceDaysOptions = [
+    { value: "14", label: t("settings.pol.adv14") },
+    { value: "30", label: t("settings.pol.adv30") },
+    { value: "60", label: t("settings.pol.adv60") },
+    { value: "90", label: t("settings.pol.adv90") },
+    { value: "180", label: t("settings.pol.adv180") },
+  ];
+
+  const noShowReleaseOptions = [
+    { value: "0", label: t("settings.pol.ns0") },
+    { value: "10", label: t("settings.pol.ns10") },
+    { value: "15", label: t("settings.pol.ns15") },
+    { value: "20", label: t("settings.pol.ns20") },
+    { value: "30", label: t("settings.pol.ns30") },
+  ];
   const [blackouts, setBlackouts] = useState<BlackoutDate[]>([]);
   const [blackoutTitle, setBlackoutTitle] = useState("");
   const [blackoutStart, setBlackoutStart] = useState("");
@@ -159,14 +177,14 @@ export function SystemPoliciesTab({
         <div>
           <div className="flex items-center gap-2">
             <h4 className="text-xs font-bold text-slate-900">
-              Enterprise Governance & Scheduling Policies
+              {t("settings.pol.bannerTitle")}
             </h4>
             <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-indigo-600 text-white">
-              ADMIN ONLY
+              {t("settings.pol.adminOnly")}
             </span>
           </div>
           <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
-            These rules enforce global boundaries across room reservations, attendee invitation confirmation flows, and operating hours.
+            {t("settings.pol.bannerDesc")}
           </p>
         </div>
       </div>
@@ -175,10 +193,10 @@ export function SystemPoliciesTab({
       <div className="p-5 rounded-2xl border border-slate-200/90 bg-white shadow-xs space-y-3">
         <div className="flex items-center gap-2 text-slate-900">
           <UserCheck className="w-4 h-4 text-indigo-600" />
-          <h4 className="text-xs font-bold">Attendee Invitation Acceptance Mode</h4>
+          <h4 className="text-xs font-bold">{t("settings.pol.attendeeModeTitle")}</h4>
         </div>
         <p className="text-[11px] text-slate-500">
-          Determine whether invited attendees are automatically confirmed to attend, or whether they must manually respond (RSVP).
+          {t("settings.pol.attendeeModeDesc")}
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -195,7 +213,7 @@ export function SystemPoliciesTab({
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-slate-900">
-                Auto-Accept (Mandatory Attendance)
+                {t("settings.pol.autoAcceptTitle")}
               </span>
               <span
                 className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
@@ -210,7 +228,7 @@ export function SystemPoliciesTab({
               </span>
             </div>
             <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
-              Recommended: Participants are immediately confirmed upon invitation. No awaiting response needed.
+              {t("settings.pol.autoAcceptDesc")}
             </p>
           </div>
 
@@ -227,7 +245,7 @@ export function SystemPoliciesTab({
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-slate-900">
-                RSVP Required (Manual Confirmation)
+                {t("settings.pol.rsvpReqTitle")}
               </span>
               <span
                 className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
@@ -242,7 +260,7 @@ export function SystemPoliciesTab({
               </span>
             </div>
             <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
-              Participants receive notifications in "Awaiting Response" status and must manually click Accept or Decline.
+              {t("settings.pol.rsvpReqDesc")}
             </p>
           </div>
         </div>
@@ -254,11 +272,11 @@ export function SystemPoliciesTab({
           <div className="flex items-center gap-2 text-slate-900">
             <Users className="w-4 h-4 text-indigo-600" />
             <label htmlFor="settings-capacity-threshold" className="text-xs font-bold">
-              Boardroom Approval Threshold
+              {t("settings.pol.thresholdTitle")}
             </label>
           </div>
           <p className="text-[11px] text-slate-500">
-            Rooms with a capacity equal to or greater than this number require mandatory Administrator sign-off.
+            {t("settings.pol.thresholdDesc")}
           </p>
 
           <div className="flex items-center gap-3 pt-1">
@@ -279,13 +297,13 @@ export function SystemPoliciesTab({
               className="flex-1 accent-indigo-600 cursor-pointer h-2 bg-slate-200 rounded-lg"
             />
             <div className="w-16 px-2.5 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50/50 text-indigo-700 font-bold text-xs text-center">
-              {capacityThreshold}+ pax
+              {t("settings.pol.pax", { count: capacityThreshold })}
             </div>
           </div>
 
           <div className="text-[11px] text-slate-400 flex items-center justify-between">
-            <span>5 attendees</span>
-            <span>100 attendees</span>
+            <span>{t("settings.pol.minAttendees")}</span>
+            <span>{t("settings.pol.maxAttendees")}</span>
           </div>
         </div>
 
@@ -294,11 +312,11 @@ export function SystemPoliciesTab({
           <div className="flex items-center gap-2 text-slate-900">
             <CalendarDays className="w-4 h-4 text-indigo-600" />
             <label htmlFor="settings-advance-days" className="text-xs font-bold">
-              Max Advance Booking Horizon
+              {t("settings.pol.horizonTitle")}
             </label>
           </div>
           <p className="text-[11px] text-slate-500">
-            Prevent speculative schedule squatting by capping how far in the future slots can be reserved.
+            {t("settings.pol.horizonDesc")}
           </p>
 
           <select
@@ -313,7 +331,7 @@ export function SystemPoliciesTab({
             }
             className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 bg-slate-50/50 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all cursor-pointer font-medium"
           >
-            {ADVANCE_DAYS_OPTIONS.map((opt) => (
+            {advanceDaysOptions.map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}
               </option>
@@ -321,7 +339,7 @@ export function SystemPoliciesTab({
           </select>
 
           <p className="text-[11px] text-slate-400">
-            Employees will see reservation attempts beyond {maxAdvanceDays} days rejected.
+            {t("settings.pol.horizonNote", { days: maxAdvanceDays })}
           </p>
         </div>
       </div>
@@ -331,13 +349,13 @@ export function SystemPoliciesTab({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-slate-900">
             <Clock className="w-4 h-4 text-indigo-600" />
-            <h4 className="text-xs font-bold">Facility Standard Operating Hours</h4>
+            <h4 className="text-xs font-bold">{t("settings.pol.hoursTitle")}</h4>
           </div>
 
           {/* Weekend Toggle */}
           <div className="flex items-center gap-2">
             <label htmlFor="weekend-toggle" className="text-xs text-slate-700 font-medium cursor-pointer">
-              Allow Weekend Bookings
+              {t("settings.pol.allowWeekend")}
             </label>
             <button
               id="weekend-toggle"
@@ -365,13 +383,13 @@ export function SystemPoliciesTab({
         </div>
 
         <p className="text-[11px] text-slate-500">
-          Bookings outside standard operating hours will be validated and rejected by backend policy enforcement.
+          {t("settings.pol.hoursDesc")}
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-lg">
           <div>
             <label htmlFor="settings-hours-start" className="block text-[11px] font-semibold text-slate-700 mb-1">
-              Opening Time (Start)
+              {t("settings.pol.openingTime")}
             </label>
             <input
               id="settings-hours-start"
@@ -390,7 +408,7 @@ export function SystemPoliciesTab({
 
           <div>
             <label htmlFor="settings-hours-end" className="block text-[11px] font-semibold text-slate-700 mb-1">
-              Closing Time (End)
+              {t("settings.pol.closingTime")}
             </label>
             <input
               id="settings-hours-end"
@@ -411,8 +429,8 @@ export function SystemPoliciesTab({
         <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center gap-2.5 text-xs text-slate-600">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
           <span>
-            Active Operating Hours: <strong>{hoursStart}</strong> to{" "}
-            <strong>{hoursEnd}</strong> ({allowWeekend ? "Including Weekends" : "Weekdays Only"}).
+            {t("settings.pol.activeHoursPrefix")} <strong>{hoursStart}</strong> {t("settings.pol.to")}{" "}
+            <strong>{hoursEnd}</strong> ({allowWeekend ? t("settings.pol.includingWeekends") : t("settings.pol.weekdaysOnly")}).
           </span>
         </div>
       </div>
@@ -422,11 +440,11 @@ export function SystemPoliciesTab({
         <div className="flex items-center gap-2 text-slate-900">
           <Clock className="w-4 h-4 text-indigo-600" />
           <label htmlFor="settings-no-show-release" className="text-xs font-bold">
-            No-Show Auto-Release Grace Period
+            {t("settings.pol.noShowTitle")}
           </label>
         </div>
         <p className="text-[11px] text-slate-500">
-          Automatically cancels confirmed meetings and returns reserved rooms &amp; equipment if the organizer does not check in within the grace period.
+          {t("settings.pol.noShowDesc")}
         </p>
 
         <select
@@ -437,7 +455,7 @@ export function SystemPoliciesTab({
           }
           className="w-full max-w-md px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 bg-slate-50/50 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all cursor-pointer font-medium"
         >
-          {NO_SHOW_RELEASE_OPTIONS.map((opt) => (
+          {noShowReleaseOptions.map((opt) => (
             <option key={opt.value} value={opt.value}>
               {opt.label}
             </option>
@@ -449,26 +467,26 @@ export function SystemPoliciesTab({
       <div className="p-5 rounded-2xl border border-slate-200/90 bg-white shadow-xs space-y-4">
         <div className="flex items-center gap-2 text-slate-900">
           <CalendarOff className="w-4 h-4 text-rose-600" />
-          <h4 className="text-xs font-bold">Facility Blackout Dates &amp; Holidays</h4>
+          <h4 className="text-xs font-bold">{t("settings.pol.blackoutTitle")}</h4>
         </div>
         <p className="text-[11px] text-slate-500">
-          Block public holidays, company retreats, or scheduled building maintenance windows across all rooms.
+          {t("settings.pol.blackoutDesc")}
         </p>
 
         <form onSubmit={handleAddBlackout} className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
           <div className="sm:col-span-4">
-            <label className="block text-[10px] font-bold text-slate-600 mb-1">Holiday / Event Title</label>
+            <label className="block text-[10px] font-bold text-slate-600 mb-1">{t("settings.pol.holidayLabel")}</label>
             <input
               type="text"
               required
               value={blackoutTitle}
               onChange={(e) => setBlackoutTitle(e.target.value)}
-              placeholder="e.g., Annual Company Retreat"
+              placeholder={t("settings.pol.holidayPlaceholder")}
               className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 bg-white"
             />
           </div>
           <div className="sm:col-span-3">
-            <label className="block text-[10px] font-bold text-slate-600 mb-1">Start</label>
+            <label className="block text-[10px] font-bold text-slate-600 mb-1">{t("settings.pol.start")}</label>
             <input
               type="datetime-local"
               required
@@ -478,7 +496,7 @@ export function SystemPoliciesTab({
             />
           </div>
           <div className="sm:col-span-3">
-            <label className="block text-[10px] font-bold text-slate-600 mb-1">End</label>
+            <label className="block text-[10px] font-bold text-slate-600 mb-1">{t("settings.pol.end")}</label>
             <input
               type="datetime-local"
               required
@@ -493,7 +511,7 @@ export function SystemPoliciesTab({
               disabled={addingBlackout}
               className="w-full px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
             >
-              {addingBlackout ? "Adding..." : "Block"}
+              {addingBlackout ? t("settings.pol.adding") : t("settings.pol.block")}
             </button>
           </div>
         </form>
@@ -525,7 +543,7 @@ export function SystemPoliciesTab({
       <div className="p-5 rounded-2xl border border-slate-200/90 bg-white shadow-xs space-y-4">
         <div className="flex items-center gap-2 text-slate-900">
           <ShieldAlert className="w-4 h-4 text-indigo-600" />
-          <h4 className="text-xs font-bold">Custom Booking Policy Rules Builder</h4>
+          <h4 className="text-xs font-bold">{t("settings.pol.rulesTitle")}</h4>
         </div>
 
         <form
@@ -548,11 +566,11 @@ export function SystemPoliciesTab({
           className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end"
         >
           <div className="sm:col-span-4">
-            <label className="block text-[10px] font-bold text-slate-600 mb-1">Rule Name</label>
+            <label className="block text-[10px] font-bold text-slate-600 mb-1">{t("settings.pol.ruleName")}</label>
             <input type="text" value={ruleName} onChange={(e) => setRuleName(e.target.value)} className="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs" required />
           </div>
           <div className="sm:col-span-3">
-            <label className="block text-[10px] font-bold text-slate-600 mb-1">Condition</label>
+            <label className="block text-[10px] font-bold text-slate-600 mb-1">{t("settings.pol.condition")}</label>
             <select value={ruleCond} onChange={(e) => setRuleCond(e.target.value)} className="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs bg-white">
               <option value="MAX_DURATION_MINUTES">MAX_DURATION_MINUTES</option>
               <option value="MIN_ADVANCE_HOURS">MIN_ADVANCE_HOURS</option>
@@ -561,11 +579,11 @@ export function SystemPoliciesTab({
             </select>
           </div>
           <div className="sm:col-span-2">
-            <label className="block text-[10px] font-bold text-slate-600 mb-1">Threshold</label>
+            <label className="block text-[10px] font-bold text-slate-600 mb-1">{t("settings.pol.threshold")}</label>
             <input type="text" value={ruleVal} onChange={(e) => setRuleVal(e.target.value)} className="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs" />
           </div>
           <div className="sm:col-span-2">
-            <label className="block text-[10px] font-bold text-slate-600 mb-1">Enforcement</label>
+            <label className="block text-[10px] font-bold text-slate-600 mb-1">{t("settings.pol.enforcement")}</label>
             <select value={ruleAction} onChange={(e) => setRuleAction(e.target.value as PolicyRule["action"])} className="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs bg-white">
               <option value="REQUIRE_APPROVAL">REQUIRE_APPROVAL</option>
               <option value="WARN">WARN</option>
@@ -574,7 +592,7 @@ export function SystemPoliciesTab({
           </div>
           <div className="sm:col-span-1">
             <button type="submit" className="w-full px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">
-              Add
+              {t("common.add")}
             </button>
           </div>
         </form>
@@ -595,7 +613,7 @@ export function SystemPoliciesTab({
                     onClick={() => r.ruleId && api.governance.togglePolicyRule(r.ruleId).then((u) => setPolicyRules((p) => p.map((x) => (x.ruleId === u.ruleId ? u : x))))}
                     className={`px-2 py-0.5 rounded text-[11px] font-bold cursor-pointer ${r.isEnabled ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-600"}`}
                   >
-                    {r.isEnabled ? "Enabled" : "Paused"}
+                    {r.isEnabled ? t("common.enabled") : t("settings.pol.paused")}
                   </button>
                   <button
                     type="button"

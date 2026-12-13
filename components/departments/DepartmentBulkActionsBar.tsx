@@ -1,6 +1,9 @@
+"use client";
+
 import React from "react";
 import { Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/lib/i18n";
 
 interface DepartmentBulkActionsBarProps {
   selectedCount: number;
@@ -15,6 +18,7 @@ export function DepartmentBulkActionsBar({
   onBatchDelete,
   actionLoading,
 }: DepartmentBulkActionsBarProps) {
+  const { t } = useLanguage();
   if (selectedCount === 0) return null;
 
   return (
@@ -23,7 +27,7 @@ export function DepartmentBulkActionsBar({
         <span className="w-6 h-6 rounded-lg bg-indigo-500 text-white font-extrabold text-xs flex items-center justify-center">
           {selectedCount}
         </span>
-        <span className="text-xs font-semibold hidden sm:inline">Departments Selected</span>
+        <span className="text-xs font-semibold hidden sm:inline">{t("b3.depts.bulk.selected")}</span>
       </div>
 
       <div className="flex items-center gap-1.5 flex-wrap">
@@ -37,7 +41,7 @@ export function DepartmentBulkActionsBar({
           className="text-xs text-rose-300 hover:text-rose-100 hover:bg-rose-950/50 h-8 px-2.5"
           disabled={actionLoading}
         >
-          Delete Selected
+          {t("b3.shared.deleteSelected")}
         </Button>
 
         {/* Clear Selection */}
@@ -45,7 +49,7 @@ export function DepartmentBulkActionsBar({
           type="button"
           onClick={onClearSelection}
           className="text-slate-400 hover:text-white p-1 rounded-lg transition-colors cursor-pointer ml-1"
-          title="Clear Selection"
+          title={t("b3.shared.clearSelection")}
         >
           <X className="w-4 h-4" />
         </button>

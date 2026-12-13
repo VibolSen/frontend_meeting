@@ -1,3 +1,5 @@
+"use client";
+
 import React from "react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
@@ -13,6 +15,7 @@ import {
   Mail,
   Info,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
 
 interface DepartmentDetailsModalProps {
   department: Department | null;
@@ -31,6 +34,7 @@ export function DepartmentDetailsModal({
   isAdmin,
   onEdit,
 }: DepartmentDetailsModalProps) {
+  const { t } = useLanguage();
   if (!department) return null;
 
   const deptUsers = users.filter((u) => u.departmentId === department.departmentId);
@@ -39,7 +43,7 @@ export function DepartmentDetailsModal({
   const employeesCount = deptUsers.filter((u) => u.role === "EMPLOYEE").length;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Department Details">
+    <Modal isOpen={isOpen} onClose={onClose} title={t("b3.depts.details.title")}>
       <div className="space-y-4">
         {/* Department Header Card */}
         <div className="flex items-center gap-3.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
@@ -56,7 +60,7 @@ export function DepartmentDetailsModal({
               </span>
             </div>
             <p className="text-xs text-slate-500 line-clamp-2 mt-0.5">
-              {department.description || "No description provided for this department."}
+              {department.description || t("b3.depts.noDescription")}
             </p>
           </div>
         </div>
@@ -65,7 +69,7 @@ export function DepartmentDetailsModal({
         <div className="grid grid-cols-3 gap-2.5 text-center">
           <div className="p-2.5 rounded-xl bg-indigo-50/50 border border-indigo-100">
             <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-wider">
-              Total Members
+              {t("b3.depts.details.totalMembers")}
             </span>
             <p className="text-lg font-extrabold text-indigo-900 mt-0.5">
               {deptUsers.length}
@@ -74,7 +78,7 @@ export function DepartmentDetailsModal({
 
           <div className="p-2.5 rounded-xl bg-violet-50/50 border border-violet-100">
             <span className="text-[10px] font-bold text-violet-600 uppercase tracking-wider">
-              Organizers
+              {t("b3.depts.details.organizers")}
             </span>
             <p className="text-lg font-extrabold text-violet-900 mt-0.5">
               {organizersCount}
@@ -83,7 +87,7 @@ export function DepartmentDetailsModal({
 
           <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
             <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">
-              Employees / Admins
+              {t("b3.depts.details.employeesAdmins")}
             </span>
             <p className="text-lg font-extrabold text-slate-800 mt-0.5">
               {employeesCount + adminsCount}
@@ -96,16 +100,16 @@ export function DepartmentDetailsModal({
           <div className="flex items-center justify-between">
             <span className="font-bold text-slate-800 flex items-center gap-1.5">
               <Users className="w-3.5 h-3.5 text-indigo-600" />
-              Assigned Team Members ({deptUsers.length})
+              {t("b3.depts.details.assignedTeamMembers", { count: deptUsers.length })}
             </span>
           </div>
 
           {deptUsers.length === 0 ? (
             <div className="text-center py-6 text-slate-400">
               <Info className="w-6 h-6 mx-auto mb-1 stroke-[1.5] text-slate-300" />
-              <p className="text-xs">No team members currently assigned to this department.</p>
+              <p className="text-xs">{t("b3.depts.details.noMembers")}</p>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                Assign users via User Management or edit their profile.
+                {t("b3.depts.details.assignHint")}
               </p>
             </div>
           ) : (
@@ -145,7 +149,7 @@ export function DepartmentDetailsModal({
         {/* Footer Actions */}
         <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
           <Button variant="outline" size="sm" onClick={onClose}>
-            Close
+            {t("common.close")}
           </Button>
           {isAdmin && onEdit && (
             <Button
@@ -157,7 +161,7 @@ export function DepartmentDetailsModal({
               }}
               leftIcon={<Pencil className="w-3.5 h-3.5" />}
             >
-              Edit Department
+              {t("b3.depts.editDept")}
             </Button>
           )}
         </div>

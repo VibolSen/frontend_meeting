@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { ActionItem, ActionItemStatus, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useLanguage } from "@/lib/i18n";
 import { useToast } from "@/components/Toast";
 
 interface MyActionItemsWidgetProps {
@@ -24,6 +25,7 @@ export function MyActionItemsWidget({
   className = "",
 }: MyActionItemsWidgetProps) {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const toast = useToast();
   const [items, setItems] = useState<ActionItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -59,9 +61,12 @@ export function MyActionItemsWidget({
       setItems((prev) =>
         prev.map((i) => (i.itemId === item.itemId ? updated : i))
       );
-      toast.success("Action Item Updated", `Status changed to ${nextStatus}`);
+      toast.success(
+        t("dash.actions.updatedToast"),
+        t("dash.actions.updatedDesc", { status: t(`status.${nextStatus}`, nextStatus) })
+      );
     } catch {
-      toast.error("Update Failed", "Could not update task status.");
+      toast.error(t("dash.actions.updateFailed"), t("dash.actions.updateFailedDesc"));
     }
   };
 
@@ -84,9 +89,9 @@ export function MyActionItemsWidget({
             <CheckSquare className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="font-bold text-sm text-slate-900">My Meeting Action Items</h3>
+            <h3 className="font-bold text-sm text-slate-900">{t("dash.actions.title")}</h3>
             <p className="text-[11px] text-slate-400">
-              Tasks assigned to you across scheduled sessions
+              {t("dash.actions.subtitle")}
             </p>
           </div>
         </div>
@@ -100,7 +105,7 @@ export function MyActionItemsWidget({
               filter === "ALL" ? "bg-white text-slate-900 shadow-2xs font-semibold" : "text-slate-600"
             }`}
           >
-            All ({items.length})
+            {t("dash.actions.allCount", { count: items.length })}
           </button>
           <button
             type="button"
@@ -109,7 +114,7 @@ export function MyActionItemsWidget({
               filter === "PENDING" ? "bg-white text-slate-900 shadow-2xs font-semibold" : "text-slate-600"
             }`}
           >
-            Pending ({pendingCount})
+            {t("dash.actions.pendingCount", { count: pendingCount })}
           </button>
           <button
             type="button"
@@ -118,7 +123,7 @@ export function MyActionItemsWidget({
               filter === "IN_PROGRESS" ? "bg-white text-slate-900 shadow-2xs font-semibold" : "text-slate-600"
             }`}
           >
-            In Progress ({inProgressCount})
+            {t("dash.actions.inProgressCount", { count: inProgressCount })}
           </button>
           <button
             type="button"
@@ -127,20 +132,20 @@ export function MyActionItemsWidget({
               filter === "COMPLETED" ? "bg-white text-slate-900 shadow-2xs font-semibold" : "text-slate-600"
             }`}
           >
-            Done ({completedCount})
+            {t("dash.actions.doneCount", { count: completedCount })}
           </button>
         </div>
       </div>
 
       {loading ? (
         <div className="py-8 text-center text-slate-400 text-xs">
-          Loading assigned action items...
+          {t("dash.actions.loading")}
         </div>
       ) : filteredItems.length === 0 ? (
         <div className="py-8 rounded-xl border border-dashed border-slate-200 text-center text-slate-400 space-y-1">
           <CheckSquare className="w-6 h-6 mx-auto text-slate-300" />
-          <p className="font-semibold text-xs text-slate-600">No Action Items Found</p>
-          <p className="text-[11px]">You have no tasks matching this filter.</p>
+          <p className="font-semibold text-xs text-slate-600">{t("dash.actions.emptyTitle")}</p>
+          <p className="text-[11px]">{t("dash.actions.emptyDesc")}</p>
         </div>
       ) : (
         <div className="space-y-2 max-h-64 overflow-y-auto">
@@ -164,7 +169,7 @@ export function MyActionItemsWidget({
                       ? "bg-indigo-600 border-indigo-600 text-white"
                       : "border-slate-300 hover:border-slate-400"
                   }`}
-                  title="Click to cycle task status"
+                  title={t("dash.actions.cycleTitle")}
                 >
                   {item.status === "COMPLETED" && (
                     <span className="text-[10px] font-bold">✓</span>
@@ -185,7 +190,7 @@ export function MyActionItemsWidget({
                       item.dueDate < new Date().toISOString().slice(0, 10) && (
                         <span className="inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
                           <AlertCircle className="w-2.5 h-2.5" />
-                          Overdue
+                          {t("status.OVERDUE")}
                         </span>
                       )}
                     <p
@@ -200,13 +205,13 @@ export function MyActionItemsWidget({
                   <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-400 flex-wrap">
                     {item.meetingTitle && (
                       <span className="text-slate-600 font-medium truncate max-w-[200px]">
-                        Ref: {item.meetingTitle}
+                        {t("dash.actions.refPrefix", { title: item.meetingTitle })}
                       </span>
                     )}
                     {item.dueDate && (
                       <span className="flex items-center gap-1 font-mono text-slate-500">
                         <Calendar className="w-3 h-3 text-slate-400" />
-                        Due: {item.dueDate}
+                        {t("dash.actions.duePrefix", { date: item.dueDate })}
                       </span>
                     )}
                   </div>
@@ -224,7 +229,7 @@ export function MyActionItemsWidget({
                       : "bg-amber-50 text-amber-700 border-amber-200"
                   }`}
                 >
-                  {item.status}
+                  {t(`status.${item.status}`, item.status)}
                 </span>
 
                 {onSelectMeetingId && item.meetingId && (
@@ -232,7 +237,7 @@ export function MyActionItemsWidget({
                     type="button"
                     onClick={() => onSelectMeetingId(item.meetingId)}
                     className="p-1 rounded text-slate-400 hover:text-indigo-600 transition-colors cursor-pointer"
-                    title="View Linked Meeting"
+                    title={t("dash.actions.viewLinkedMeeting")}
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                   </button>

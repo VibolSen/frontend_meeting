@@ -19,6 +19,7 @@ import { AppSettings } from "@/lib/settings";
 import { api, BookingDelegateRecord, User } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/components/Toast";
+import { useLanguage } from "@/lib/i18n";
 
 interface SecuritySettingsTabProps {
   settings: AppSettings;
@@ -40,7 +41,16 @@ export function SecuritySettingsTab({
   isAdmin = false,
 }: SecuritySettingsTabProps) {
   const toast = useToast();
+  const { t } = useLanguage();
   const { user } = useAuth();
+
+  const timeoutOptions = [
+    { value: 15, label: t("settings.sec.to15") },
+    { value: 30, label: t("settings.sec.to30") },
+    { value: 60, label: t("settings.sec.to60") },
+    { value: 120, label: t("settings.sec.to120") },
+    { value: 240, label: t("settings.sec.to240") },
+  ];
   const effectiveIsAdmin = isAdmin || user?.role === "ADMIN";
   const [deviceInfo, setDeviceInfo] = useState({
     browser: "Web Browser",
@@ -123,10 +133,10 @@ export function SecuritySettingsTab({
     <div className="space-y-6 animate-in fade-in duration-150">
       <div>
         <h3 className="text-sm font-bold text-slate-900 tracking-tight">
-          Security & Access Controls
+          {t("settings.sec.title")}
         </h3>
         <p className="text-xs text-slate-500 mt-0.5">
-          Manage session timeouts, multi-factor verification, and inspect active authenticated clients.
+          {t("settings.sec.desc")}
         </p>
       </div>
 
@@ -135,11 +145,11 @@ export function SecuritySettingsTab({
         <div className="flex items-center gap-2 text-slate-900">
           <Lock className="w-4 h-4 text-indigo-600" />
           <label htmlFor="settings-session-timeout" className="text-xs font-bold">
-            Inactivity Session Timeout
+            {t("settings.sec.timeoutTitle")}
           </label>
         </div>
         <p className="text-[11px] text-slate-500">
-          Automatically lock your portal session and require password re-authentication after an idle period.
+          {t("settings.sec.timeoutDesc")}
         </p>
 
         <select
@@ -150,9 +160,9 @@ export function SecuritySettingsTab({
           }
           className="w-full max-w-md px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 bg-slate-50/50 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all cursor-pointer font-medium"
         >
-          {TIMEOUT_OPTIONS.map((opt) => (
+          {timeoutOptions.map((opt) => (
             <option key={opt.value} value={opt.value}>
-              {opt.label} — {opt.note}
+              {opt.label}
             </option>
           ))}
         </select>
@@ -168,14 +178,14 @@ export function SecuritySettingsTab({
             <div>
               <div className="flex items-center gap-2">
                 <h4 className="text-xs font-bold text-slate-900">
-                  Two-Factor Authentication (TOTP 2FA)
+                  {t("settings.sec.twoFaTitle")}
                 </h4>
                 <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold border ${twoFaEnabled ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-100 text-slate-600 border-slate-200"}`}>
-                  {twoFaEnabled ? "Enabled" : "Not Enabled"}
+                  {twoFaEnabled ? t("common.enabled") : t("settings.sec.notEnabled")}
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 mt-1 max-w-xl">
-                Enroll an authenticator app (Google Authenticator / 1Password / Microsoft Authenticator) for step-up account protection.
+                {t("settings.sec.twoFaDesc")}
               </p>
             </div>
           </div>
@@ -187,7 +197,7 @@ export function SecuritySettingsTab({
                 onClick={() => api.security.setup2Fa().then((res) => setTwoFaSecret(res.secret)).catch(() => toast.error("Failed"))}
                 className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer"
               >
-                Setup Authenticator App
+                {t("settings.sec.setupAuthApp")}
               </button>
             ) : (
               <button
@@ -195,7 +205,7 @@ export function SecuritySettingsTab({
                 onClick={() => api.security.disable2Fa().then(() => { setTwoFaEnabled(false); setTwoFaSecret(null); toast.info("2FA Disabled"); })}
                 className="px-3 py-1.5 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold cursor-pointer"
               >
-                Disable 2FA
+                {t("settings.sec.disable2Fa")}
               </button>
             )}
           </div>
@@ -203,7 +213,7 @@ export function SecuritySettingsTab({
 
         {twoFaSecret && !twoFaEnabled && (
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs">
-            <p className="font-bold text-slate-800">Enter this secret key in your Authenticator app:</p>
+            <p className="font-bold text-slate-800">{t("settings.sec.enterSecretPrompt")}</p>
             <code className="block px-3 py-2 rounded-lg bg-white border border-slate-200 font-mono text-indigo-700 font-bold tracking-wider">
               {twoFaSecret}
             </code>
@@ -213,7 +223,7 @@ export function SecuritySettingsTab({
                 maxLength={6}
                 value={twoFaCode}
                 onChange={(e) => setTwoFaCode(e.target.value)}
-                placeholder="Enter 6-digit code (e.g. 123456)"
+                placeholder={t("settings.sec.codePlaceholder")}
                 className="flex-1 h-9 rounded-xl border border-slate-200 px-3 text-xs bg-white"
               />
               <button
@@ -225,7 +235,7 @@ export function SecuritySettingsTab({
                 }
                 className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
               >
-                Verify &amp; Activate
+                {t("settings.sec.verifyActivate")}
               </button>
             </div>
           </div>
@@ -237,7 +247,7 @@ export function SecuritySettingsTab({
         <div className="p-5 rounded-2xl border border-slate-200/90 bg-white shadow-xs space-y-3">
           <div className="flex items-center gap-2 text-slate-900">
             <ShieldCheck className="w-4 h-4 text-indigo-600" />
-            <h4 className="text-xs font-bold">Enterprise SSO Providers (Google / Microsoft / Active Directory)</h4>
+            <h4 className="text-xs font-bold">{t("settings.sec.ssoTitle")}</h4>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
             <label className="p-3 rounded-xl border border-slate-200 flex items-center justify-between cursor-pointer">
@@ -256,7 +266,7 @@ export function SecuritySettingsTab({
               type="text"
               value={ssoDomain}
               onChange={(e) => setSsoDomain(e.target.value)}
-              placeholder="AD Domain"
+              placeholder={t("settings.sec.adDomainPlaceholder")}
               className="h-10 rounded-xl border border-slate-200 px-3 text-xs"
             />
           </div>
@@ -272,7 +282,7 @@ export function SecuritySettingsTab({
             }
             className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer"
           >
-            Save SSO Providers
+            {t("settings.sec.saveSso")}
           </button>
         </div>
       )}
@@ -281,23 +291,23 @@ export function SecuritySettingsTab({
       <div className="p-5 rounded-2xl border border-slate-200/90 bg-white shadow-xs space-y-3">
         <div className="flex items-center gap-2 text-slate-900">
           <UserPlus className="w-4 h-4 text-indigo-600" />
-          <h4 className="text-xs font-bold">Delegated Executive Access</h4>
+          <h4 className="text-xs font-bold">{t("settings.sec.delegateTitle")}</h4>
         </div>
-        <p className="text-[11px] text-slate-500">Authorize trusted colleagues or assistants to book rooms and optionally approve meetings on your behalf.</p>
+        <p className="text-[11px] text-slate-500">{t("settings.sec.delegateDesc")}</p>
         <div className="flex flex-wrap gap-2 items-center text-xs">
           <select
             value={selectedDelegateId}
             onChange={(e) => setSelectedDelegateId(e.target.value)}
             className="h-9 rounded-xl border border-slate-200 px-3 text-xs min-w-[200px]"
           >
-            <option value="">Select user to delegate...</option>
+            <option value="">{t("settings.sec.selectDelegate")}</option>
             {allUsers.filter((u) => u.userId !== user?.userId).map((u) => (
               <option key={u.userId} value={u.userId}>{u.name} ({u.email})</option>
             ))}
           </select>
           <label className="flex items-center gap-1.5 cursor-pointer">
             <input type="checkbox" checked={delegateCanApprove} onChange={(e) => setDelegateCanApprove(e.target.checked)} />
-            <span>Allow Approvals</span>
+            <span>{t("settings.sec.allowApprovals")}</span>
           </label>
           <button
             type="button"
@@ -309,20 +319,20 @@ export function SecuritySettingsTab({
             }}
             className="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold cursor-pointer"
           >
-            Grant Access
+            {t("settings.sec.grantAccess")}
           </button>
         </div>
         {delegates.length > 0 && (
           <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
             {delegates.map((d) => (
               <div key={d.delegateId} className="p-2.5 flex items-center justify-between text-xs">
-                <span><strong>{d.delegateName}</strong> ({d.delegateEmail}) {d.canApprove ? "• Book + Approve" : "• Book Only"}</span>
+                <span><strong>{d.delegateName}</strong> ({d.delegateEmail}) {d.canApprove ? t("settings.sec.bookApprove") : t("settings.sec.bookOnly")}</span>
                 <button
                   type="button"
                   onClick={() => api.security.removeDelegate(d.delegateId).then(() => setDelegates((p) => p.filter((x) => x.delegateId !== d.delegateId)))}
                   className="text-rose-600 hover:underline cursor-pointer flex items-center gap-1"
                 >
-                  <Trash2 className="w-3 h-3" /> Revoke
+                  <Trash2 className="w-3 h-3" /> {t("settings.sec.revoke")}
                 </button>
               </div>
             ))}
@@ -334,7 +344,7 @@ export function SecuritySettingsTab({
       <div className="p-5 rounded-2xl border border-slate-200/90 bg-white shadow-xs space-y-3">
         <div className="flex items-center gap-2 text-slate-900">
           <Database className="w-4 h-4 text-emerald-600" />
-          <h4 className="text-xs font-bold">GDPR Data Portability, Erasure &amp; Retention Purge</h4>
+          <h4 className="text-xs font-bold">{t("settings.sec.gdprTitle")}</h4>
         </div>
         <div className="flex flex-wrap gap-2 items-center text-xs">
           <button
@@ -357,7 +367,7 @@ export function SecuritySettingsTab({
             className="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 font-semibold flex items-center gap-1.5 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5 text-indigo-600" />
-            <span>Download My Personal Data (GDPR JSON)</span>
+            <span>{t("settings.sec.downloadGdpr")}</span>
           </button>
 
           {effectiveIsAdmin && (
@@ -378,7 +388,7 @@ export function SecuritySettingsTab({
                 }
                 className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold cursor-pointer"
               >
-                Purge Records Older Than {retentionDays}d
+                {t("settings.sec.purgeOlderThan", { days: retentionDays })}
               </button>
             </div>
           )}
@@ -390,11 +400,11 @@ export function SecuritySettingsTab({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-slate-900">
             <Laptop className="w-4 h-4 text-indigo-600" />
-            <h4 className="text-xs font-bold">Active Device & Session Security</h4>
+            <h4 className="text-xs font-bold">{t("settings.sec.activeDeviceTitle")}</h4>
           </div>
           <span className="text-[11px] text-emerald-600 font-semibold flex items-center gap-1">
             <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>Authenticated</span>
+            <span>{t("settings.sec.authenticated")}</span>
           </span>
         </div>
 
@@ -402,14 +412,14 @@ export function SecuritySettingsTab({
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-slate-900">
-                {deviceInfo.browser} on {deviceInfo.os}
+                {t("settings.sec.browserOnOs", { browser: deviceInfo.browser, os: deviceInfo.os })}
               </span>
               <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-indigo-50 text-indigo-700">
-                Current Session
+                {t("settings.sec.currentSession")}
               </span>
             </div>
             <p className="text-[11px] text-slate-500">
-              Encrypted Bearer JWT Session &bull; {deviceInfo.ip} &bull; Active Now
+              {t("settings.sec.sessionMeta", { ip: deviceInfo.ip })}
             </p>
           </div>
 
@@ -420,15 +430,13 @@ export function SecuritySettingsTab({
             className="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-white hover:border-slate-300 text-xs font-medium text-slate-700 transition-all flex items-center gap-1.5 shadow-2xs self-start sm:self-center cursor-pointer disabled:opacity-50"
           >
             <LogOut className="w-3.5 h-3.5 text-slate-500" />
-            <span>{isRevoking ? "Revoking..." : "Revoke Other Sessions"}</span>
+            <span>{isRevoking ? t("settings.sec.revoking") : t("settings.sec.revokeOthers")}</span>
           </button>
         </div>
 
         <div className="flex items-center gap-2 text-[11px] text-slate-500">
           <KeyRound className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-          <span>
-            Sessions are validated with SHA-256 HMAC tokens against the Spring Boot backend server.
-          </span>
+          <span>{t("settings.sec.hmacNote")}</span>
         </div>
       </div>
     </div>

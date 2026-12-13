@@ -28,6 +28,7 @@ import {
 } from "@/lib/api";
 import { useToast } from "@/components/Toast";
 import { useAuth } from "@/lib/auth";
+import { useLanguage } from "@/lib/i18n";
 
 export default function RoomDisplayPage({
   params,
@@ -38,6 +39,7 @@ export default function RoomDisplayPage({
   const roomId = Number(resolvedParams.roomId);
   const toast = useToast();
   const { user } = useAuth();
+  const { t } = useLanguage();
 
   const [data, setData] = useState<RoomDisplayStatus | null>(null);
   const [loading, setLoading] = useState(true);
@@ -70,12 +72,12 @@ export default function RoomDisplayPage({
       setError(null);
     } catch (err: unknown) {
       const msg =
-        err instanceof Error ? err.message : "Failed to load room status";
+        err instanceof Error ? err.message : t("b3.kiosk.errLoadStatus");
       setError(msg);
     } finally {
       setLoading(false);
     }
-  }, [roomId]);
+  }, [roomId, t]);
 
   // Periodic polling every 15s
   useEffect(() => {
@@ -111,13 +113,13 @@ export default function RoomDisplayPage({
     try {
       await api.meetings.checkIn(meetingId);
       toast.success(
-        "Check-In Confirmed",
-        "Your room presence has been recorded."
+        t("b3.kiosk.toast.checkInTitle"),
+        t("b3.kiosk.toast.checkInDesc")
       );
       await fetchTelemetry();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Check-in failed.";
-      toast.error("Check-in Error", msg);
+      const msg = err instanceof Error ? err.message : t("b3.kiosk.toast.checkInFailed");
+      toast.error(t("b3.kiosk.toast.checkInErrTitle"), msg);
     } finally {
       setSubmittingAction(false);
     }
@@ -129,14 +131,14 @@ export default function RoomDisplayPage({
     try {
       await api.meetings.endEarly(meetingId);
       toast.success(
-        "Room Released",
-        "Meeting concluded early. Space is now available."
+        t("b3.kiosk.toast.releasedTitle"),
+        t("b3.kiosk.toast.releasedDesc")
       );
       setShowEndEarlyModal(false);
       await fetchTelemetry();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Could not release room.";
-      toast.error("Action Failed", msg);
+      const msg = err instanceof Error ? err.message : t("b3.kiosk.toast.releaseFailed");
+      toast.error(t("b3.kiosk.toast.actionFailedTitle"), msg);
     } finally {
       setSubmittingAction(false);
     }
@@ -153,7 +155,7 @@ export default function RoomDisplayPage({
       const organizerId = user?.userId || 1; // current user or default system admin
 
       await api.meetings.create({
-        title: quickBookTitle.trim() || `Ad-hoc Meeting (${quickBookMinutes}m)`,
+        title: quickBookTitle.trim() || t("b3.kiosk.adhocTitleFallback", { mins: quickBookMinutes }),
         purpose: "Instant ad-hoc booking created directly from door tablet display",
         roomId: data.room.roomId,
         organizerId: organizerId,
@@ -161,12 +163,12 @@ export default function RoomDisplayPage({
         endTime: formatLocalDateTime(end),
       });
 
-      toast.success("Room Booked", `Reserved for ${quickBookMinutes} minutes.`);
+      toast.success(t("b3.kiosk.toast.bookedTitle"), t("b3.kiosk.toast.bookedDesc", { mins: quickBookMinutes }));
       setShowQuickBookModal(false);
       await fetchTelemetry();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Booking conflict or error.";
-      toast.error("Quick Book Failed", msg);
+      const msg = err instanceof Error ? err.message : t("b3.kiosk.toast.bookingConflict");
+      toast.error(t("b3.kiosk.toast.quickBookFailedTitle"), msg);
     } finally {
       setSubmittingAction(false);
     }
@@ -193,16 +195,16 @@ export default function RoomDisplayPage({
       );
 
       toast.success(
-        "Issue Reported",
-        "Facility team alerted via Telegram and priority queue."
+        t("b3.kiosk.toast.issueTitle"),
+        t("b3.kiosk.toast.issueDesc")
       );
       setShowIssueModal(false);
       setIssueTitle("");
       setIssueDescription("");
       await fetchTelemetry();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to report issue.";
-      toast.error("Submission Error", msg);
+      const msg = err instanceof Error ? err.message : t("b3.kiosk.toast.issueFailed");
+      toast.error(t("b3.kiosk.toast.submissionErrTitle"), msg);
     } finally {
       setSubmittingAction(false);
     }
@@ -239,7 +241,7 @@ export default function RoomDisplayPage({
       <div className="min-h-screen bg-slate-950 text-white flex flex-col items-center justify-center space-y-4">
         <div className="w-12 h-12 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
         <p className="text-slate-400 font-medium tracking-wide">
-          Connecting to Smart Room Display Telemetry...
+          {t("b3.kiosk.connecting")}
         </p>
       </div>
     );
@@ -250,16 +252,16 @@ export default function RoomDisplayPage({
       <div className="min-h-screen bg-slate-950 text-white flex flex-col items-center justify-center p-8 text-center space-y-4">
         <AlertTriangle className="w-16 h-16 text-rose-500 animate-bounce" />
         <h2 className="text-2xl font-bold text-slate-100">
-          Display Telemetry Unavailable
+          {t("b3.kiosk.unavailableTitle")}
         </h2>
         <p className="text-slate-400 max-w-md">
-          {error || "Could not retrieve room status for Room ID: " + roomId}
+          {error || t("b3.kiosk.unavailableFallback", { id: roomId })}
         </p>
         <button
           onClick={fetchTelemetry}
           className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold cursor-pointer transition-colors shadow-lg"
         >
-          Retry Connection
+          {t("b3.kiosk.retryBtn")}
         </button>
       </div>
     );
@@ -300,7 +302,7 @@ export default function RoomDisplayPage({
               {data.activeIssues.length > 0 && (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 animate-pulse">
                   <Wrench className="w-3.5 h-3.5" />
-                  {data.activeIssues.length} Active Issue
+                  {t("b3.kiosk.activeIssuesCount", { count: data.activeIssues.length })}
                 </span>
               )}
             </div>
@@ -308,7 +310,7 @@ export default function RoomDisplayPage({
               <span>📍 {room.location}</span>
               <span>•</span>
               <span className="flex items-center gap-1">
-                <Users className="w-3.5 h-3.5 text-slate-400" /> Max Capacity:{" "}
+                <Users className="w-3.5 h-3.5 text-slate-400" /> {t("b3.kiosk.maxCapacity")}:{" "}
                 <strong className="text-slate-200">{room.capacity}</strong>
               </span>
             </p>
@@ -339,14 +341,14 @@ export default function RoomDisplayPage({
             <button
               onClick={() => setShowIssueModal(true)}
               className="p-3 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-700/60 text-slate-300 hover:text-white transition-all cursor-pointer shadow-xs"
-              title="Report Room Issue"
+              title={t("b3.kiosk.reportIssueTitle")}
             >
               <Wrench className="w-5 h-5 text-amber-400" />
             </button>
             <button
               onClick={toggleFullscreen}
               className="p-3 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-700/60 text-slate-300 hover:text-white transition-all cursor-pointer shadow-xs"
-              title="Toggle Fullscreen"
+              title={t("b3.kiosk.toggleFullscreen")}
             >
               {isFullscreen ? (
                 <Minimize2 className="w-5 h-5" />
@@ -367,7 +369,7 @@ export default function RoomDisplayPage({
             <div className="inline-flex items-center gap-2.5 px-6 py-2.5 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-300 shadow-xl shadow-rose-950/40">
               <span className="w-3.5 h-3.5 rounded-full bg-rose-500 animate-ping" />
               <span className="text-sm md:text-base font-extrabold uppercase tracking-widest">
-                Room In Use • Occupied
+                {t("b3.kiosk.occupiedBadge")}
               </span>
             </div>
 
@@ -377,7 +379,7 @@ export default function RoomDisplayPage({
                 {countdownText}
               </div>
               <div className="text-sm font-bold uppercase tracking-widest text-rose-300/80">
-                Time Remaining Until Free
+                {t("b3.kiosk.timeRemaining")}
               </div>
 
               {/* Progress Bar */}
@@ -393,7 +395,7 @@ export default function RoomDisplayPage({
             <div className="bg-slate-900/70 border border-slate-800/80 rounded-3xl p-6 md:p-8 backdrop-blur-xl shadow-2xl max-w-2xl mx-auto text-left space-y-4">
               <div>
                 <span className="text-[11px] font-bold uppercase tracking-wider text-rose-400">
-                  Current Session
+                  {t("b3.kiosk.currentSession")}
                 </span>
                 <h2 className="text-2xl md:text-3xl font-extrabold text-white mt-1">
                   {currentMeeting.title}
@@ -414,14 +416,14 @@ export default function RoomDisplayPage({
                     <div className="text-sm font-semibold text-white">
                       {currentMeeting.organizer?.name}
                     </div>
-                    <div className="text-xs text-slate-400">Meeting Organizer</div>
+                    <div className="text-xs text-slate-400">{t("b3.kiosk.meetingOrganizer")}</div>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3 text-sm text-slate-300">
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-xs font-medium">
                     <Users className="w-3.5 h-3.5 text-indigo-400" />
-                    {currentMeeting.attendees?.length || 0} Attendees
+                    {t("b3.kiosk.attendeesCount", { count: currentMeeting.attendees?.length || 0 })}
                   </span>
                 </div>
               </div>
@@ -433,7 +435,7 @@ export default function RoomDisplayPage({
               {isCheckedIn ? (
                 <div className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold text-sm shadow-lg">
                   <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-                  Presence Confirmed & Checked In
+                  {t("b3.kiosk.checkedInBadge")}
                 </div>
               ) : (
                 <button
@@ -442,7 +444,7 @@ export default function RoomDisplayPage({
                   className="inline-flex items-center gap-2.5 px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-base shadow-xl shadow-emerald-950/60 cursor-pointer transition-all transform hover:scale-[1.02] active:scale-[0.98] border border-emerald-400/40 animate-pulse"
                 >
                   <CheckCircle2 className="w-5 h-5" />
-                  {submittingAction ? "Verifying..." : "Tap to Check In Room"}
+                  {submittingAction ? t("b3.kiosk.verifying") : t("b3.kiosk.tapCheckIn")}
                 </button>
               )}
 
@@ -453,7 +455,7 @@ export default function RoomDisplayPage({
                 className="inline-flex items-center gap-2 px-6 py-4 rounded-2xl bg-slate-900/80 hover:bg-rose-950/40 border border-slate-700 hover:border-rose-500/50 text-slate-300 hover:text-rose-300 font-bold text-sm transition-all cursor-pointer shadow-lg"
               >
                 <LogOut className="w-4 h-4 text-rose-400" />
-                Finish Early & Release Room
+                {t("b3.kiosk.finishEarlyBtn")}
               </button>
             </div>
           </div>
@@ -464,37 +466,37 @@ export default function RoomDisplayPage({
             <div className="inline-flex items-center gap-2.5 px-6 py-2.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 shadow-xl shadow-emerald-950/40">
               <span className="w-3.5 h-3.5 rounded-full bg-emerald-400 animate-ping" />
               <span className="text-sm md:text-base font-extrabold uppercase tracking-widest">
-                Available • Ready to Book
+                {t("b3.kiosk.availableBadge")}
               </span>
             </div>
 
             {/* Giant Title */}
             <div className="space-y-3">
               <h2 className="text-6xl md:text-8xl font-black tracking-tight text-white drop-shadow-[0_0_35px_rgba(16,185,129,0.35)]">
-                ROOM FREE
+                {t("b3.kiosk.roomFreeTitle")}
               </h2>
               <p className="text-base md:text-lg text-slate-300 max-w-xl mx-auto font-medium">
                 {nextMeeting ? (
                   <>
-                    Next reservation:{" "}
+                    {t("b3.kiosk.nextReservation")}:{" "}
                     <strong className="text-emerald-300 font-bold">
                       &apos;{nextMeeting.title}&apos;
                     </strong>{" "}
-                    at{" "}
+                    {t("b3.kiosk.atTime")}{" "}
                     <span className="font-mono text-white">
                       {new Date(nextMeeting.startTime).toLocaleTimeString([], {
                         hour: "2-digit",
                         minute: "2-digit",
                       })}
                     </span>{" "}
-                    {data.minutesUntilNextMeeting !== null && (
+                    {data.minutesUntilNextMeeting != null && (
                       <span className="text-slate-400">
-                        (in {data.minutesUntilNextMeeting} mins)
+                        ({t("b3.kiosk.inMins", { mins: data.minutesUntilNextMeeting })})
                       </span>
                     )}
                   </>
                 ) : (
-                  "No further reservations scheduled for today. Room is fully free."
+                  t("b3.kiosk.noFurtherReservations")
                 )}
               </p>
             </div>
@@ -504,10 +506,10 @@ export default function RoomDisplayPage({
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                 <div className="flex items-center gap-2 text-indigo-400 font-bold text-sm">
                   <Zap className="w-4 h-4" />
-                  Instant Ad-hoc Reservation
+                  {t("b3.kiosk.instantReservation")}
                 </div>
                 <span className="text-xs text-slate-400">
-                  Tap to reserve instantly
+                  {t("b3.kiosk.tapReserve")}
                 </span>
               </div>
 
@@ -524,7 +526,7 @@ export default function RoomDisplayPage({
                       disabled={isBlocked || submittingAction}
                       onClick={() => {
                         setQuickBookMinutes(mins);
-                        setQuickBookTitle(`Instant Sync (${mins}m)`);
+                        setQuickBookTitle(t("b3.kiosk.instantSyncTitle", { mins }));
                         setShowQuickBookModal(true);
                       }}
                       className={`p-5 rounded-2xl flex flex-col items-center justify-center gap-2 border transition-all cursor-pointer shadow-lg ${
@@ -538,7 +540,7 @@ export default function RoomDisplayPage({
                         {mins}m
                       </span>
                       <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                        {isBlocked ? "Time Blocked" : "Quick Book"}
+                        {isBlocked ? t("b3.kiosk.timeBlocked") : t("b3.kiosk.quickBook")}
                       </span>
                     </button>
                   );
@@ -554,17 +556,17 @@ export default function RoomDisplayPage({
         <div className="flex items-center justify-between text-xs font-semibold text-slate-400">
           <div className="flex items-center gap-2">
             <Calendar className="w-4 h-4 text-indigo-400" />
-            <span>TODAY&apos;S RESERVATION STRIP (08:00 – 18:00)</span>
+            <span>{t("b3.kiosk.todayStrip")}</span>
           </div>
           <div className="flex items-center gap-4 text-[11px]">
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-rose-500" /> Active Now
+              <span className="w-2.5 h-2.5 rounded-full bg-rose-500" /> {t("b3.kiosk.legendActive")}
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-indigo-500" /> Scheduled
+              <span className="w-2.5 h-2.5 rounded-full bg-indigo-500" /> {t("b3.kiosk.legendScheduled")}
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-slate-600" /> Completed
+              <span className="w-2.5 h-2.5 rounded-full bg-slate-600" /> {t("status.COMPLETED")}
             </span>
           </div>
         </div>
@@ -573,7 +575,7 @@ export default function RoomDisplayPage({
         <div className="relative w-full h-10 bg-slate-900/90 rounded-xl border border-slate-800/90 overflow-hidden flex items-center">
           {data.todaySchedule.length === 0 ? (
             <div className="w-full text-center text-xs text-slate-500 font-medium">
-              No meetings scheduled for this room today
+              {t("b3.kiosk.noMeetingsToday")}
             </div>
           ) : (
             data.todaySchedule.map((m: Meeting) => {
@@ -665,10 +667,10 @@ export default function RoomDisplayPage({
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-white">
-                    Instant {quickBookMinutes}-Min Booking
+                    {t("b3.kiosk.quickModal.title", { mins: quickBookMinutes })}
                   </h3>
                   <p className="text-xs text-slate-400">
-                    Room: {room.name} ({room.location})
+                    {t("b3.rooms.roomSingular")}: {room.name} ({room.location})
                   </p>
                 </div>
               </div>
@@ -683,20 +685,20 @@ export default function RoomDisplayPage({
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">
-                  Meeting Title
+                  {t("b3.kiosk.quickModal.meetingTitle")}
                 </label>
                 <input
                   type="text"
                   value={quickBookTitle}
                   onChange={(e) => setQuickBookTitle(e.target.value)}
-                  placeholder="e.g. Quick Standup / Private Call"
+                  placeholder={t("b3.kiosk.quickModal.titlePlaceholder")}
                   className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 text-sm font-medium"
                 />
               </div>
 
               <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 text-xs text-slate-400 space-y-1">
                 <div className="flex justify-between">
-                  <span>Start Time:</span>
+                  <span>{t("b3.kiosk.quickModal.startTime")}:</span>
                   <strong className="text-slate-200">
                     {currentTime.toLocaleTimeString([], {
                       hour: "2-digit",
@@ -705,9 +707,9 @@ export default function RoomDisplayPage({
                   </strong>
                 </div>
                 <div className="flex justify-between">
-                  <span>Duration:</span>
+                  <span>{t("b3.kiosk.quickModal.duration")}:</span>
                   <strong className="text-indigo-400">
-                    {quickBookMinutes} Minutes
+                    {t("b3.kiosk.quickModal.minutesCount", { mins: quickBookMinutes })}
                   </strong>
                 </div>
               </div>
@@ -719,7 +721,7 @@ export default function RoomDisplayPage({
                 onClick={() => setShowQuickBookModal(false)}
                 className="px-4 py-2.5 rounded-xl border border-slate-700 text-slate-300 hover:bg-slate-800 text-xs font-semibold cursor-pointer"
               >
-                Cancel
+                {t("common.cancel")}
               </button>
               <button
                 type="button"
@@ -727,7 +729,7 @@ export default function RoomDisplayPage({
                 disabled={submittingAction}
                 className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-950 cursor-pointer transition-all"
               >
-                {submittingAction ? "Confirming..." : "Confirm & Reserve Space"}
+                {submittingAction ? t("b3.kiosk.quickModal.confirming") : t("b3.kiosk.quickModal.confirmBtn")}
               </button>
             </div>
           </div>
@@ -744,19 +746,16 @@ export default function RoomDisplayPage({
               </div>
               <div>
                 <h3 className="text-lg font-bold text-white">
-                  Finish Meeting Early?
+                  {t("b3.kiosk.endModal.title")}
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Release room back to public availability
+                  {t("b3.kiosk.endModal.subtitle")}
                 </p>
               </div>
             </div>
 
             <p className="text-sm text-slate-300">
-              Are you sure you want to end{" "}
-              <strong className="text-white">&apos;{currentMeeting.title}&apos;</strong> now?
-              The room status will immediately flip to Available so teammates
-              can use it.
+              {t("b3.kiosk.endModal.body", { title: currentMeeting.title })}
             </p>
 
             <div className="flex items-center justify-end gap-3 pt-2">
@@ -765,7 +764,7 @@ export default function RoomDisplayPage({
                 onClick={() => setShowEndEarlyModal(false)}
                 className="px-4 py-2.5 rounded-xl border border-slate-700 text-slate-300 hover:bg-slate-800 text-xs font-semibold cursor-pointer"
               >
-                Keep Active
+                {t("b3.kiosk.endModal.keepActive")}
               </button>
               <button
                 type="button"
@@ -773,7 +772,7 @@ export default function RoomDisplayPage({
                 disabled={submittingAction}
                 className="px-6 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-lg shadow-rose-950 cursor-pointer transition-all"
               >
-                {submittingAction ? "Releasing..." : "Yes, Release Room"}
+                {submittingAction ? t("b3.kiosk.endModal.releasing") : t("b3.kiosk.endModal.releaseBtn")}
               </button>
             </div>
           </div>
@@ -791,10 +790,10 @@ export default function RoomDisplayPage({
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-white">
-                    Report Room Equipment Issue
+                    {t("b3.kiosk.issueModal.title")}
                   </h3>
                   <p className="text-xs text-slate-400">
-                    Room: {room.name} ({room.location})
+                    {t("b3.rooms.roomSingular")}: {room.name} ({room.location})
                   </p>
                 </div>
               </div>
@@ -810,17 +809,17 @@ export default function RoomDisplayPage({
               {/* Category */}
               <div>
                 <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
-                  Issue Category
+                  {t("b3.kiosk.issueModal.categoryLabel")}
                 </label>
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   {(
                     [
-                      { id: "PROJECTOR_DISPLAY", label: "Projector / Screen" },
-                      { id: "VIDEO_CONFERENCE", label: "Video Conference" },
-                      { id: "AIR_CONDITIONING", label: "Air Conditioning" },
-                      { id: "LIGHTING", label: "Lighting" },
-                      { id: "CLEANLINESS", label: "Cleanliness" },
-                      { id: "AUDIO_MIC", label: "Audio / Microphones" },
+                      { id: "PROJECTOR_DISPLAY", key: "b3.issues.cat.PROJECTOR_DISPLAY" },
+                      { id: "VIDEO_CONFERENCE", key: "b3.issues.cat.VIDEO_CONFERENCE" },
+                      { id: "AIR_CONDITIONING", key: "b3.issues.cat.AIR_CONDITIONING" },
+                      { id: "LIGHTING", key: "b3.issues.cat.LIGHTING" },
+                      { id: "CLEANLINESS", key: "b3.issues.cat.CLEANLINESS" },
+                      { id: "AUDIO_MIC", key: "b3.issues.cat.AUDIO_MIC" },
                     ] as const
                   ).map((cat) => (
                     <button
@@ -833,7 +832,7 @@ export default function RoomDisplayPage({
                           : "bg-slate-950 border-slate-800 text-slate-400 hover:text-white"
                       }`}
                     >
-                      {cat.label}
+                      {t(cat.key)}
                     </button>
                   ))}
                 </div>
@@ -842,7 +841,7 @@ export default function RoomDisplayPage({
               {/* Priority */}
               <div>
                 <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
-                  Priority
+                  {t("b3.issues.table.priority")}
                 </label>
                 <div className="grid grid-cols-3 gap-2 text-xs">
                   {(["LOW", "MEDIUM", "HIGH"] as const).map((pri) => (
@@ -858,14 +857,13 @@ export default function RoomDisplayPage({
                           : "bg-slate-950 border-slate-800 text-slate-400 hover:text-white"
                       }`}
                     >
-                      {pri}
+                      {t(`b3.issues.priority.${pri}`)}
                     </button>
                   ))}
                 </div>
                 {issuePriority === "HIGH" && (
                   <p className="text-[11px] text-rose-400 mt-1 flex items-center gap-1 font-medium">
-                    <Info className="w-3.5 h-3.5" /> High priority flags room as
-                    Under Maintenance immediately.
+                    <Info className="w-3.5 h-3.5" /> {t("b3.kiosk.issueModal.highPriorityWarn")}
                   </p>
                 )}
               </div>
@@ -873,14 +871,14 @@ export default function RoomDisplayPage({
               {/* Title */}
               <div>
                 <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">
-                  Issue Summary
+                  {t("b3.kiosk.issueModal.summaryLabel")}
                 </label>
                 <input
                   type="text"
                   required
                   value={issueTitle}
                   onChange={(e) => setIssueTitle(e.target.value)}
-                  placeholder="e.g. HDMI cable missing or display flickering"
+                  placeholder={t("b3.kiosk.issueModal.summaryPlaceholder")}
                   className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-500 text-xs font-medium focus:outline-none focus:border-amber-500"
                 />
               </div>
@@ -888,13 +886,13 @@ export default function RoomDisplayPage({
               {/* Description */}
               <div>
                 <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">
-                  Details (Optional)
+                  {t("b3.kiosk.issueModal.detailsOptional")}
                 </label>
                 <textarea
                   rows={2}
                   value={issueDescription}
                   onChange={(e) => setIssueDescription(e.target.value)}
-                  placeholder="Provide additional details to help the maintenance technician..."
+                  placeholder={t("b3.kiosk.issueModal.detailsPlaceholder")}
                   className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-500 text-xs font-medium focus:outline-none focus:border-amber-500 resize-none"
                 />
               </div>
@@ -902,7 +900,7 @@ export default function RoomDisplayPage({
               {/* Reporter Name */}
               <div>
                 <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">
-                  Your Name
+                  {t("b3.kiosk.issueModal.yourName")}
                 </label>
                 <input
                   type="text"
@@ -919,7 +917,7 @@ export default function RoomDisplayPage({
                   onClick={() => setShowIssueModal(false)}
                   className="px-4 py-2.5 rounded-xl border border-slate-700 text-slate-300 hover:bg-slate-800 text-xs font-semibold cursor-pointer"
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </button>
                 <button
                   type="submit"
@@ -927,7 +925,7 @@ export default function RoomDisplayPage({
                   className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow-lg cursor-pointer transition-all disabled:opacity-50"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  {submittingAction ? "Sending Alert..." : "Dispatch Ticket"}
+                  {submittingAction ? t("b3.kiosk.issueModal.sending") : t("b3.kiosk.issueModal.dispatchBtn")}
                 </button>
               </div>
             </form>

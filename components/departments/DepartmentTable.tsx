@@ -1,8 +1,11 @@
+"use client";
+
 import React from "react";
 import { Building, Users, Eye, Pencil, Trash2 } from "lucide-react";
 import { Department, User } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/users/UserAvatar";
+import { useLanguage } from "@/lib/i18n";
 
 interface DepartmentTableProps {
   departments: Department[];
@@ -33,11 +36,12 @@ export function DepartmentTable({
   onEditDepartment,
   onDeleteDepartment,
 }: DepartmentTableProps) {
+  const { t } = useLanguage();
   if (loading) {
     return (
       <div className="p-12 text-center text-slate-400">
         <div className="w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-        <span className="text-xs">Loading departments directory...</span>
+        <span className="text-xs">{t("b3.depts.loading")}</span>
       </div>
     );
   }
@@ -46,9 +50,9 @@ export function DepartmentTable({
     return (
       <div className="p-12 text-center bg-white rounded-xl border border-slate-200 shadow-xs">
         <Building className="w-10 h-10 text-slate-300 mx-auto mb-2 stroke-[1.5]" />
-        <h3 className="text-sm font-semibold text-slate-800">No departments found</h3>
+        <h3 className="text-sm font-semibold text-slate-800">{t("b3.depts.empty.title")}</h3>
         <p className="text-xs text-slate-400 mt-0.5">
-          Try adjusting your search criteria or create a new department.
+          {t("b3.depts.empty.subtitle")}
         </p>
       </div>
     );
@@ -67,14 +71,14 @@ export function DepartmentTable({
                     checked={isAllSelected && departments.length > 0}
                     onChange={onToggleSelectAll}
                     className="w-3.5 h-3.5 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500 cursor-pointer"
-                    title="Select All on page"
+                    title={t("b3.shared.selectAllPage")}
                   />
                 </th>
               )}
-              <th className="py-2.5 px-3.5">Department</th>
-              <th className="py-2.5 px-3.5">Description</th>
-              <th className="py-2.5 px-3.5">Assigned Members</th>
-              <th className="py-2.5 px-3.5 text-right">Actions</th>
+              <th className="py-2.5 px-3.5">{t("b3.depts.department")}</th>
+              <th className="py-2.5 px-3.5">{t("b3.shared.description")}</th>
+              <th className="py-2.5 px-3.5">{t("b3.depts.stats.assignedMembers")}</th>
+              <th className="py-2.5 px-3.5 text-right">{t("common.actions")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -120,7 +124,7 @@ export function DepartmentTable({
                   <td className="py-2.5 px-3.5 max-w-[260px]">
                     <p className="text-slate-600 text-xs truncate">
                       {d.description || (
-                        <span className="text-slate-400 italic">No description provided</span>
+                        <span className="text-slate-400 italic">{t("b3.depts.noDescription")}</span>
                       )}
                     </p>
                   </td>
@@ -159,7 +163,7 @@ export function DepartmentTable({
                         variant="ghost"
                         size="icon-sm"
                         onClick={() => onViewDepartment(d)}
-                        title="View Details & Members"
+                        title={t("b3.depts.viewDetailsMembers")}
                         className="text-slate-400 hover:text-indigo-600 hover:bg-indigo-50"
                       >
                         <Eye className="w-3.5 h-3.5" />
@@ -173,7 +177,7 @@ export function DepartmentTable({
                           size="icon-sm"
                           onClick={() => onEditDepartment(d)}
                           disabled={actionLoading}
-                          title="Edit Department"
+                          title={t("b3.depts.editDept")}
                           className="text-slate-400 hover:text-amber-600 hover:bg-amber-50"
                         >
                           <Pencil className="w-3.5 h-3.5" />
@@ -188,7 +192,7 @@ export function DepartmentTable({
                           size="icon-sm"
                           onClick={() => onDeleteDepartment(d.departmentId, d.name)}
                           disabled={actionLoading}
-                          title="Delete Department"
+                          title={t("b3.depts.deleteDept")}
                           className="text-slate-400 hover:text-rose-600 hover:bg-rose-50"
                         >
                           <Trash2 className="w-3.5 h-3.5" />

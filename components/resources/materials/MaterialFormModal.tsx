@@ -6,6 +6,7 @@ import { Input, Select } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { MaterialFormData } from "./types";
 import { MaterialType } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n";
 
 interface MaterialFormModalProps {
   isOpen: boolean;
@@ -26,36 +27,37 @@ export function MaterialFormModal({
   onSubmit,
   loading,
 }: MaterialFormModalProps) {
+  const { t } = useLanguage();
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={formMode === "create" ? "Add Inventory Item" : "Edit Inventory Specifications"}
-      description="Catalog AV equipment, stationery supplies, or catering logistics for meeting rooms."
+      title={formMode === "create" ? t("b3.materials.form.addTitle") : t("b3.materials.form.editTitle")}
+      description={t("b3.materials.form.description")}
       maxWidth="md"
     >
       <form onSubmit={onSubmit} className="space-y-4">
         <Input
-          label="Item Name"
+          label={t("b3.materials.itemName")}
           value={formData.name}
           onChange={(e) => onChange({ ...formData, name: e.target.value })}
-          placeholder="e.g., 4K Laser Projector, Wireless Microphones, Flipchart Pad"
+          placeholder={t("b3.materials.form.namePlaceholder")}
           required
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Select
-            label="Material Category"
+            label={t("b3.materials.form.categoryLabel")}
             value={formData.type}
             onChange={(e) => onChange({ ...formData, type: e.target.value as MaterialType })}
           >
-            <option value="EQUIPMENT">AV & IT Equipment</option>
-            <option value="STATIONERY">Stationery & Presentation</option>
-            <option value="CATERING">Catering & Refreshments</option>
+            <option value="EQUIPMENT">{t("b3.materials.cat.EQUIPMENT")}</option>
+            <option value="STATIONERY">{t("b3.materials.form.catStationery")}</option>
+            <option value="CATERING">{t("b3.materials.form.catCatering")}</option>
           </Select>
 
           <Input
-            label="Quantity Available in Stock"
+            label={t("b3.materials.form.qtyLabel")}
             type="number"
             min={0}
             max={5000}
@@ -63,14 +65,14 @@ export function MaterialFormModal({
             onChange={(e) =>
               onChange({ ...formData, quantityAvailable: Number(e.target.value) })
             }
-            helperText="Inventory count currently ready for deployment"
+            helperText={t("b3.materials.form.qtyHelper")}
             required
           />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Input
-            label="Low-Stock Threshold"
+            label={t("b3.materials.form.thresholdLabel")}
             type="number"
             min={0}
             max={500}
@@ -80,7 +82,7 @@ export function MaterialFormModal({
             }
           />
           <Input
-            label="Unit Cost ($)"
+            label={t("b3.materials.form.unitCostLabel")}
             type="number"
             min={0}
             step="0.01"
@@ -90,10 +92,10 @@ export function MaterialFormModal({
             }
           />
           <Input
-            label="Preferred Vendor"
+            label={t("b3.materials.form.vendorLabel")}
             value={formData.vendorName || ""}
             onChange={(e) => onChange({ ...formData, vendorName: e.target.value })}
-            placeholder="e.g., Apex AV Pro"
+            placeholder={t("b3.materials.form.vendorPlaceholder")}
           />
         </div>
 
@@ -105,7 +107,7 @@ export function MaterialFormModal({
             onClick={onClose}
             className="text-xs"
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             variant="primary"
@@ -114,7 +116,7 @@ export function MaterialFormModal({
             isLoading={loading}
             className="text-xs bg-cyan-600 hover:bg-cyan-700"
           >
-            {formMode === "create" ? "Add to Inventory" : "Save Item"}
+            {formMode === "create" ? t("b3.materials.form.addBtn") : t("b3.materials.form.saveBtn")}
           </Button>
         </div>
       </form>

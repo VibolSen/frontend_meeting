@@ -7,6 +7,7 @@ import {
   Activity,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/lib/i18n";
 import { DashboardActionCenterProps } from "./types";
 
 export function DashboardActionCenter({
@@ -14,6 +15,7 @@ export function DashboardActionCenter({
   loading,
   onReviewApprovals,
 }: DashboardActionCenterProps) {
+  const { t } = useLanguage();
   const pendingCount = summary?.pendingMeetings ?? 0;
   const totalRooms = summary?.totalRooms ?? 0;
   const activeRooms = summary?.activeRooms ?? 0;
@@ -26,7 +28,7 @@ export function DashboardActionCenter({
   return (
     <div className="space-y-3.5">
       <h3 className="text-base font-bold text-slate-900 tracking-tight">
-        Action Center
+        {t("dash.actionCenter")}
       </h3>
 
       {/* 1. Pending Approvals Banner */}
@@ -38,10 +40,12 @@ export function DashboardActionCenter({
             </div>
             <div className="space-y-0.5">
               <h4 className="text-xs font-bold text-amber-950">
-                {pendingCount} Large Meeting{pendingCount > 1 ? "s" : ""} Pending Approval
+                {pendingCount > 1
+                  ? t("dash.pendingLargeMany", { count: pendingCount })
+                  : t("dash.pendingLargeOne", { count: pendingCount })}
               </h4>
               <p className="text-[11px] text-amber-800 leading-snug">
-                Bookings for high-capacity conference rooms require administrative review.
+                {t("dash.pendingLargeDesc")}
               </p>
             </div>
           </div>
@@ -51,17 +55,17 @@ export function DashboardActionCenter({
             className="w-full h-8 text-xs font-semibold bg-amber-600 hover:bg-amber-700 border-amber-600 shadow-amber-600/20"
             onClick={onReviewApprovals}
           >
-            Review & Approve Now
+            {t("dash.reviewApproveNow")}
           </Button>
         </div>
       ) : (
         <div className="p-3.5 rounded-xl border border-slate-200 bg-white space-y-1 shadow-xs">
           <div className="flex items-center gap-2 text-emerald-700 text-xs font-bold">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>Approvals Up-To-Date</span>
+            <span>{t("dash.approvalsUpToDate")}</span>
           </div>
           <p className="text-[11px] text-slate-500">
-            All meeting requests have been processed. No boardroom approval pending.
+            {t("dash.approvalsUpToDateDesc")}
           </p>
         </div>
       )}
@@ -71,17 +75,17 @@ export function DashboardActionCenter({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
             <Activity className="w-3.5 h-3.5 text-indigo-600" />
-            <span>Resource Health</span>
+            <span>{t("dash.resourceHealth")}</span>
           </div>
           <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
-            Live
+            {t("dash.live")}
           </span>
         </div>
 
         {/* Room Readiness */}
         <div className="space-y-1">
           <div className="flex items-center justify-between text-[11px]">
-            <span className="text-slate-600 font-medium">Room Operational Readiness</span>
+            <span className="text-slate-600 font-medium">{t("dash.roomReadiness")}</span>
             <span className="font-bold text-slate-900">
               {loading ? "..." : `${roomRate}%`}
             </span>
@@ -93,15 +97,15 @@ export function DashboardActionCenter({
             />
           </div>
           <div className="text-[10px] text-slate-400 flex justify-between">
-            <span>{activeRooms} Active</span>
-            <span>{totalRooms} Total Rooms</span>
+            <span>{t("dash.activeCount", { count: activeRooms })}</span>
+            <span>{t("dash.totalRoomsCount", { count: totalRooms })}</span>
           </div>
         </div>
 
         {/* Staff Availability */}
         <div className="space-y-1 pt-1 border-t border-slate-100">
           <div className="flex items-center justify-between text-[11px]">
-            <span className="text-slate-600 font-medium">Staff Duty Availability</span>
+            <span className="text-slate-600 font-medium">{t("dash.staffAvailability")}</span>
             <span className="font-bold text-slate-900">
               {loading ? "..." : `${staffRate}%`}
             </span>
@@ -113,8 +117,8 @@ export function DashboardActionCenter({
             />
           </div>
           <div className="text-[10px] text-slate-400 flex justify-between">
-            <span>{availableStaff} On Duty</span>
-            <span>{totalStaff} Total Staff</span>
+            <span>{t("dash.onDutyCount", { count: availableStaff })}</span>
+            <span>{t("dash.totalStaffCount", { count: totalStaff })}</span>
           </div>
         </div>
       </div>

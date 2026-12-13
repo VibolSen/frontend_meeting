@@ -3,6 +3,7 @@
 import React from "react";
 import { ShieldCheck, CalendarClock, CheckCircle2, KeyRound, Activity } from "lucide-react";
 import { AuditLogSummary } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n";
 
 interface AuditLogStatsProps {
   summary: AuditLogSummary | null;
@@ -10,32 +11,33 @@ interface AuditLogStatsProps {
 }
 
 export function AuditLogStats({ summary, loading }: AuditLogStatsProps) {
+  const { t } = useLanguage();
   const cards = [
     {
-      title: "Total Audit Events",
+      title: t("b3.audit.stats.totalEvents"),
       value: summary?.totalLogs ?? 0,
-      description: "Immutable compliance & system records",
+      description: t("b3.audit.stats.totalDesc"),
       icon: ShieldCheck,
       color: "text-indigo-600 bg-indigo-50 border-indigo-100",
     },
     {
-      title: "Events Logged Today",
+      title: t("b3.audit.stats.todayEvents"),
       value: summary?.logsToday ?? 0,
-      description: "Active system transactions & audits",
+      description: t("b3.audit.stats.todayDesc"),
       icon: CalendarClock,
       color: "text-blue-600 bg-blue-50 border-blue-100",
     },
     {
-      title: "Governance Approvals",
+      title: t("b3.audit.stats.approvals"),
       value: summary?.approvalActions ?? 0,
-      description: "Boardroom & policy sign-offs",
+      description: t("b3.audit.stats.approvalsDesc"),
       icon: CheckCircle2,
       color: "text-emerald-600 bg-emerald-50 border-emerald-100",
     },
     {
-      title: "Security & Role Changes",
+      title: t("b3.audit.stats.security"),
       value: summary?.securityActions ?? 0,
-      description: "Logins & administrative role grants",
+      description: t("b3.audit.stats.securityDesc"),
       icon: KeyRound,
       color: "text-amber-600 bg-amber-50 border-amber-100",
     },

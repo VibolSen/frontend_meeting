@@ -5,6 +5,7 @@ import { AlertTriangle, Ban } from "lucide-react";
 import { Meeting } from "@/lib/api";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/lib/i18n";
 
 interface MyMeetingCancelModalProps {
   isOpen: boolean;
@@ -19,6 +20,7 @@ export function MyMeetingCancelModal({
   meeting,
   onConfirmCancel,
 }: MyMeetingCancelModalProps) {
+  const { t } = useLanguage();
   const [reason, setReason] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,7 +30,7 @@ export function MyMeetingCancelModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reason.trim()) {
-      setError("Please provide a reason for cancelling this meeting.");
+      setError(t("orgMeetings.cancel.reasonRequired"));
       return;
     }
 
@@ -39,7 +41,7 @@ export function MyMeetingCancelModal({
       setReason("");
       onClose();
     } catch (err: any) {
-      setError(err?.message || "Failed to cancel meeting.");
+      setError(err?.message || t("orgMeetings.cancelFailed"));
     } finally {
       setLoading(false);
     }
@@ -55,8 +57,8 @@ export function MyMeetingCancelModal({
           onClose();
         }
       }}
-      title="Cancel Organized Meeting"
-      description="Provide a cancellation reason to notify all participants."
+      title={t("orgMeetings.cancel.title")}
+      description={t("orgMeetings.cancel.desc")}
       maxWidth="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -69,20 +71,20 @@ export function MyMeetingCancelModal({
         <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
           <p className="text-xs font-bold text-slate-800">{meeting.title}</p>
           <p className="text-[11px] text-slate-500">
-            {meeting.room?.name || "Room"} • {meeting.attendees?.length || 0} attendees
+            {meeting.room?.name || t("meetings.roomFallback")} • {t("dash.attendeesCount", { count: meeting.attendees?.length || 0 })}
           </p>
         </div>
 
         <div className="flex items-start gap-2.5 p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-xs">
           <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
           <p className="leading-relaxed">
-            Cancelling will release the room reservation, automatically restock any reserved materials, and send email/inbox alerts to all attendees.
+            {t("orgMeetings.cancel.warning")}
           </p>
         </div>
 
         <div>
           <label className="block text-xs font-bold text-slate-700 mb-1.5">
-            Cancellation Reason <span className="text-rose-500">*</span>
+            {t("orgMeetings.cancel.reasonLabel")} <span className="text-rose-500">*</span>
           </label>
           <textarea
             value={reason}
@@ -90,7 +92,7 @@ export function MyMeetingCancelModal({
               setReason(e.target.value);
               if (error) setError(null);
             }}
-            placeholder="e.g., Rescheduled due to client availability conflict..."
+            placeholder={t("orgMeetings.cancel.reasonPlaceholder")}
             rows={3}
             className="w-full text-xs rounded-xl border border-slate-200 p-2.5 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
             required
@@ -105,7 +107,7 @@ export function MyMeetingCancelModal({
             onClick={onClose}
             disabled={loading}
           >
-            Keep Meeting
+            {t("orgMeetings.cancel.keepMeeting")}
           </Button>
 
           <Button
@@ -115,7 +117,7 @@ export function MyMeetingCancelModal({
             isLoading={loading}
             leftIcon={<Ban className="w-3.5 h-3.5" />}
           >
-            Confirm Cancellation
+            {t("orgMeetings.cancel.confirmBtn")}
           </Button>
         </div>
       </form>

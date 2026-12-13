@@ -1,3 +1,5 @@
+"use client";
+
 import { Users, Mail, Building, Trash2, Pencil, Eye, ShieldAlert, ShieldCheck, CalendarCheck, Lock, Briefcase, Phone, Send, Calendar } from "lucide-react";
 import { User, Department } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -5,6 +7,7 @@ import { UserRoleBadge } from "./UserRoleBadge";
 import { UserStatusBadge } from "./UserStatusBadge";
 import { BookingAccessBadge } from "./BookingAccessBadge";
 import { UserAvatar } from "./UserAvatar";
+import { useLanguage } from "@/lib/i18n";
 
 interface UserCardGridProps {
   users: User[];
@@ -37,11 +40,12 @@ export function UserCardGrid({
   onToggleStatus,
   onToggleBookingAccess,
 }: UserCardGridProps) {
+  const { t } = useLanguage();
   if (loading) {
     return (
       <div className="p-12 text-center text-slate-400">
         <div className="w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-        <span className="text-xs">Loading users directory...</span>
+        <span className="text-xs">{t("b3.users.loading")}</span>
       </div>
     );
   }
@@ -50,9 +54,9 @@ export function UserCardGrid({
     return (
       <div className="p-12 text-center bg-white rounded-xl border border-slate-200 shadow-xs">
         <Users className="w-10 h-10 text-slate-300 mx-auto mb-2 stroke-[1.5]" />
-        <h3 className="text-sm font-semibold text-slate-800">No users found</h3>
+        <h3 className="text-sm font-semibold text-slate-800">{t("b3.users.empty.title")}</h3>
         <p className="text-xs text-slate-400 mt-0.5">
-          Try adjusting your search or filter criteria.
+          {t("b3.users.empty.subtitle")}
         </p>
       </div>
     );
@@ -101,9 +105,11 @@ export function UserCardGrid({
                   onToggle={() => onToggleStatus?.(u)}
                   title={
                     isSelf
-                      ? "Cannot change your own account status"
+                      ? t("b3.users.toast.cannotChangeSelfStatus")
                       : isAdmin
-                      ? `Click to ${u.status === "SUSPENDED" ? "activate" : "suspend"} account`
+                      ? u.status === "SUSPENDED"
+                        ? t("b3.users.clickActivate")
+                        : t("b3.users.clickSuspend")
                       : undefined
                   }
                 />
@@ -136,7 +142,7 @@ export function UserCardGrid({
                   </h4>
                   {isSelf && (
                     <span className="text-[10px] font-semibold text-indigo-600 bg-indigo-50 px-1.5 py-0.2 rounded border border-indigo-200">
-                      You
+                      {t("b3.users.you")}
                     </span>
                   )}
                 </div>
@@ -155,24 +161,24 @@ export function UserCardGrid({
 
                 <p className="text-xs text-slate-600 flex items-center gap-1.5 mt-1 font-medium">
                   <Building className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span className="truncate">{dept?.name || u.departmentName || "Unassigned"}</span>
+                  <span className="truncate">{dept?.name || u.departmentName || t("b3.ops.hk.unassigned")}</span>
                 </p>
 
                 {/* Additional user attributes */}
                 <div className="mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 gap-1.5 text-[11px] text-slate-500">
-                  <div className="flex items-center gap-1 truncate" title={u.phone || "No phone"}>
+                  <div className="flex items-center gap-1 truncate" title={u.phone || t("b3.users.noPhone")}>
                     <Phone className="w-3 h-3 text-slate-400 shrink-0" />
                     <span className="truncate font-mono">{u.phone || "—"}</span>
                   </div>
-                  <div className="flex items-center gap-1 truncate" title={u.telegramUsername ? `@${u.telegramUsername}` : u.telegramChatId ? `ID: ${u.telegramChatId}` : "No Telegram"}>
+                  <div className="flex items-center gap-1 truncate" title={u.telegramUsername ? `@${u.telegramUsername}` : u.telegramChatId ? `ID: ${u.telegramChatId}` : t("b3.users.noTelegram")}>
                     <Send className="w-3 h-3 text-sky-500 shrink-0" />
                     <span className="truncate font-medium text-sky-700">
-                      {u.telegramUsername ? `@${u.telegramUsername.replace("@", "")}` : u.telegramChatId ? `ID: ${u.telegramChatId}` : "Not linked"}
+                      {u.telegramUsername ? `@${u.telegramUsername.replace("@", "")}` : u.telegramChatId ? `ID: ${u.telegramChatId}` : t("b3.users.notLinked")}
                     </span>
                   </div>
                   <div className="flex items-center gap-1 col-span-2 text-slate-400 text-[10px]">
                     <Calendar className="w-3 h-3 text-slate-400 shrink-0" />
-                    <span>Joined {u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—"}</span>
+                    <span>{t("b3.users.joinedPrefix")} {u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—"}</span>
                   </div>
                 </div>
               </div>
@@ -185,7 +191,7 @@ export function UserCardGrid({
                 variant="ghost"
                 size="icon-sm"
                 onClick={() => onViewUser(u)}
-                title="View Details"
+                title={t("b3.shared.viewDetails")}
                 className="text-slate-400 hover:text-indigo-600 hover:bg-indigo-50"
               >
                 <Eye className="w-3.5 h-3.5" />
@@ -198,7 +204,7 @@ export function UserCardGrid({
                   size="icon-sm"
                   onClick={() => onEditUser(u)}
                   disabled={actionLoading}
-                  title="Edit User"
+                  title={t("b3.users.editUser")}
                   className="text-slate-400 hover:text-amber-600 hover:bg-amber-50"
                 >
                   <Pencil className="w-3.5 h-3.5" />
@@ -215,8 +221,8 @@ export function UserCardGrid({
                   disabled={actionLoading}
                   title={
                     u.bookingAccess === "VIEW_ONLY"
-                      ? "Grant Full Access (Passed Probation)"
-                      : "Restrict to View Only (Probation Staff)"
+                      ? t("b3.users.grantFullAccess")
+                      : t("b3.users.restrictViewOnly")
                   }
                   className={`hover:bg-slate-100 ${
                     u.bookingAccess === "VIEW_ONLY"
@@ -241,10 +247,10 @@ export function UserCardGrid({
                   disabled={actionLoading || isSelf}
                   title={
                     isSelf
-                      ? "Cannot change your own account status"
+                      ? t("b3.users.toast.cannotChangeSelfStatus")
                       : u.status === "SUSPENDED"
-                      ? "Activate Account"
-                      : "Suspend Account"
+                      ? t("b3.users.activateAccount")
+                      : t("b3.users.suspendAccount")
                   }
                   className={
                     isSelf
@@ -269,7 +275,7 @@ export function UserCardGrid({
                   size="icon-sm"
                   onClick={() => onDeleteUser(u.userId, u.name)}
                   disabled={actionLoading || isSelf}
-                  title={isSelf ? "Cannot delete your own account" : "Delete User"}
+                  title={isSelf ? t("b3.users.toast.cannotDeleteSelf") : t("b3.users.deleteUser")}
                   className={
                     isSelf
                       ? "text-slate-300 opacity-30 cursor-not-allowed hover:bg-transparent"

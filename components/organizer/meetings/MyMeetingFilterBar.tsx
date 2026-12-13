@@ -3,6 +3,7 @@
 import React from "react";
 import { Search, Filter, X, ArrowUpDown } from "lucide-react";
 import { MyMeetingStatusFilter, MyMeetingSortField, MyMeetingSortOrder } from "./types";
+import { useLanguage } from "@/lib/i18n";
 
 interface MyMeetingFilterBarProps {
   searchQuery: string;
@@ -27,6 +28,7 @@ export function MyMeetingFilterBar({
   onSortOrderChange,
   onResetFilters,
 }: MyMeetingFilterBarProps) {
+  const { t } = useLanguage();
   const hasActiveFilters = searchQuery !== "" || statusFilter !== "ALL";
 
   return (
@@ -38,7 +40,7 @@ export function MyMeetingFilterBar({
           type="text"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Search by title, room, purpose..."
+          placeholder={t("orgMeetings.filter.searchPlaceholder")}
           className="w-full pl-9 pr-8 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-slate-50/50 hover:bg-white transition-all"
         />
         {searchQuery && (
@@ -62,11 +64,11 @@ export function MyMeetingFilterBar({
             onChange={(e) => onStatusFilterChange(e.target.value as MyMeetingStatusFilter)}
             className="py-1.5 px-2.5 text-xs rounded-xl border border-slate-200 bg-white font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
           >
-            <option value="ALL">All Statuses</option>
-            <option value="CONFIRMED">Confirmed</option>
-            <option value="PENDING">Pending Approval</option>
-            <option value="COMPLETED">Completed</option>
-            <option value="CANCELLED">Cancelled</option>
+            <option value="ALL">{t("meetings.filter.allStatuses")}</option>
+            <option value="CONFIRMED">{t("status.CONFIRMED")}</option>
+            <option value="PENDING">{t("status.PENDING")}</option>
+            <option value="COMPLETED">{t("status.COMPLETED")}</option>
+            <option value="CANCELLED">{t("status.CANCELLED")}</option>
           </select>
         </div>
 
@@ -78,17 +80,17 @@ export function MyMeetingFilterBar({
             onChange={(e) => onSortFieldChange(e.target.value as MyMeetingSortField)}
             className="py-1.5 px-2.5 text-xs rounded-xl border border-slate-200 bg-white font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
           >
-            <option value="startTime">Scheduled Date</option>
-            <option value="title">Meeting Title</option>
-            <option value="room">Room Location</option>
-            <option value="status">Status</option>
+            <option value="startTime">{t("orgMeetings.sort.scheduledDate")}</option>
+            <option value="title">{t("orgMeetings.sort.title")}</option>
+            <option value="room">{t("orgMeetings.sort.room")}</option>
+            <option value="status">{t("common.status")}</option>
           </select>
 
           <button
             type="button"
             onClick={() => onSortOrderChange(sortOrder === "asc" ? "desc" : "asc")}
             className="p-1.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-50 text-xs font-semibold cursor-pointer shadow-2xs"
-            title={`Sort Order: ${sortOrder.toUpperCase()}`}
+            title={t("meetings.filter.sortOrderTitle", { order: sortOrder.toUpperCase() })}
           >
             {sortOrder.toUpperCase()}
           </button>
@@ -101,7 +103,7 @@ export function MyMeetingFilterBar({
             onClick={onResetFilters}
             className="text-xs font-semibold text-rose-600 hover:text-rose-700 px-2 py-1 rounded-lg hover:bg-rose-50 transition-colors cursor-pointer"
           >
-            Reset
+            {t("common.reset")}
           </button>
         )}
       </div>

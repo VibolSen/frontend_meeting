@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/Toast";
 import { api, MaterialType } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n";
 
 interface MaterialImportModalProps {
   isOpen: boolean;
@@ -38,6 +39,7 @@ export function MaterialImportModal({
   onSuccess,
 }: MaterialImportModalProps) {
   const toast = useToast();
+  const { t } = useLanguage();
   const [importTab, setImportTab] = useState<"file" | "sheet">("file");
   const [googleSheetUrl, setGoogleSheetUrl] = useState("");
   const [parsedRows, setParsedRows] = useState<ParsedMaterialRow[]>([]);
@@ -84,7 +86,7 @@ export function MaterialImportModal({
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "Materials");
     XLSX.writeFile(workbook, "Materials_Import_Template.xlsx");
-    toast.info("Template Downloaded", "Fill in your inventory items and upload.");
+    toast.info(t("b3.shared.import.templateDownloaded"), t("b3.materials.import.templateDesc"));
   };
 
   // Process raw rows
@@ -105,7 +107,7 @@ export function MaterialImportModal({
 
       const isValid = Boolean(name && quantityAvailable >= 0);
       let error = "";
-      if (!name) error = "Missing item name";
+      if (!name) error = t("b3.materials.import.missingName");
 
       return {
         name,
@@ -136,14 +138,14 @@ export function MaterialImportModal({
         const data = XLSX.utils.sheet_to_json(ws);
 
         if (!data || data.length === 0) {
-          toast.warning("Empty File", "Uploaded file contains no data rows.");
+          toast.warning(t("b3.shared.import.emptyFile"), t("b3.shared.import.emptyFileDesc"));
           return;
         }
 
         processRawData(data);
-        toast.success("File Parsed", `Found ${data.length} records ready to import.`);
+        toast.success(t("b3.shared.import.fileParsed"), t("b3.shared.import.foundRecords", { count: data.length }));
       } catch {
-        toast.error("File Parse Error", "Could not parse Excel/CSV document.");
+        toast.error(t("b3.shared.import.parseError"), t("b3.shared.import.parseErrorDesc"));
       }
     };
 
@@ -153,7 +155,7 @@ export function MaterialImportModal({
   // Google Sheets Fetch
   const handleFetchGoogleSheet = async () => {
     if (!googleSheetUrl.trim()) {
-      toast.warning("Missing URL", "Please enter a valid Google Sheets URL.");
+      toast.warning(t("b3.shared.import.missingUrl"), t("b3.shared.import.missingUrlDesc"));
       return;
     }
 
@@ -165,10 +167,10 @@ export function MaterialImportModal({
         fetchUrl += (fetchUrl.includes("?") ? "&" : "?") + "format=csv";
       }
 
-      toast.info("Fetching Sheet", "Downloading CSV from Google Sheets...");
+      toast.info(t("b3.shared.import.fetchingSheet"), t("b3.shared.import.downloadingCsv"));
       const response = await fetch(fetchUrl);
       if (!response.ok) {
-        throw new Error("Could not access Google Sheet. Set link sharing to 'Anyone with link can view'.");
+        throw new Error(t("b3.shared.import.sheetAccessError"));
       }
 
       const csvText = await response.text();
@@ -177,15 +179,15 @@ export function MaterialImportModal({
       const data = XLSX.utils.sheet_to_json(wb.Sheets[wsName]);
 
       if (!data || data.length === 0) {
-        toast.warning("Empty Sheet", "Google Sheet contains no readable rows.");
+        toast.warning(t("b3.shared.import.emptySheet"), t("b3.shared.import.emptySheetDesc"));
         return;
       }
 
-      setFileName("Google Sheets Document");
+      setFileName(t("b3.shared.import.googleSheetsDoc"));
       processRawData(data);
-      toast.success("Sheet Loaded", `Parsed ${data.length} rows from Google Sheets.`);
+      toast.success(t("b3.shared.import.sheetLoaded"), t("b3.shared.import.parsedRows", { count: data.length }));
     } catch (err: any) {
-      toast.error("Import Failed", err.message || "Could not read Google Sheet.");
+      toast.error(t("b3.shared.import.importFailed"), err.message || t("b3.shared.import.sheetReadError"));
     }
   };
 
@@ -193,7 +195,7 @@ export function MaterialImportModal({
   const handleConfirmImport = async () => {
     const validRows = parsedRows.filter((r) => r.isValid);
     if (validRows.length === 0) {
-      toast.warning("No Valid Rows", "All rows have validation errors.");
+      toast.warning(t("b3.shared.import.noValidRows"), t("b3.shared.import.allRowsErrors"));
       return;
     }
 
@@ -218,13 +220,15 @@ export function MaterialImportModal({
 
     if (successCount > 0) {
       toast.success(
-        "Import Completed",
-        `Successfully imported ${successCount} inventory items.${failCount > 0 ? ` (${failCount} failed)` : ""}`
+        t("b3.shared.import.importCompleted"),
+        failCount > 0
+          ? t("b3.materials.import.successWithFail", { success: successCount, fail: failCount })
+          : t("b3.materials.import.successOnly", { success: successCount })
       );
       handleClose();
       onSuccess();
     } else {
-      toast.error("Import Failed", "Could not create items. Please check backend connection.");
+      toast.error(t("b3.shared.import.importFailed"), t("b3.materials.import.createFailed"));
     }
   };
 
@@ -232,8 +236,8 @@ export function MaterialImportModal({
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
-      title="Import Inventory Items"
-      description="Upload an Excel spreadsheet or link a public Google Sheet to batch-populate materials & equipment."
+      title={t("b3.materials.import.title")}
+      description={t("b3.materials.import.description")}
       maxWidth="xl"
     >
       <div className="space-y-4">
@@ -252,7 +256,7 @@ export function MaterialImportModal({
               }`}
             >
               <RiFileExcel2Line className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Excel / CSV File</span>
+              <span>{t("b3.shared.import.excelTab")}</span>
             </button>
 
             <button
@@ -267,7 +271,7 @@ export function MaterialImportModal({
               }`}
             >
               <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Google Sheet URL</span>
+              <span>{t("b3.shared.import.sheetTab")}</span>
             </button>
           </div>
 
@@ -279,7 +283,7 @@ export function MaterialImportModal({
             leftIcon={<Download className="w-3.5 h-3.5 text-slate-500 shrink-0" />}
             className="text-xs h-8 text-slate-700 border-slate-200 hover:bg-slate-50"
           >
-            Download Sample (.xlsx)
+            {t("b3.shared.import.downloadSample")}
           </Button>
         </div>
 
@@ -291,10 +295,10 @@ export function MaterialImportModal({
                 <FileSpreadsheet className="w-6 h-6" />
               </div>
               <p className="text-xs font-bold text-slate-800 mt-2.5">
-                Click to browse or drag & drop Excel / CSV file
+                {t("b3.shared.import.dropPrompt")}
               </p>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                Supported formats: .xlsx, .xls, .csv (Max 5MB)
+                {t("b3.shared.import.supportedFormats")}
               </p>
               <input
                 type="file"
@@ -324,10 +328,8 @@ export function MaterialImportModal({
         {importTab === "sheet" && (
           <div className="space-y-3">
             <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
-              <span className="font-bold">Instructions:</span> Open your Google Sheet, click{" "}
-              <span className="font-semibold">Share</span> &rarr; Set to{" "}
-              <span className="font-semibold">&quot;Anyone with the link can view&quot;</span>,
-              then copy and paste the link below.
+              <span className="font-bold">{t("b3.shared.import.instructionsLabel")}</span>{" "}
+              {t("b3.shared.import.sheetInstructions")}
             </div>
 
             <div className="flex gap-2">
@@ -347,7 +349,7 @@ export function MaterialImportModal({
                 onClick={handleFetchGoogleSheet}
                 className="text-xs bg-cyan-600 hover:bg-cyan-700 px-3.5"
               >
-                Fetch Sheet
+                {t("b3.shared.import.fetchSheet")}
               </Button>
             </div>
           </div>
@@ -358,11 +360,13 @@ export function MaterialImportModal({
           <div className="space-y-2 pt-2 border-t border-slate-100">
             <div className="flex items-center justify-between text-xs">
               <span className="font-bold text-slate-800">
-                Preview Data ({parsedRows.length} items)
+                {t("b3.shared.import.previewData", { count: parsedRows.length })}
               </span>
               <span className="text-[11px] text-slate-500 font-mono">
-                {parsedRows.filter((r) => r.isValid).length} Valid &bull;{" "}
-                {parsedRows.filter((r) => !r.isValid).length} Errors
+                {t("b3.shared.import.validErrorSummary", {
+                  valid: parsedRows.filter((r) => r.isValid).length,
+                  errors: parsedRows.filter((r) => !r.isValid).length,
+                })}
               </span>
             </div>
 
@@ -370,10 +374,10 @@ export function MaterialImportModal({
               <table className="w-full text-left">
                 <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase sticky top-0">
                   <tr>
-                    <th className="p-2.5 pl-3">Status</th>
-                    <th className="p-2.5">Item Name</th>
-                    <th className="p-2.5">Category</th>
-                    <th className="p-2.5 pr-3">Units in Stock</th>
+                    <th className="p-2.5 pl-3">{t("common.status")}</th>
+                    <th className="p-2.5">{t("b3.materials.itemName")}</th>
+                    <th className="p-2.5">{t("b3.materials.category")}</th>
+                    <th className="p-2.5 pr-3">{t("b3.materials.unitsInStock")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -395,10 +399,10 @@ export function MaterialImportModal({
                       <td className="p-2.5 font-bold text-slate-800">{row.name || "—"}</td>
                       <td className="p-2.5">
                         <Badge variant="neutral" size="sm">
-                          {row.type}
+                          {t(`b3.materials.catShort.${row.type}`, row.type)}
                         </Badge>
                       </td>
-                      <td className="p-2.5 pr-3 font-mono">{row.quantityAvailable} units</td>
+                      <td className="p-2.5 pr-3 font-mono">{row.quantityAvailable} {t("b3.materials.unitsLower")}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -416,7 +420,7 @@ export function MaterialImportModal({
             onClick={handleClose}
             className="text-xs"
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
 
           <Button
@@ -429,7 +433,7 @@ export function MaterialImportModal({
             leftIcon={!importing ? <Upload className="w-3.5 h-3.5 shrink-0" /> : undefined}
             className="text-xs bg-cyan-600 hover:bg-cyan-700"
           >
-            Import {parsedRows.filter((r) => r.isValid).length} Items
+            {t("b3.materials.import.importBtn", { count: parsedRows.filter((r) => r.isValid).length })}
           </Button>
         </div>
       </div>

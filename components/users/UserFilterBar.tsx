@@ -1,3 +1,5 @@
+"use client";
+
 import React from "react";
 import {
   Search,
@@ -16,6 +18,7 @@ import {
 import { RiFileExcel2Line } from "react-icons/ri";
 import { Department } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/lib/i18n";
 
 export type UserSortField = "name" | "email" | "role" | "department" | "status" | "id";
 export type SortOrder = "asc" | "desc";
@@ -70,6 +73,7 @@ export function UserFilterBar({
   onExportCSV,
   onExportExcel,
 }: UserFilterBarProps) {
+  const { t } = useLanguage();
   const handleExport = onExportExcel || onExportCSV;
 
   return (
@@ -83,7 +87,7 @@ export function UserFilterBar({
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search users by name, email, department..."
+            placeholder={t("b3.users.filter.searchPlaceholder")}
             className="w-full pl-10 pr-9 py-2 text-xs bg-slate-50/80 border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500 focus:bg-white text-slate-900 transition-colors"
           />
           {searchQuery && (
@@ -91,7 +95,7 @@ export function UserFilterBar({
               type="button"
               onClick={() => onSearchChange("")}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded cursor-pointer transition-colors"
-              title="Clear search"
+              title={t("b3.shared.clearSearch")}
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -105,17 +109,17 @@ export function UserFilterBar({
             <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-slate-700 h-8 shrink-0">
               <UserCheck className="w-3.5 h-3.5 text-slate-400 shrink-0" />
               <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                Status:
+                {t("common.status")}:
               </span>
               <select
                 value={statusFilter}
                 onChange={(e) => onStatusFilterChange(e.target.value)}
                 className="text-xs bg-transparent focus:outline-none font-semibold text-slate-800 cursor-pointer pr-1"
-                title="Filter by Status"
+                title={t("b3.users.filter.byStatus")}
               >
-                <option value="ALL">All Statuses</option>
-                <option value="ACTIVE">ACTIVE</option>
-                <option value="SUSPENDED">SUSPENDED</option>
+                <option value="ALL">{t("b3.shared.allStatuses")}</option>
+                <option value="ACTIVE">{t("status.ACTIVE")}</option>
+                <option value="SUSPENDED">{t("status.SUSPENDED")}</option>
               </select>
             </div>
 
@@ -123,18 +127,18 @@ export function UserFilterBar({
             <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-slate-700 h-8 shrink-0">
               <Shield className="w-3.5 h-3.5 text-slate-400 shrink-0" />
               <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                Role:
+                {t("b3.staff.role")}:
               </span>
               <select
                 value={roleFilter}
                 onChange={(e) => onRoleFilterChange(e.target.value)}
                 className="text-xs bg-transparent focus:outline-none font-semibold text-slate-800 cursor-pointer pr-1"
-                title="Filter by Role"
+                title={t("b3.users.filter.byRole")}
               >
-                <option value="ALL">All Roles</option>
-                <option value="ADMIN">ADMIN</option>
-                <option value="ORGANIZER">ORGANIZER</option>
-                <option value="EMPLOYEE">EMPLOYEE</option>
+                <option value="ALL">{t("b3.staff.filter.allRoles")}</option>
+                <option value="ADMIN">{t("role.ADMIN")}</option>
+                <option value="ORGANIZER">{t("role.ORGANIZER")}</option>
+                <option value="EMPLOYEE">{t("role.EMPLOYEE")}</option>
               </select>
             </div>
 
@@ -142,21 +146,21 @@ export function UserFilterBar({
             <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-slate-700 h-8 shrink-0">
               <Building className="w-3.5 h-3.5 text-slate-400 shrink-0" />
               <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                Dept:
+                {t("b3.users.filter.deptShort")}:
               </span>
               <select
                 value={departmentFilter}
                 onChange={(e) => onDepartmentFilterChange(e.target.value)}
                 className="text-xs bg-transparent focus:outline-none font-semibold text-slate-800 cursor-pointer max-w-[150px] truncate pr-1"
-                title="Filter by Department"
+                title={t("b3.users.filter.byDept")}
               >
-                <option value="ALL">All Departments</option>
+                <option value="ALL">{t("b3.users.filter.allDepts")}</option>
                 {departments.map((dept) => (
                   <option key={dept.departmentId} value={String(dept.departmentId)}>
                     {dept.name}
                   </option>
                 ))}
-                <option value="UNASSIGNED">Unassigned</option>
+                <option value="UNASSIGNED">{t("b3.ops.hk.unassigned")}</option>
               </select>
             </div>
 
@@ -165,17 +169,17 @@ export function UserFilterBar({
               <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-slate-700 h-8 shrink-0">
                 <CalendarCheck className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                 <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                  Access:
+                  {t("b3.users.filter.access")}:
                 </span>
                 <select
                   value={accessFilter}
                   onChange={(e) => onAccessFilterChange(e.target.value)}
                   className="text-xs bg-transparent focus:outline-none font-semibold text-slate-800 cursor-pointer pr-1"
-                  title="Filter by Booking Access"
+                  title={t("b3.users.filter.byAccess")}
                 >
-                  <option value="ALL">All Privileges</option>
-                  <option value="FULL_ACCESS">Full Access</option>
-                  <option value="VIEW_ONLY">View Only (Probation)</option>
+                  <option value="ALL">{t("b3.users.filter.allPrivileges")}</option>
+                  <option value="FULL_ACCESS">{t("status.FULL_ACCESS")}</option>
+                  <option value="VIEW_ONLY">{t("b3.users.viewOnlyProbation")}</option>
                 </select>
               </div>
             )}
@@ -187,20 +191,20 @@ export function UserFilterBar({
             <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-slate-700 h-8 shrink-0">
               <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
               <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                Sort:
+                {t("b3.shared.sort")}:
               </span>
               <select
                 value={sortBy}
                 onChange={(e) => onSortByChange(e.target.value as UserSortField)}
                 className="text-xs bg-transparent focus:outline-none font-semibold text-slate-800 cursor-pointer pr-1"
-                title="Sort by Field"
+                title={t("b3.shared.sortByField")}
               >
-                <option value="name">Name</option>
-                <option value="email">Email</option>
-                <option value="role">Role</option>
-                <option value="status">Status</option>
-                <option value="department">Department</option>
-                <option value="id">User ID</option>
+                <option value="name">{t("b3.shared.name")}</option>
+                <option value="email">{t("b3.users.email")}</option>
+                <option value="role">{t("b3.staff.role")}</option>
+                <option value="status">{t("common.status")}</option>
+                <option value="department">{t("b3.depts.department")}</option>
+                <option value="id">{t("b3.users.userId")}</option>
               </select>
             </div>
 
@@ -217,10 +221,12 @@ export function UserFilterBar({
                   <ArrowDown className="w-3.5 h-3.5 text-indigo-600" />
                 )
               }
-              title={`Sort Order: ${sortOrder === "asc" ? "Ascending (A-Z / 1-9)" : "Descending (Z-A / 9-1)"}`}
+              title={t("b3.shared.sortOrderTitle", {
+                order: sortOrder === "asc" ? t("b3.shared.ascending") : t("b3.shared.descending"),
+              })}
               className="text-[11px] font-semibold text-slate-700 px-2.5 h-8 shrink-0"
             >
-              {sortOrder === "asc" ? "Asc" : "Desc"}
+              {sortOrder === "asc" ? t("b3.shared.asc") : t("b3.shared.desc")}
             </Button>
 
             {/* Visual Divider */}
@@ -234,10 +240,10 @@ export function UserFilterBar({
                 size="sm"
                 onClick={handleExport}
                 leftIcon={<RiFileExcel2Line className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
-                title="Export filtered directory to Excel"
+                title={t("b3.shared.exportFilteredTooltip")}
                 className="text-[11px] font-semibold text-slate-700 px-2.5 h-8 hover:text-emerald-700 hover:border-emerald-200 shrink-0"
               >
-                Export
+                {t("common.export")}
               </Button>
             )}
 
@@ -251,7 +257,7 @@ export function UserFilterBar({
                     ? "bg-white text-indigo-600 shadow-xs"
                     : "text-slate-400 hover:text-slate-700"
                 }`}
-                title="Table View"
+                title={t("b3.shared.tableView")}
               >
                 <List className="w-3.5 h-3.5" />
               </button>
@@ -263,7 +269,7 @@ export function UserFilterBar({
                     ? "bg-white text-indigo-600 shadow-xs"
                     : "text-slate-400 hover:text-slate-700"
                 }`}
-                title="Card Grid View"
+                title={t("b3.shared.cardGridView")}
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
               </button>
@@ -278,9 +284,9 @@ export function UserFilterBar({
                 onClick={onResetFilters}
                 leftIcon={<RotateCcw className="w-3.5 h-3.5 text-rose-600" />}
                 className="text-[11px] font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border-rose-200 px-2.5 h-8 shrink-0"
-                title="Reset all filters and sorting"
+                title={t("b3.shared.resetTooltip")}
               >
-                Reset
+                {t("common.reset")}
               </Button>
             )}
           </div>
@@ -291,7 +297,7 @@ export function UserFilterBar({
       <div className="flex items-center justify-between text-xs px-1 text-slate-500">
         <div className="flex items-center gap-1.5 flex-wrap">
           <span className="text-[11px] font-medium text-slate-400">
-            Found <strong className="text-slate-700">{totalResults}</strong> {totalResults === 1 ? "member" : "members"}
+            {t("b3.users.filter.foundCount", { count: totalResults })}
           </span>
 
           {statusFilter !== "ALL" && (
@@ -302,7 +308,7 @@ export function UserFilterBar({
                   : "bg-emerald-50 text-emerald-700 border-emerald-200"
               }`}
             >
-              Status: {statusFilter}
+              {t("common.status")}: {t(`status.${statusFilter}`, statusFilter)}
               <button
                 type="button"
                 onClick={() => onStatusFilterChange("ALL")}
@@ -315,7 +321,7 @@ export function UserFilterBar({
 
           {roleFilter !== "ALL" && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-              Role: {roleFilter}
+              {t("b3.staff.role")}: {t(`role.${roleFilter}`, roleFilter)}
               <button
                 type="button"
                 onClick={() => onRoleFilterChange("ALL")}
@@ -328,7 +334,7 @@ export function UserFilterBar({
 
           {departmentFilter !== "ALL" && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-violet-50 text-violet-700 border border-violet-200">
-              Dept: {departmentFilter === "UNASSIGNED" ? "Unassigned" : departments.find((d) => String(d.departmentId) === departmentFilter)?.name || departmentFilter}
+              {t("b3.users.filter.deptShort")}: {departmentFilter === "UNASSIGNED" ? t("b3.ops.hk.unassigned") : departments.find((d) => String(d.departmentId) === departmentFilter)?.name || departmentFilter}
               <button
                 type="button"
                 onClick={() => onDepartmentFilterChange("ALL")}
@@ -341,7 +347,7 @@ export function UserFilterBar({
 
           {searchQuery && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-              Keyword: "{searchQuery}"
+              {t("b3.shared.keyword", { q: searchQuery })}
               <button
                 type="button"
                 onClick={() => onSearchChange("")}
@@ -354,7 +360,21 @@ export function UserFilterBar({
         </div>
 
         <div className="text-[11px] text-slate-400 hidden sm:block">
-          Sorted by <span className="font-semibold text-slate-600 capitalize">{sortBy}</span> ({sortOrder === "asc" ? "Asc" : "Desc"})
+          {t("b3.shared.sortedBy", {
+            field:
+              sortBy === "name"
+                ? t("b3.shared.name")
+                : sortBy === "email"
+                ? t("b3.users.email")
+                : sortBy === "role"
+                ? t("b3.staff.role")
+                : sortBy === "status"
+                ? t("common.status")
+                : sortBy === "department"
+                ? t("b3.depts.department")
+                : t("b3.users.userId"),
+            order: sortOrder === "asc" ? t("b3.shared.asc") : t("b3.shared.desc"),
+          })}
         </div>
       </div>
     </div>

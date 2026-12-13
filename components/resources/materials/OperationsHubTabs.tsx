@@ -132,29 +132,29 @@ export function OperationsHubTabs({
         notes: coNotes || undefined,
       });
       setCoNotes("");
-      toast.success("Equipment Checked Out", "Stock quantity reserved and log recorded.");
+      toast.success(t("b3.ops.toast.checkedOutTitle"), t("b3.ops.toast.checkedOutDesc"));
       onInventoryChanged();
       loadAllOps();
     } catch (err: unknown) {
-      toast.error("Check-Out Failed", err instanceof Error ? err.message : "Could not check out item.");
+      toast.error(t("b3.ops.toast.checkoutFailedTitle"), err instanceof Error ? err.message : t("b3.ops.toast.checkoutFailedDesc"));
     }
   };
 
   const handleReturnItem = async (id: number, condition: string) => {
     try {
       await api.operations.returnCheckout(id, { conditionOnReturn: condition });
-      toast.success("Equipment Returned", `Returned to inventory (${condition}).`);
+      toast.success(t("b3.ops.toast.returnedTitle"), t("b3.ops.toast.returnedDesc", { condition: t(`b3.ops.condition.${condition}`, condition) }));
       onInventoryChanged();
       loadAllOps();
     } catch (err: unknown) {
-      toast.error("Return Failed", err instanceof Error ? err.message : "Could not record return.");
+      toast.error(t("b3.ops.toast.returnFailedTitle"), err instanceof Error ? err.message : t("b3.ops.toast.returnFailedDesc"));
     }
   };
 
   const handleCateringSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!catMeetingId) {
-      toast.warning("Select Meeting", "Choose a meeting for catering.");
+      toast.warning(t("b3.ops.toast.selectMeetingTitle"), t("b3.ops.toast.selectMeetingDesc"));
       return;
     }
     try {
@@ -167,20 +167,20 @@ export function OperationsHubTabs({
         menuNotes: catMenu,
         dietaryNotes: catDietary,
       });
-      toast.success("Catering Order Submitted");
+      toast.success(t("b3.ops.toast.cateringSubmitted"));
       loadAllOps();
     } catch (err: unknown) {
-      toast.error("Catering Failed", err instanceof Error ? err.message : "Check budget cap.");
+      toast.error(t("b3.ops.toast.cateringFailedTitle"), err instanceof Error ? err.message : t("b3.ops.toast.cateringFailedDesc"));
     }
   };
 
   const handleCateringStatus = async (orderId: number, status: string) => {
     try {
       await api.operations.updateCateringStatus(orderId, status);
-      toast.success("Order Updated", `Status set to ${status}`);
+      toast.success(t("b3.ops.toast.orderUpdatedTitle"), t("b3.ops.toast.orderUpdatedDesc", { status: t(`b3.ops.status.${status}`, status) }));
       loadAllOps();
     } catch {
-      toast.error("Failed", "Could not update order status.");
+      toast.error(t("b3.shared.failed"), t("b3.ops.toast.orderStatusFailed"));
     }
   };
 
@@ -196,20 +196,20 @@ export function OperationsHubTabs({
         checklistNotes: hkNotes || undefined,
       });
       setHkNotes("");
-      toast.success("Housekeeping Task Queued");
+      toast.success(t("b3.ops.toast.hkQueued"));
       loadAllOps();
     } catch {
-      toast.error("Failed", "Could not create housekeeping task.");
+      toast.error(t("b3.shared.failed"), t("b3.ops.toast.hkCreateFailed"));
     }
   };
 
   const handleHousekeepingStatus = async (taskId: number, status: string) => {
     try {
       await api.operations.updateHousekeepingStatus(taskId, status);
-      toast.success("Housekeeping Updated", `Marked ${status}`);
+      toast.success(t("b3.ops.toast.hkUpdatedTitle"), t("b3.ops.toast.hkUpdatedDesc", { status: t(`status.${status}`, status) }));
       loadAllOps();
     } catch {
-      toast.error("Failed", "Could not update status.");
+      toast.error(t("b3.shared.failed"), t("b3.ops.toast.statusFailed"));
     }
   };
 
@@ -229,20 +229,20 @@ export function OperationsHubTabs({
       setVContact("");
       setVPhone("");
       setVEmail("");
-      toast.success("Vendor Added");
+      toast.success(t("b3.ops.toast.vendorAdded"));
       loadAllOps();
     } catch {
-      toast.error("Failed", "Admin permissions required to manage vendors.");
+      toast.error(t("b3.shared.failed"), t("b3.ops.toast.vendorAdminReq"));
     }
   };
 
   const handleDeleteVendor = async (id: number) => {
     try {
       await api.operations.deleteVendor(id);
-      toast.success("Vendor Deleted");
+      toast.success(t("b3.ops.toast.vendorDeleted"));
       loadAllOps();
     } catch {
-      toast.error("Failed", "Could not delete vendor.");
+      toast.error(t("b3.shared.failed"), t("b3.ops.toast.vendorDeleteFailed"));
     }
   };
 
@@ -262,7 +262,7 @@ export function OperationsHubTabs({
           <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
           <div className="text-xs space-y-1">
             <p className="font-bold text-amber-900 dark:text-amber-300">
-              {t("ops.lowStockAlert")} ({lowStock.length} item{lowStock.length === 1 ? "" : "s"})
+              {t("ops.lowStockAlert")} ({t("b3.ops.itemCount", { count: lowStock.length })})
             </p>
             <div className="flex flex-wrap gap-1.5">
               {lowStock.map((item) => (
@@ -270,7 +270,11 @@ export function OperationsHubTabs({
                   key={item.materialId}
                   className="px-2 py-0.5 rounded-md bg-white/90 dark:bg-slate-900 border border-amber-200 text-amber-800 dark:text-amber-200 font-semibold text-[11px]"
                 >
-                  {item.name}: {item.quantityAvailable} left (min {item.lowStockThreshold ?? 5})
+                  {t("b3.ops.lowStockItemBadge", {
+                    name: item.name,
+                    left: item.quantityAvailable,
+                    min: item.lowStockThreshold ?? 5,
+                  })}
                 </span>
               ))}
             </div>
@@ -310,7 +314,7 @@ export function OperationsHubTabs({
         <div className="space-y-4">
           <form onSubmit={handleCheckoutSubmit} className="p-4 rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Equipment / Item</label>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">{t("b3.ops.checkout.equipmentLabel")}</label>
               <select
                 value={coMaterialId}
                 onChange={(e) => setCoMaterialId(Number(e.target.value))}
@@ -318,19 +322,19 @@ export function OperationsHubTabs({
               >
                 {materials.map((m) => (
                   <option key={m.materialId} value={m.materialId}>
-                    {m.name} (Avail: {m.quantityAvailable})
+                    {m.name} ({t("b3.ops.checkout.availShort", { count: m.quantityAvailable })})
                   </option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Meeting (Optional)</label>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">{t("b3.ops.checkout.meetingOptional")}</label>
               <select
                 value={coMeetingId}
                 onChange={(e) => setCoMeetingId(e.target.value)}
                 className="w-full h-9 rounded-lg border border-slate-200 px-2.5 text-xs bg-white dark:bg-slate-950"
               >
-                <option value="">General Loan</option>
+                <option value="">{t("b3.ops.checkout.generalLoan")}</option>
                 {meetings.slice(0, 30).map((m) => (
                   <option key={m.meetingId} value={m.meetingId}>
                     {m.title}
@@ -339,7 +343,7 @@ export function OperationsHubTabs({
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Qty</label>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">{t("b3.ops.qty")}</label>
               <input
                 type="number"
                 min={1}
@@ -349,24 +353,24 @@ export function OperationsHubTabs({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Notes</label>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">{t("common.notes")}</label>
               <input
                 type="text"
                 value={coNotes}
                 onChange={(e) => setCoNotes(e.target.value)}
-                placeholder="Room / serial note..."
+                placeholder={t("b3.ops.checkout.notesPlaceholder")}
                 className="w-full h-9 rounded-lg border border-slate-200 px-2.5 text-xs bg-white dark:bg-slate-950"
               />
             </div>
             <Button type="submit" size="sm" variant="primary" leftIcon={<Plus className="w-3.5 h-3.5" />}>
-              Check Out
+              {t("b3.ops.checkout.btn")}
             </Button>
           </form>
 
           <div className="rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 overflow-hidden">
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {checkouts.length === 0 ? (
-                <p className="p-6 text-xs text-slate-500 text-center">No equipment check-outs logged yet.</p>
+                <p className="p-6 text-xs text-slate-500 text-center">{t("b3.ops.checkout.empty")}</p>
               ) : (
                 checkouts.map((co) => (
                   <div key={co.checkoutId} className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
@@ -374,24 +378,26 @@ export function OperationsHubTabs({
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-slate-900 dark:text-white">{co.materialName}</span>
                         <Badge variant={co.status === "RETURNED" ? "confirmed" : co.status === "OVERDUE" ? "conflict" : "pending"}>
-                          {co.status}
+                          {t(`b3.ops.status.${co.status}`, co.status)}
                         </Badge>
-                        <span className="text-slate-500 font-semibold">Qty: {co.quantity}</span>
+                        <span className="text-slate-500 font-semibold">{t("b3.ops.qty")}: {co.quantity}</span>
                       </div>
                       <p className="text-[11px] text-slate-500 mt-0.5">
-                        Checked out by {co.checkedOutByName} {co.meetingTitle ? `• ${co.meetingTitle}` : ""} • {new Date(co.checkedOutAt).toLocaleString()}
+                        {t("b3.ops.checkout.checkedOutBy", { name: co.checkedOutByName })} {co.meetingTitle ? `• ${co.meetingTitle}` : ""} • {new Date(co.checkedOutAt).toLocaleString()}
                       </p>
                       {co.conditionOnReturn && (
-                        <p className="text-[11px] text-emerald-700 font-semibold">Return condition: {co.conditionOnReturn}</p>
+                        <p className="text-[11px] text-emerald-700 font-semibold">
+                          {t("b3.ops.checkout.returnCondition", { condition: t(`b3.ops.condition.${co.conditionOnReturn}`, co.conditionOnReturn) })}
+                        </p>
                       )}
                     </div>
                     {co.status !== "RETURNED" && (
                       <div className="flex items-center gap-1.5">
                         <Button size="sm" variant="outline" onClick={() => handleReturnItem(co.checkoutId, "GOOD")} leftIcon={<RotateCcw className="w-3 h-3" />}>
-                          Return Good
+                          {t("b3.ops.checkout.returnGood")}
                         </Button>
                         <Button size="sm" variant="danger" onClick={() => handleReturnItem(co.checkoutId, "NEEDS_REPAIR")}>
-                          Damaged
+                          {t("b3.ops.checkout.damaged")}
                         </Button>
                       </div>
                     )}
@@ -408,7 +414,7 @@ export function OperationsHubTabs({
         <div className="space-y-4">
           <form onSubmit={handleCateringSubmit} className="p-4 rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
             <div className="md:col-span-2">
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Meeting</label>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">{t("b3.ops.catering.meeting")}</label>
               <select
                 value={catMeetingId}
                 onChange={(e) => setCatMeetingId(Number(e.target.value))}
@@ -422,13 +428,13 @@ export function OperationsHubTabs({
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Vendor</label>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">{t("b3.ops.catering.vendor")}</label>
               <select
                 value={catVendorId}
                 onChange={(e) => setCatVendorId(e.target.value)}
                 className="w-full h-9 rounded-lg border border-slate-200 px-2.5 text-xs bg-white dark:bg-slate-950"
               >
-                <option value="">In-House / Any</option>
+                <option value="">{t("b3.ops.catering.inHouseAny")}</option>
                 {vendors.filter((v) => v.category === "CATERING").map((v) => (
                   <option key={v.vendorId} value={v.vendorId}>
                     {v.name}
@@ -437,52 +443,60 @@ export function OperationsHubTabs({
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Headcount</label>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">{t("b3.ops.catering.headcount")}</label>
               <input type="number" min={1} value={catHeadcount} onChange={(e) => setCatHeadcount(Number(e.target.value))} className="w-full h-9 rounded-lg border border-slate-200 px-2.5 text-xs bg-white dark:bg-slate-950" />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Budget Cap ($)</label>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">{t("b3.ops.catering.budgetCap")}</label>
               <input type="number" min={0} value={catBudget} onChange={(e) => setCatBudget(Number(e.target.value))} className="w-full h-9 rounded-lg border border-slate-200 px-2.5 text-xs bg-white dark:bg-slate-950" />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Est. Cost ($)</label>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">{t("b3.ops.catering.estCost")}</label>
               <input type="number" min={0} value={catEstCost} onChange={(e) => setCatEstCost(Number(e.target.value))} className="w-full h-9 rounded-lg border border-slate-200 px-2.5 text-xs bg-white dark:bg-slate-950" />
             </div>
             <div className="md:col-span-3">
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Menu Items</label>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">{t("b3.ops.catering.menuItems")}</label>
               <input type="text" value={catMenu} onChange={(e) => setCatMenu(e.target.value)} className="w-full h-9 rounded-lg border border-slate-200 px-2.5 text-xs bg-white dark:bg-slate-950" />
             </div>
             <div className="md:col-span-2">
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Dietary Requirements</label>
-              <input type="text" value={catDietary} onChange={(e) => setCatDietary(e.target.value)} placeholder="Vegetarian, Halal, Allergies..." className="w-full h-9 rounded-lg border border-slate-200 px-2.5 text-xs bg-white dark:bg-slate-950" />
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">{t("b3.ops.catering.dietaryReq")}</label>
+              <input type="text" value={catDietary} onChange={(e) => setCatDietary(e.target.value)} placeholder={t("b3.ops.catering.dietaryPlaceholder")} className="w-full h-9 rounded-lg border border-slate-200 px-2.5 text-xs bg-white dark:bg-slate-950" />
             </div>
             <Button type="submit" size="sm" variant="primary" leftIcon={<Plus className="w-3.5 h-3.5" />}>
-              Order Catering
+              {t("b3.ops.catering.orderBtn")}
             </Button>
           </form>
 
           <div className="rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 divide-y divide-slate-100">
             {catering.length === 0 ? (
-              <p className="p-6 text-xs text-slate-500 text-center">No catering orders yet.</p>
+              <p className="p-6 text-xs text-slate-500 text-center">{t("b3.ops.catering.empty")}</p>
             ) : (
               catering.map((ord) => (
                 <div key={ord.orderId} className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-slate-900 dark:text-white">{ord.meetingTitle}</span>
-                      <Badge variant={ord.status === "DELIVERED" ? "confirmed" : ord.status === "APPROVED" ? "completed" : "neutral"}>{ord.status}</Badge>
-                      <span className="text-slate-600 font-semibold">{ord.headcount} guests • ${ord.estimatedCost ?? 0} / cap ${ord.budgetCap ?? "∞"}</span>
+                      <Badge variant={ord.status === "DELIVERED" ? "confirmed" : ord.status === "APPROVED" ? "completed" : "neutral"}>
+                        {t(`b3.ops.status.${ord.status}`, ord.status)}
+                      </Badge>
+                      <span className="text-slate-600 font-semibold">
+                        {t("b3.ops.catering.guestsCostSummary", {
+                          headcount: ord.headcount,
+                          cost: ord.estimatedCost ?? 0,
+                          cap: ord.budgetCap ?? "∞",
+                        })}
+                      </span>
                     </div>
                     <p className="text-[11px] text-slate-500 mt-0.5">
-                      Menu: {ord.menuNotes || "-"} • Dietary: {ord.dietaryNotes || "None"} {ord.vendorName ? `• Vendor: ${ord.vendorName}` : ""}
+                      {t("b3.ops.catering.menuPrefix")}: {ord.menuNotes || "-"} • {t("b3.ops.catering.dietaryPrefix")}: {ord.dietaryNotes || t("common.none")} {ord.vendorName ? `• ${t("b3.ops.catering.vendor")}: ${ord.vendorName}` : ""}
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5">
                     {ord.status === "REQUESTED" && (
-                      <Button size="sm" variant="outline" onClick={() => handleCateringStatus(ord.orderId, "APPROVED")}>Approve</Button>
+                      <Button size="sm" variant="outline" onClick={() => handleCateringStatus(ord.orderId, "APPROVED")}>{t("common.approve")}</Button>
                     )}
                     {ord.status !== "DELIVERED" && ord.status !== "CANCELLED" && (
-                      <Button size="sm" variant="primary" onClick={() => handleCateringStatus(ord.orderId, "DELIVERED")}>Mark Delivered</Button>
+                      <Button size="sm" variant="primary" onClick={() => handleCateringStatus(ord.orderId, "DELIVERED")}>{t("b3.ops.catering.markDelivered")}</Button>
                     )}
                   </div>
                 </div>
@@ -497,7 +511,7 @@ export function OperationsHubTabs({
         <div className="space-y-4">
           <form onSubmit={handleHousekeepingSubmit} className="p-4 rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Room</label>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">{t("b3.rooms.roomSingular")}</label>
               <select value={hkRoomId} onChange={(e) => setHkRoomId(Number(e.target.value))} className="w-full h-9 rounded-lg border border-slate-200 px-2.5 text-xs bg-white dark:bg-slate-950">
                 {rooms.map((r) => (
                   <option key={r.roomId} value={r.roomId}>{r.name}</option>
@@ -505,55 +519,59 @@ export function OperationsHubTabs({
               </select>
             </div>
             <div className="md:col-span-2">
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Housekeeping Task</label>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">{t("b3.ops.hk.taskLabel")}</label>
               <input type="text" value={hkTitle} onChange={(e) => setHkTitle(e.target.value)} className="w-full h-9 rounded-lg border border-slate-200 px-2.5 text-xs bg-white dark:bg-slate-950" required />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Assign Staff</label>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">{t("b3.ops.hk.assignStaff")}</label>
               <select value={hkStaffId} onChange={(e) => setHkStaffId(e.target.value)} className="w-full h-9 rounded-lg border border-slate-200 px-2.5 text-xs bg-white dark:bg-slate-950">
-                <option value="">Unassigned Pool</option>
+                <option value="">{t("b3.ops.hk.unassignedPool")}</option>
                 {staffList.map((s) => (
                   <option key={s.staffId} value={s.staffId}>{s.name}</option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Priority</label>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">{t("b3.issues.table.priority")}</label>
               <select value={hkPriority} onChange={(e) => setHkPriority(e.target.value as "NORMAL" | "URGENT")} className="w-full h-9 rounded-lg border border-slate-200 px-2.5 text-xs bg-white dark:bg-slate-950">
-                <option value="NORMAL">NORMAL</option>
-                <option value="URGENT">URGENT</option>
+                <option value="NORMAL">{t("b3.ops.hk.priorityNormal")}</option>
+                <option value="URGENT">{t("b3.ops.hk.priorityUrgent")}</option>
               </select>
             </div>
             <Button type="submit" size="sm" variant="primary" leftIcon={<Plus className="w-3.5 h-3.5" />}>
-              Queue Task
+              {t("b3.ops.hk.queueBtn")}
             </Button>
           </form>
 
           <div className="rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 divide-y divide-slate-100">
             {housekeeping.length === 0 ? (
-              <p className="p-6 text-xs text-slate-500 text-center">No housekeeping tasks queued.</p>
+              <p className="p-6 text-xs text-slate-500 text-center">{t("b3.ops.hk.empty")}</p>
             ) : (
               housekeeping.map((hk) => (
                 <div key={hk.taskId} className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-slate-900 dark:text-white">{hk.title}</span>
-                      <Badge variant={hk.priority === "URGENT" ? "conflict" : "neutral"}>{hk.priority}</Badge>
-                      <Badge variant={hk.status === "COMPLETED" ? "confirmed" : hk.status === "IN_PROGRESS" ? "completed" : "pending"}>{hk.status}</Badge>
+                      <Badge variant={hk.priority === "URGENT" ? "conflict" : "neutral"}>
+                        {hk.priority === "URGENT" ? t("b3.ops.hk.priorityUrgent") : t("b3.ops.hk.priorityNormal")}
+                      </Badge>
+                      <Badge variant={hk.status === "COMPLETED" ? "confirmed" : hk.status === "IN_PROGRESS" ? "completed" : "pending"}>
+                        {t(`status.${hk.status}`, hk.status)}
+                      </Badge>
                     </div>
                     <p className="text-[11px] text-slate-500 mt-0.5">
-                      Room: {hk.roomName} • Staff: {hk.assignedStaffName || "Unassigned"}
+                      {t("b3.rooms.roomSingular")}: {hk.roomName} • {t("b3.ops.hk.staffPrefix")}: {hk.assignedStaffName || t("b3.ops.hk.unassigned")}
                     </p>
                   </div>
                   {hk.status !== "COMPLETED" && (
                     <div className="flex items-center gap-1.5">
                       {hk.status === "PENDING" && (
                         <Button size="sm" variant="outline" onClick={() => handleHousekeepingStatus(hk.taskId, "IN_PROGRESS")} leftIcon={<Clock className="w-3 h-3" />}>
-                          Start
+                          {t("b3.ops.hk.start")}
                         </Button>
                       )}
                       <Button size="sm" variant="primary" onClick={() => handleHousekeepingStatus(hk.taskId, "COMPLETED")} leftIcon={<CheckCircle2 className="w-3 h-3" />}>
-                        Complete
+                        {t("b3.ops.hk.complete")}
                       </Button>
                     </div>
                   )}
@@ -570,55 +588,55 @@ export function OperationsHubTabs({
           {isAdmin && (
             <form onSubmit={handleVendorSubmit} className="p-4 rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Vendor Name</label>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">{t("b3.ops.vendors.nameLabel")}</label>
                 <input type="text" value={vName} onChange={(e) => setVName(e.target.value)} placeholder="Phnom Penh Catering Co." className="w-full h-9 rounded-lg border border-slate-200 px-2.5 text-xs bg-white dark:bg-slate-950" required />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Category</label>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">{t("b3.materials.category")}</label>
                 <select value={vCategory} onChange={(e) => setVCat(e.target.value as Vendor["category"])} className="w-full h-9 rounded-lg border border-slate-200 px-2.5 text-xs bg-white dark:bg-slate-950">
-                  <option value="AV_EQUIPMENT">AV_EQUIPMENT</option>
-                  <option value="CATERING">CATERING</option>
-                  <option value="CLEANING">CLEANING</option>
-                  <option value="MAINTENANCE">MAINTENANCE</option>
+                  <option value="AV_EQUIPMENT">{t("b3.ops.vendors.cat.AV_EQUIPMENT")}</option>
+                  <option value="CATERING">{t("b3.ops.vendors.cat.CATERING")}</option>
+                  <option value="CLEANING">{t("b3.ops.vendors.cat.CLEANING")}</option>
+                  <option value="MAINTENANCE">{t("b3.ops.vendors.cat.MAINTENANCE")}</option>
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Contact Name</label>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">{t("b3.ops.vendors.contactName")}</label>
                 <input type="text" value={vContact} onChange={(e) => setVContact(e.target.value)} className="w-full h-9 rounded-lg border border-slate-200 px-2.5 text-xs bg-white dark:bg-slate-950" />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Phone</label>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">{t("b3.ops.vendors.phone")}</label>
                 <input type="text" value={vPhone} onChange={(e) => setVPhone(e.target.value)} className="w-full h-9 rounded-lg border border-slate-200 px-2.5 text-xs bg-white dark:bg-slate-950" />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">SLA Notes</label>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">{t("b3.ops.vendors.slaNotes")}</label>
                 <input type="text" value={vSla} onChange={(e) => setVSla(e.target.value)} className="w-full h-9 rounded-lg border border-slate-200 px-2.5 text-xs bg-white dark:bg-slate-950" />
               </div>
               <Button type="submit" size="sm" variant="primary" leftIcon={<Plus className="w-3.5 h-3.5" />}>
-                Add Vendor
+                {t("b3.ops.vendors.addBtn")}
               </Button>
             </form>
           )}
 
           <div className="rounded-2xl border border-slate-200 bg-white dark:bg-slate-900 divide-y divide-slate-100">
             {vendors.length === 0 ? (
-              <p className="p-6 text-xs text-slate-500 text-center">No external vendors registered yet.</p>
+              <p className="p-6 text-xs text-slate-500 text-center">{t("b3.ops.vendors.empty")}</p>
             ) : (
               vendors.map((v) => (
                 <div key={v.vendorId} className="p-3.5 flex items-center justify-between gap-2 text-xs">
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-slate-900 dark:text-white">{v.name}</span>
-                      <Badge variant="completed">{v.category}</Badge>
-                      <Badge variant="confirmed">{v.status || "ACTIVE"}</Badge>
+                      <Badge variant="completed">{t(`b3.ops.vendors.cat.${v.category}`, v.category)}</Badge>
+                      <Badge variant="confirmed">{t(`status.${v.status || "ACTIVE"}`, v.status || "ACTIVE")}</Badge>
                     </div>
                     <p className="text-[11px] text-slate-500 mt-0.5">
-                      Contact: {v.contactName || "-"} • {v.phone || "-"} • SLA: {v.slaNotes || "Standard"}
+                      {t("b3.ops.vendors.contactPrefix")}: {v.contactName || "-"} • {v.phone || "-"} • SLA: {v.slaNotes || t("b3.ops.vendors.standard")}
                     </p>
                   </div>
                   {isAdmin && v.vendorId && (
                     <Button size="sm" variant="danger" onClick={() => handleDeleteVendor(v.vendorId!)} leftIcon={<Trash2 className="w-3 h-3" />}>
-                      Remove
+                      {t("common.remove")}
                     </Button>
                   )}
                 </div>

@@ -1,9 +1,12 @@
+"use client";
+
 import React, { useState, useRef } from "react";
 import * as XLSX from "xlsx";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { api, User, Department, UserRole, UserStatus } from "@/lib/api";
 import { useToast } from "@/components/Toast";
+import { useLanguage } from "@/lib/i18n";
 import {
   Upload,
   ClipboardPaste,
@@ -46,6 +49,7 @@ export function UserImportModal({
   onSuccess,
 }: UserImportModalProps) {
   const toast = useToast();
+  const { t } = useLanguage();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [activeTab, setActiveTab] = useState<"file" | "paste">("file");
@@ -89,7 +93,7 @@ export function UserImportModal({
   // Process rows matrix (from CSV or XLSX)
   const processRawData = (rows: any[][]) => {
     if (rows.length < 2) {
-      toast.error("File is empty or contains only header.");
+      toast.error(t("b3.shared.import.emptyOrHeaderOnly"));
       return;
     }
 
@@ -104,7 +108,7 @@ export function UserImportModal({
     const avatarIdx = header.findIndex((h) => h === "avatar" || h === "avatarurl" || h === "avatar url" || h === "image");
 
     if (nameIdx === -1 || emailIdx === -1) {
-      toast.error("Required columns missing. Please ensure 'Name' and 'Email' are present.");
+      toast.error(t("b3.users.import.missingRequiredCols"));
       return;
     }
 
@@ -128,29 +132,29 @@ export function UserImportModal({
 
       const errors: string[] = [];
 
-      if (!name) errors.push("Missing name");
+      if (!name) errors.push(t("b3.users.import.errMissingName"));
       if (!rawEmail) {
-        errors.push("Missing email");
+        errors.push(t("b3.users.import.errMissingEmail"));
       } else if (!emailRegex.test(rawEmail)) {
-        errors.push("Invalid email format");
+        errors.push(t("b3.users.import.errInvalidEmail"));
       } else if (seenEmails.has(rawEmail)) {
-        errors.push("Duplicate email in this file");
+        errors.push(t("b3.users.import.errDupFile"));
       } else if (existingUsers.some((u) => u.email.toLowerCase() === rawEmail)) {
-        errors.push("Email already registered in system");
+        errors.push(t("b3.users.import.errDupSystem"));
       }
 
       let role: UserRole = "EMPLOYEE";
       if (rawRole === "ADMIN" || rawRole === "ORGANIZER" || rawRole === "SUPPORT_STAFF" || rawRole === "EMPLOYEE") {
         role = rawRole as UserRole;
       } else if (rawRole !== "") {
-        errors.push(`Invalid role '${rawRole}' (must be EMPLOYEE, SUPPORT_STAFF, ORGANIZER, or ADMIN)`);
+        errors.push(t("b3.users.import.errInvalidRole", { value: rawRole }));
       }
 
       let status: UserStatus = "ACTIVE";
       if (rawStatus === "ACTIVE" || rawStatus === "SUSPENDED") {
         status = rawStatus as UserStatus;
       } else if (rawStatus !== "") {
-        errors.push(`Invalid status '${rawStatus}' (must be ACTIVE or SUSPENDED)`);
+        errors.push(t("b3.users.import.errInvalidStatus", { value: rawStatus }));
       }
 
       let matchedDeptId: number | undefined;
@@ -161,7 +165,7 @@ export function UserImportModal({
         if (found) {
           matchedDeptId = found.departmentId;
         } else {
-          errors.push(`Department '${rawDept}' not found`);
+          errors.push(t("b3.users.import.errDeptNotFound", { dept: rawDept }));
         }
       }
 
@@ -185,13 +189,13 @@ export function UserImportModal({
     }
 
     if (results.length === 0) {
-      toast.error("No valid data rows found.");
+      toast.error(t("b3.shared.import.noValidDataRows"));
       return;
     }
 
     setParsedRows(results);
     const validCount = results.filter((r) => r.isValid).length;
-    toast.success(`Processed ${results.length} rows (${validCount} valid).`);
+    toast.success(t("b3.shared.import.processedRows", { total: results.length, valid: validCount }));
   };
 
   // Handle File Upload (.xlsx, .xls, .csv)
@@ -207,7 +211,7 @@ export function UserImportModal({
       const data: any[][] = XLSX.utils.sheet_to_json(sheet, { header: 1 });
       processRawData(data);
     } catch {
-      toast.error("Failed to parse the file. Please ensure it is a valid Excel or CSV file.");
+      toast.error(t("b3.shared.import.parseFailedLong"));
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
@@ -227,14 +231,14 @@ export function UserImportModal({
       const data: any[][] = XLSX.utils.sheet_to_json(sheet, { header: 1 });
       processRawData(data);
     } catch {
-      toast.error("Failed to read dropped file.");
+      toast.error(t("b3.shared.import.dropParseFailed"));
     }
   };
 
   // Handle Paste from Google Sheets or Excel
   const handleParsePaste = () => {
     if (!pasteContent.trim()) {
-      toast.error("Please paste data from Google Sheets or Excel first.");
+      toast.error(t("b3.shared.import.pasteFirst"));
       return;
     }
 
@@ -260,7 +264,7 @@ export function UserImportModal({
   const handleExecuteImport = async () => {
     const validRows = parsedRows.filter((r) => r.isValid);
     if (validRows.length === 0) {
-      toast.error("There are no valid rows to import.");
+      toast.error(t("b3.shared.import.noValidRowsToImport"));
       return;
     }
 
@@ -292,12 +296,12 @@ export function UserImportModal({
     setImporting(false);
 
     if (successCount > 0) {
-      toast.success(`Successfully imported ${successCount} user${successCount > 1 ? "s" : ""}!`);
+      toast.success(t("b3.users.import.successCount", { count: successCount }));
       onSuccess();
       onClose();
       handleReset();
     } else {
-      toast.error(`Import failed for all ${failCount} items.`);
+      toast.error(t("b3.shared.import.allFailed", { count: failCount }));
     }
   };
 
@@ -308,7 +312,7 @@ export function UserImportModal({
     <Modal
       isOpen={isOpen}
       onClose={() => !importing && onClose()}
-      title="Import Users from Excel / Google Sheets"
+      title={t("b3.users.import.title")}
     >
       <div className="space-y-4">
         {/* Template Download Banner */}
@@ -316,7 +320,7 @@ export function UserImportModal({
           <div className="flex items-center gap-2">
             <FileSpreadsheet className="w-4 h-4 text-indigo-600 shrink-0" />
             <span className="text-slate-600">
-              Need the spreadsheet format? Download our sample CSV template.
+              {t("b3.shared.import.templateBanner")}
             </span>
           </div>
           <Button
@@ -327,7 +331,7 @@ export function UserImportModal({
             leftIcon={<Download className="w-3.5 h-3.5 text-indigo-600" />}
             className="text-xs h-7.5 px-2.5 shrink-0"
           >
-            Template
+            {t("b3.shared.import.templateBtn")}
           </Button>
         </div>
 
@@ -345,7 +349,7 @@ export function UserImportModal({
                 }`}
               >
                 <Upload className="w-3.5 h-3.5" />
-                Upload File (.xlsx, .csv)
+                {t("b3.shared.import.uploadFileTab")}
               </button>
               <button
                 type="button"
@@ -357,7 +361,7 @@ export function UserImportModal({
                 }`}
               >
                 <ClipboardPaste className="w-3.5 h-3.5" />
-                Paste from Google Sheets / Excel
+                {t("b3.shared.import.pasteTab")}
               </button>
             </div>
 
@@ -392,10 +396,10 @@ export function UserImportModal({
                     <Upload className="w-5 h-5" />
                   </div>
                   <p className="text-xs font-bold text-slate-800">
-                    Click to browse or drag and drop your file
+                    {t("b3.shared.import.dropPrompt")}
                   </p>
                   <p className="text-[11px] text-slate-400">
-                    Supports Microsoft Excel (.xlsx, .xls), CSV (.csv), or TSV
+                    {t("b3.users.import.supportedFormats")}
                   </p>
                 </label>
               </div>
@@ -412,7 +416,7 @@ export function UserImportModal({
                   className="w-full text-xs font-mono p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500 focus:bg-white resize-y"
                 />
                 <div className="flex items-center justify-between text-[11px] text-slate-400">
-                  <span>Copy rows directly from Google Sheets or Excel and paste here.</span>
+                  <span>{t("b3.users.import.pasteHint")}</span>
                   <Button
                     type="button"
                     variant="primary"
@@ -420,7 +424,7 @@ export function UserImportModal({
                     onClick={handleParsePaste}
                     className="h-7 text-xs"
                   >
-                    Parse Data
+                    {t("b3.users.import.parseDataBtn")}
                   </Button>
                 </div>
               </div>
@@ -433,13 +437,13 @@ export function UserImportModal({
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs">
-                <span className="font-bold text-slate-800">Preview & Validation</span>
+                <span className="font-bold text-slate-800">{t("b3.users.import.previewValidation")}</span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  {validCount} Valid
+                  {t("b3.users.import.validCount", { count: validCount })}
                 </span>
                 {invalidCount > 0 && (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                    {invalidCount} Invalid
+                    {t("b3.users.import.invalidCount", { count: invalidCount })}
                   </span>
                 )}
               </div>
@@ -453,7 +457,7 @@ export function UserImportModal({
                 className="h-7 text-xs px-2"
                 disabled={importing}
               >
-                Choose Another File
+                {t("b3.users.import.chooseAnother")}
               </Button>
             </div>
 
@@ -461,12 +465,12 @@ export function UserImportModal({
               <table className="w-full text-left border-collapse">
                 <thead className="bg-slate-50 sticky top-0 border-b border-slate-200 text-[10px] uppercase font-bold text-slate-500">
                   <tr>
-                    <th className="py-2 px-2.5">Status</th>
-                    <th className="py-2 px-2.5">Name</th>
-                    <th className="py-2 px-2.5">Email</th>
-                    <th className="py-2 px-2.5">Role</th>
-                    <th className="py-2 px-2.5">Department</th>
-                    <th className="py-2 px-2.5">Issues</th>
+                    <th className="py-2 px-2.5">{t("common.status")}</th>
+                    <th className="py-2 px-2.5">{t("b3.shared.name")}</th>
+                    <th className="py-2 px-2.5">{t("b3.users.email")}</th>
+                    <th className="py-2 px-2.5">{t("b3.staff.role")}</th>
+                    <th className="py-2 px-2.5">{t("b3.depts.department")}</th>
+                    <th className="py-2 px-2.5">{t("b3.users.import.issuesCol")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium">
@@ -488,7 +492,7 @@ export function UserImportModal({
                       </td>
                       <td className="py-2 px-2.5">
                         <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
-                          {r.role}
+                          {t(`role.${r.role}`, r.role)}
                         </span>
                       </td>
                       <td className="py-2 px-2.5 text-slate-600">{r.departmentName || "—"}</td>
@@ -498,7 +502,7 @@ export function UserImportModal({
                             {r.errors.join("; ")}
                           </span>
                         ) : (
-                          <span className="text-emerald-600 text-[11px]">Ready</span>
+                          <span className="text-emerald-600 text-[11px]">{t("b3.shared.import.ready")}</span>
                         )}
                       </td>
                     </tr>
@@ -513,7 +517,7 @@ export function UserImportModal({
                 <div className="flex justify-between text-xs font-semibold text-slate-700">
                   <span className="flex items-center gap-1.5">
                     <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-600" />
-                    Importing accounts...
+                    {t("b3.users.import.importingProgress")}
                   </span>
                   <span>
                     {importProgress.current} / {importProgress.total}
@@ -541,7 +545,7 @@ export function UserImportModal({
             onClick={onClose}
             disabled={importing}
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
 
           {parsedRows.length > 0 && (
@@ -554,7 +558,7 @@ export function UserImportModal({
               disabled={validCount === 0}
               leftIcon={<Upload className="w-3.5 h-3.5" />}
             >
-              Import {validCount} User{validCount !== 1 ? "s" : ""}
+              {t("b3.users.import.importBtn", { count: validCount })}
             </Button>
           )}
         </div>

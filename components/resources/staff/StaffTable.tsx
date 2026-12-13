@@ -14,6 +14,7 @@ import {
 import { Staff } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/lib/i18n";
 
 interface StaffTableProps {
   staffList: Staff[];
@@ -44,12 +45,13 @@ export function StaffTable({
   onToggleStaffStatus,
   onDeleteStaff,
 }: StaffTableProps) {
+  const { t } = useLanguage();
   if (loading) {
     return (
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
         <div className="p-8 text-center space-y-3">
           <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-violet-600"></div>
-          <p className="text-xs text-slate-500 font-medium">Loading staff roster...</p>
+          <p className="text-xs text-slate-500 font-medium">{t("b3.staff.loading")}</p>
         </div>
       </div>
     );
@@ -61,9 +63,9 @@ export function StaffTable({
         <div className="mx-auto w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 mb-3">
           <Inbox className="w-6 h-6" />
         </div>
-        <h3 className="text-sm font-bold text-slate-800">No staff members found</h3>
+        <h3 className="text-sm font-bold text-slate-800">{t("b3.staff.empty.title")}</h3>
         <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-          No personnel match your search or filter criteria. Try adjusting filters or enroll a new staff member.
+          {t("b3.staff.empty.subtitle")}
         </p>
       </div>
     );
@@ -92,15 +94,15 @@ export function StaffTable({
                     checked={isAllSelected}
                     onChange={onToggleSelectAll}
                     className="rounded border-slate-300 text-violet-600 focus:ring-violet-500 cursor-pointer"
-                    title="Select All Staff on Current Page"
+                    title={t("b3.staff.table.selectAll")}
                   />
                 </th>
               )}
-              <th className="p-3.5 font-bold text-slate-700">Personnel & ID</th>
-              <th className="p-3.5 font-bold text-slate-700">Assigned Role</th>
-              <th className="p-3.5 font-bold text-slate-700">Specialization & Skills</th>
-              <th className="p-3.5 font-bold text-slate-700">Availability</th>
-              <th className="p-3.5 pr-4 text-right font-bold text-slate-700">Actions</th>
+              <th className="p-3.5 font-bold text-slate-700">{t("b3.staff.table.personnelId")}</th>
+              <th className="p-3.5 font-bold text-slate-700">{t("b3.staff.table.assignedRole")}</th>
+              <th className="p-3.5 font-bold text-slate-700">{t("b3.staff.table.specialization")}</th>
+              <th className="p-3.5 font-bold text-slate-700">{t("b3.staff.availability")}</th>
+              <th className="p-3.5 pr-4 text-right font-bold text-slate-700">{t("common.actions")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -148,7 +150,7 @@ export function StaffTable({
                   {/* Role Badge */}
                   <td className="p-3.5">
                     <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold tracking-wide uppercase bg-violet-50 text-violet-700 border border-violet-200">
-                      {staff.role}
+                      {t(`b3.staff.roleShort.${staff.role}`, staff.role)}
                     </span>
                   </td>
 
@@ -156,7 +158,7 @@ export function StaffTable({
                   <td className="p-3.5">
                     <div className="flex items-center gap-1.5 text-slate-700 max-w-xs truncate font-medium">
                       <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                      <span className="truncate">{staff.skill || "Standard operations"}</span>
+                      <span className="truncate">{staff.skill || t("b3.staff.standardOps")}</span>
                     </div>
                   </td>
 
@@ -172,10 +174,10 @@ export function StaffTable({
                       }
                     >
                       {staff.availabilityStatus === "AVAILABLE"
-                        ? "Available"
+                        ? t("status.AVAILABLE")
                         : staff.availabilityStatus === "ASSIGNED"
-                        ? "Assigned"
-                        : "Off Duty"}
+                        ? t("b3.staff.assigned")
+                        : t("b3.staff.offDuty")}
                     </Badge>
                   </td>
 
@@ -189,7 +191,7 @@ export function StaffTable({
                         size="icon-sm"
                         onClick={() => onViewStaff(staff)}
                         className="text-slate-400 hover:text-violet-600 hover:bg-violet-50"
-                        title="View Staff Profile"
+                        title={t("b3.staff.viewProfile")}
                       >
                         <Eye className="w-3.5 h-3.5" />
                       </Button>
@@ -206,8 +208,8 @@ export function StaffTable({
                             className="text-slate-400 hover:text-emerald-600 hover:bg-emerald-50"
                             title={
                               staff.availabilityStatus === "AVAILABLE"
-                                ? "Mark Off Duty"
-                                : "Mark Available"
+                                ? t("b3.staff.markOffDuty")
+                                : t("b3.staff.markAvailable")
                             }
                           >
                             {staff.availabilityStatus === "AVAILABLE" ? (
@@ -224,7 +226,7 @@ export function StaffTable({
                             size="icon-sm"
                             onClick={() => onEditStaff(staff)}
                             className="text-slate-400 hover:text-slate-700 hover:bg-slate-100"
-                            title="Edit Staff Member"
+                            title={t("b3.staff.editStaff")}
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </Button>
@@ -237,7 +239,7 @@ export function StaffTable({
                             onClick={() => onDeleteStaff(staff.staffId)}
                             disabled={actionLoading}
                             className="text-slate-400 hover:text-rose-600 hover:bg-rose-50"
-                            title="Remove Staff Member"
+                            title={t("b3.staff.removeStaff")}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </Button>

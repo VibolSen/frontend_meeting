@@ -6,6 +6,7 @@ import { api, Meeting } from "@/lib/api";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/Toast";
+import { useLanguage } from "@/lib/i18n";
 
 interface MeetingCancelModalProps {
   isOpen: boolean;
@@ -29,6 +30,7 @@ export function MeetingCancelModal({
   loading,
 }: MeetingCancelModalProps) {
   const toast = useToast();
+  const { t } = useLanguage();
   const [cancelScope, setCancelScope] = useState<"single" | "series">("single");
   const [seriesLoading, setSeriesLoading] = useState(false);
 
@@ -46,15 +48,15 @@ export function MeetingCancelModal({
           cancelReason.trim() || undefined
         );
         toast.success(
-          "Recurring Series Cancelled",
-          `Cancelled ${cancelled.length} upcoming occurrence(s) and restored reserved equipment.`
+          t("meetings.cancelModal.seriesSuccessTitle"),
+          t("meetings.cancelModal.seriesSuccessDesc", { count: cancelled.length })
         );
         onClose();
         if (onSeriesCancelled) onSeriesCancelled();
       } catch (err: any) {
         toast.error(
-          "Series Cancellation Failed",
-          err?.message || "Could not cancel recurring meeting series."
+          t("meetings.cancelModal.seriesFailTitle"),
+          err?.message || t("meetings.cancelModal.seriesFailDesc")
         );
       } finally {
         setSeriesLoading(false);
@@ -72,7 +74,7 @@ export function MeetingCancelModal({
       title={
         <div className="flex items-center gap-2 text-rose-600">
           <Ban className="w-4 h-4" />
-          <span>Cancel Meeting Reservation</span>
+          <span>{t("meetings.cancelModal.title")}</span>
         </div>
       }
       maxWidth="md"
@@ -82,9 +84,9 @@ export function MeetingCancelModal({
         <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-start gap-2.5">
           <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
           <div className="space-y-1">
-            <p className="font-bold">Are you sure you want to cancel this meeting?</p>
+            <p className="font-bold">{t("meetings.cancelModal.confirmQuestion")}</p>
             <p className="text-[11px] text-rose-700">
-              Cancelling will release boardroom <strong>{meeting.room?.name}</strong> and immediately replenish reserved equipment stock back into inventory.
+              {t("meetings.cancelModal.warningBody", { room: meeting.room?.name || "" })}
             </p>
           </div>
         </div>
@@ -96,7 +98,7 @@ export function MeetingCancelModal({
             {isRecurring && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">
                 <Repeat className="w-3 h-3" />
-                {meeting.recurrenceType || "RECURRING"}
+                {meeting.recurrenceType || t("meetings.cancelModal.recurring")}
               </span>
             )}
           </div>
@@ -108,7 +110,7 @@ export function MeetingCancelModal({
         {/* Recurring Series Scope Selector */}
         {isRecurring && (
           <div className="p-3 rounded-xl bg-indigo-50/50 border border-indigo-200/70 space-y-2">
-            <p className="text-[11px] font-bold text-indigo-900">Recurring Series Options</p>
+            <p className="text-[11px] font-bold text-indigo-900">{t("meetings.cancelModal.seriesOptions")}</p>
             <div className="space-y-1.5">
               <label className="flex items-center gap-2 cursor-pointer text-slate-700">
                 <input
@@ -118,7 +120,7 @@ export function MeetingCancelModal({
                   onChange={() => setCancelScope("single")}
                   className="accent-rose-600"
                 />
-                <span>Cancel this occurrence only</span>
+                <span>{t("meetings.cancelModal.onlyThis")}</span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer text-slate-700">
                 <input
@@ -128,7 +130,7 @@ export function MeetingCancelModal({
                   onChange={() => setCancelScope("series")}
                   className="accent-rose-600"
                 />
-                <span>Cancel this & all future occurrences in series</span>
+                <span>{t("meetings.cancelModal.thisAndFuture")}</span>
               </label>
             </div>
           </div>
@@ -137,12 +139,12 @@ export function MeetingCancelModal({
         {/* Reason Input */}
         <div className="space-y-1.5">
           <label className="block text-[11px] font-semibold text-slate-700">
-            Cancellation Reason <span className="text-slate-400 font-normal">(Optional)</span>
+            {t("orgMeetings.cancel.reasonLabel")} <span className="text-slate-400 font-normal">({t("common.optional")})</span>
           </label>
           <textarea
             value={cancelReason}
             onChange={(e) => onReasonChange(e.target.value)}
-            placeholder="e.g., Client rescheduled to next week, room conflict resolved..."
+            placeholder={t("meetings.cancelModal.reasonPlaceholder")}
             rows={3}
             className="w-full p-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-rose-500 shadow-xs"
           />
@@ -158,7 +160,7 @@ export function MeetingCancelModal({
             disabled={loading}
             className="text-xs"
           >
-            Keep Meeting
+            {t("orgMeetings.cancel.keepMeeting")}
           </Button>
 
           <Button
@@ -169,7 +171,7 @@ export function MeetingCancelModal({
             isLoading={loading || seriesLoading}
             leftIcon={<Ban className="w-3.5 h-3.5 shrink-0" />}
           >
-            {isRecurring && cancelScope === "series" ? "Cancel Series" : "Confirm Cancellation"}
+            {isRecurring && cancelScope === "series" ? t("meetings.cancelModal.cancelSeriesBtn") : t("orgMeetings.cancel.confirmBtn")}
           </Button>
         </div>
       </div>

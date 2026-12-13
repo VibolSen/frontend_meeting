@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useEffect } from "react";
 import { useTour } from "./TourContext";
+import { useLanguage } from "@/lib/i18n";
 import {
   BookOpen,
   Search,
@@ -21,6 +22,7 @@ import {
 
 export function UserGuidelinesModal() {
   const { isGuidelinesOpen, closeGuidelines, startTour, guidelinesTab } = useTour();
+  const { t } = useLanguage();
 
   const [activeTab, setActiveTab] = useState<string>("handbooks");
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -47,104 +49,100 @@ export function UserGuidelinesModal() {
     () => [
       {
         id: "admin",
-        role: "Administrator",
-        badge: "GOVERNANCE & AUDIT",
+        role: t("role.ADMIN"),
+        badge: t("b3.guide.hb.admin.badge"),
         icon: ShieldCheck,
         color: "text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 border-indigo-200 dark:border-indigo-800",
-        summary: "Complete governance over conference spaces, user accounts, Telegram bot alerts, and compliance audit logs.",
+        summary: t("b3.guide.hb.admin.summary"),
         keyPoints: [
-          "Boardroom Approvals: High-capacity rooms (≥ 20 seats) automatically queue in PENDING status until an Admin reviews and approves them.",
-          "Dynamic System Settings: Hot-swap workspace branding, lead reminder minutes, operating hours, and bot credentials without restarting the server.",
-          "Facility Maintenance: Mark rooms UNDER_MAINTENANCE to prevent scheduling during equipment repair or deep cleaning.",
-          "Compliance Audit Trail: Immutable activity log recording all creation, update, deletion, and permission changes with CSV export support.",
+          t("b3.guide.hb.admin.p1"),
+          t("b3.guide.hb.admin.p2"),
+          t("b3.guide.hb.admin.p3"),
+          t("b3.guide.hb.admin.p4"),
         ],
       },
       {
         id: "organizer",
-        role: "Meeting Organizer",
-        badge: "LOGISTICS & COORDINATION",
+        role: t("b3.guide.hb.organizer.role"),
+        badge: t("b3.guide.hb.organizer.badge"),
         icon: Calendar,
         color: "text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800",
-        summary: "Coordinate high-impact meetings with guaranteed zero room conflicts, material allocations, and support staff.",
+        summary: t("b3.guide.hb.organizer.summary"),
         keyPoints: [
-          "Zero Double-Bookings: The Booking Wizard validates microsecond intervals [StartTime, EndTime) and immediately highlights conflicting slots.",
-          "Equipment & Refreshments: Reserve 4K projectors, digital whiteboards, speakerphones, and catering packs from available inventory.",
-          "Support Personnel: Allocate technicians, receptionists, or facilitators with conflict-free availability verification.",
-          "Collaborative Minutes: Document executive meeting agendas, markdown minutes, and assign trackable action items to participants.",
+          t("b3.guide.hb.organizer.p1"),
+          t("b3.guide.hb.organizer.p2"),
+          t("b3.guide.hb.organizer.p3"),
+          t("b3.guide.hb.organizer.p4"),
         ],
       },
       {
         id: "employee",
-        role: "Standard Employee",
-        badge: "ATTENDEE & AGENDAS",
+        role: t("b3.guide.hb.employee.role"),
+        badge: t("b3.guide.hb.employee.badge"),
         icon: UserCheck,
         color: "text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 border-sky-200 dark:border-sky-800",
-        summary: "Manage daily schedules, respond to invitations with one click, and inspect company room availability.",
+        summary: t("b3.guide.hb.employee.summary"),
         keyPoints: [
-          "Personalized Itinerary: Access upcoming meetings, room locations, organizers, and scheduled start times in real-time.",
-          "One-Click RSVP: Accept or decline invitations instantly from your employee portal or via Telegram alerts.",
-          "Room Availability Browser: Check vacant room time slots before proposing team syncs or one-on-one sessions.",
-          "Instant Alerts: Receive countdown reminders 15 minutes before meeting commencement.",
+          t("b3.guide.hb.employee.p1"),
+          t("b3.guide.hb.employee.p2"),
+          t("b3.guide.hb.employee.p3"),
+          t("b3.guide.hb.employee.p4"),
         ],
       },
     ],
-    []
+    [t]
   );
 
   const systemRules = useMemo(
     () => [
       {
-        title: "Microsecond Conflict Avoidance Engine",
+        title: t("b3.guide.rule.1.title"),
         icon: Zap,
-        description:
-          "The backend executes JPQL interval intersection queries: (startTime < existingEnd AND endTime > existingStart). Any overlapping reservation for the same room triggers an immediate 409 Conflict, ensuring double-bookings are mathematically impossible.",
+        description: t("b3.guide.rule.1.desc"),
       },
       {
-        title: "Boardroom Capacity Approval Gate",
+        title: t("b3.guide.rule.2.title"),
         icon: ShieldCheck,
-        description:
-          "Rooms configured with capacity ≥ 20 seats (e.g., Executive Boardroom, Innovation Lab) route to PENDING approval to protect premium company facilities from casual over-booking. Standard rooms (< 20 seats) are auto-confirmed immediately.",
+        description: t("b3.guide.rule.2.desc"),
       },
       {
-        title: "Atomic Inventory Reservation & Auto-Restocking",
+        title: t("b3.guide.rule.3.title"),
         icon: Boxes,
-        description:
-          "When a meeting requests supplies (projectors, microphones, catering), available stock is atomically decremented upon booking. If the meeting is subsequently cancelled, reserved materials are immediately restored to the active inventory pool.",
+        description: t("b3.guide.rule.3.desc"),
       },
       {
-        title: "Telegram Bot Integration & Channel Alerts",
+        title: t("b3.guide.rule.4.title"),
         icon: Send,
-        description:
-          "The system interfaces with @MMS_Meeting_Alert_Bot. Admins can verify tokens and chat channel IDs dynamically in UI Settings. Attendees receive instant notifications for confirmations, cancellations, and pre-meeting reminder pings.",
+        description: t("b3.guide.rule.4.desc"),
       },
     ],
-    []
+    [t]
   );
 
   const faqs = useMemo(
     () => [
       {
-        q: "Why is my room booking pending approval instead of confirmed?",
-        a: "Conference halls with capacity of 20 or more attendees require administrative sign-off to ensure optimal facility logistics. An administrator can approve the request from the Meetings & Approvals hub.",
+        q: t("b3.guide.faq.1.q"),
+        a: t("b3.guide.faq.1.a"),
       },
       {
-        q: "How does the system prevent room double-bookings?",
-        a: "Both the frontend Booking Wizard and the Spring Boot backend run active interval validation against all non-cancelled meetings. If another meeting overlaps by even one minute, the system prevents submission and alerts the user.",
+        q: t("b3.guide.faq.2.q"),
+        a: t("b3.guide.faq.2.a"),
       },
       {
-        q: "What happens to reserved equipment if a meeting is cancelled?",
-        a: "All reserved materials, equipment, and catering quantities are immediately released back to the general inventory pool so other organizers can utilize them.",
+        q: t("b3.guide.faq.3.q"),
+        a: t("b3.guide.faq.3.a"),
       },
       {
-        q: "How do I configure or test the Telegram Bot alerts?",
-        a: "Navigate to Settings -> Notifications & Alerts (as an Admin). Enter your Bot Token, Username, and Default Chat ID, click 'Verify Bot Token' to test live connectivity, and send a test message.",
+        q: t("b3.guide.faq.4.q"),
+        a: t("b3.guide.faq.4.a"),
       },
       {
-        q: "Can I switch between Dark and Light mode without refreshing?",
-        a: "Yes! Click the Theme Toggle in the top header. The theme updates instantly with zero page flash and persists across all portals.",
+        q: t("b3.guide.faq.5.q"),
+        a: t("b3.guide.faq.5.a"),
       },
     ],
-    []
+    [t]
   );
 
   // Filtered lists based on search
@@ -193,14 +191,14 @@ export function UserGuidelinesModal() {
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">
-                  MMS Knowledge Center & Guidelines
+                  {t("b3.guide.title")}
                 </h2>
                 <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
                   v1.5.0
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Operational playbooks, facility policies, and interactive guidance
+                {t("b3.guide.subtitle")}
               </p>
             </div>
           </div>
@@ -215,15 +213,15 @@ export function UserGuidelinesModal() {
               className="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-600/20 transition-all cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Take Interactive Tour</span>
+              <span>{t("b3.guide.takeTourBtn")}</span>
             </button>
 
             <button
               type="button"
               onClick={closeGuidelines}
               className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-              title="Close Manual"
-              aria-label="Close Manual"
+              title={t("b3.guide.closeManual")}
+              aria-label={t("b3.guide.closeManual")}
             >
               <X className="w-5 h-5" />
             </button>
@@ -244,7 +242,7 @@ export function UserGuidelinesModal() {
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
-              <span>Role Handbooks</span>
+              <span>{t("b3.guide.tab.handbooks")}</span>
             </button>
             <button
               type="button"
@@ -256,7 +254,7 @@ export function UserGuidelinesModal() {
               }`}
             >
               <Zap className="w-3.5 h-3.5" />
-              <span>System Rules</span>
+              <span>{t("b3.guide.tab.systemRules")}</span>
             </button>
             <button
               type="button"
@@ -268,7 +266,7 @@ export function UserGuidelinesModal() {
               }`}
             >
               <HelpCircle className="w-3.5 h-3.5" />
-              <span>FAQs</span>
+              <span>{t("b3.guide.tab.faqs")}</span>
             </button>
           </div>
 
@@ -279,7 +277,7 @@ export function UserGuidelinesModal() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter topics & rules..."
+              placeholder={t("b3.guide.searchPlaceholder")}
               className="w-full pl-9 pr-3 py-1.5 rounded-xl text-xs border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/30"
             />
             {searchQuery && (
@@ -345,7 +343,7 @@ export function UserGuidelinesModal() {
                         className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-800/80 transition-colors cursor-pointer"
                       >
                         <Sparkles className="w-3.5 h-3.5" />
-                        <span>Take {handbook.role} Tour</span>
+                        <span>{t("b3.guide.takeRoleTour", { role: handbook.role })}</span>
                       </button>
                     </div>
                   </div>
@@ -422,7 +420,7 @@ export function UserGuidelinesModal() {
         <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
             <BellRing className="w-3.5 h-3.5 text-indigo-500" />
-            <span>Need more help? Contact IT at <strong>admin@meeting.com</strong></span>
+            <span>{t("b3.guide.contactIt")} <strong>admin@meeting.com</strong></span>
           </div>
 
           <div className="flex items-center gap-3">
@@ -435,14 +433,14 @@ export function UserGuidelinesModal() {
               className="inline-flex sm:hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Tour</span>
+              <span>{t("b3.guide.tourShort")}</span>
             </button>
             <button
               type="button"
               onClick={closeGuidelines}
               className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
             >
-              Close
+              {t("common.close")}
             </button>
           </div>
         </div>
